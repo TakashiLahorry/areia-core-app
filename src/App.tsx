@@ -3,8 +3,26 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import Index from "./pages/Index.tsx";
-import NotFound from "./pages/NotFound.tsx";
+
+import Landing from "./pages/Landing";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import SuperAdmin from "./pages/SuperAdmin";
+import NotFound from "./pages/NotFound";
+
+import AdminLayout from "./pages/admin/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminProducts from "./pages/admin/AdminProducts";
+import AdminOrders from "./pages/admin/AdminOrders";
+import AdminPDV from "./pages/admin/AdminPDV";
+import AdminSettings from "./pages/admin/AdminSettings";
+
+import StoreLayout from "./pages/store/StoreLayout";
+import StoreHome from "./pages/store/StoreHome";
+import StoreProduct from "./pages/store/StoreProduct";
+import StoreCart from "./pages/store/StoreCart";
+import StoreCheckout from "./pages/store/StoreCheckout";
+import StoreOrder from "./pages/store/StoreOrder";
 
 const queryClient = new QueryClient();
 
@@ -15,8 +33,32 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          {/* Marketing */}
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+
+          {/* Super admin (plataforma) */}
+          <Route path="/super-admin" element={<SuperAdmin />} />
+
+          {/* Painel do lojista (tenant) */}
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="produtos" element={<AdminProducts />} />
+            <Route path="pedidos" element={<AdminOrders />} />
+            <Route path="pdv" element={<AdminPDV />} />
+            <Route path="configuracoes" element={<AdminSettings />} />
+          </Route>
+
+          {/* Storefront público por tenant (slug) */}
+          <Route path="/loja/:slug" element={<StoreLayout />}>
+            <Route index element={<StoreHome />} />
+            <Route path="produto/:id" element={<StoreProduct />} />
+            <Route path="carrinho" element={<StoreCart />} />
+            <Route path="checkout" element={<StoreCheckout />} />
+            <Route path="pedido/:code" element={<StoreOrder />} />
+          </Route>
+
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
