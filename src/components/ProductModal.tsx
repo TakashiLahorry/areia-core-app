@@ -211,6 +211,22 @@ export function ProductModal({
                     </div>
                   </div>
                 )}
+
+                {form.categoryId && form.categoryId !== "_new" && (
+                  (() => {
+                    const selectedCategory = categories.find((c) => c.id === form.categoryId);
+                    if (selectedCategory?.isPromo) {
+                      return (
+                        <div className="p-3 rounded-lg bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800">
+                          <p className="text-sm text-orange-900 dark:text-orange-400">
+                            <strong>Promoção aplicada:</strong> Esta categoria tem desconto de {selectedCategory.promoDiscount}% que será aplicado a este produto.
+                          </p>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()
+                )}
               </div>
             </div>
 

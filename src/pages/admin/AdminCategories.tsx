@@ -12,6 +12,8 @@ import {
 
 interface CategoryForm {
   name: string;
+  isPromo?: boolean;
+  promoDiscount?: number;
 }
 
 export default function AdminCategories() {
@@ -27,11 +29,15 @@ export default function AdminCategories() {
     if (categoryId) {
       const category = list.find((c) => c.id === categoryId);
       if (category) {
-        setForm({ name: category.name });
+        setForm({
+          name: category.name,
+          isPromo: category.isPromo || false,
+          promoDiscount: category.promoDiscount || 0,
+        });
         setEditingId(categoryId);
       }
     } else {
-      setForm({ name: "" });
+      setForm({ name: "", isPromo: false, promoDiscount: 0 });
       setEditingId(null);
     }
     setIsOpen(true);
@@ -78,6 +84,39 @@ export default function AdminCategories() {
                   className="h-10"
                 />
               </div>
+
+              <div className="space-y-3 pt-2 border-t border-border">
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    id="isPromo"
+                    checked={form.isPromo || false}
+                    onChange={(e) => setForm({ ...form, isPromo: e.target.checked })}
+                    className="rounded border-border"
+                  />
+                  <label htmlFor="isPromo" className="text-sm font-medium cursor-pointer">
+                    Esta categoria está em promoção
+                  </label>
+                </div>
+
+                {form.isPromo && (
+                  <div>
+                    <label className="block text-sm font-medium mb-1.5">Desconto (%)</label>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="100"
+                      placeholder="Ex: 20"
+                      value={form.promoDiscount || ""}
+                      onChange={(e) => setForm({ ...form, promoDiscount: parseInt(e.target.value) || 0 })}
+                      className="h-10"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1.5">
+                      Todos os produtos desta categoria terão este desconto aplicado automaticamente.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="flex gap-2 justify-end pt-2">
               <DialogClose asChild>
@@ -107,8 +146,15 @@ export default function AdminCategories() {
           ) : (
             filtered.map((c) => (
               <div key={c.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
-                <div>
-                  <div className="font-medium">{c.name}</div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <div className="font-medium">{c.name}</div>
+                    {c.isPromo && (
+                      <span className="inline-block px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
+                        -{c.promoDiscount}%
+                      </span>
+                    )}
+                  </div>
                   <div className="text-xs text-muted-foreground">ID: {c.id}</div>
                 </div>
                 <DropdownMenu>

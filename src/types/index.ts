@@ -24,6 +24,8 @@ export interface Category {
   tenantId: UUID;
   name: string;
   parentId?: UUID | null;
+  isPromo?: boolean;
+  promoDiscount?: number; // em percentual (ex: 20 para 20%)
 }
 
 export interface ProductVariant {
