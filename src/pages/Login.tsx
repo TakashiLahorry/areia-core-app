@@ -55,7 +55,7 @@ export default function Login() {
             </p>
           </div>
         </div>
-        <div className="text-xs text-muted-foreground">© Catalogo</div>
+        <div className="text-xs text-muted-foreground">© Areia</div>
       </div>
 
       <div className="hidden lg:block relative bg-secondary border-l border-border">

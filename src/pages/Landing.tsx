@@ -68,7 +68,7 @@ const Landing = () => {
                 <span className="h-2.5 w-2.5 rounded-full bg-warning/50" />
                 <span className="h-2.5 w-2.5 rounded-full bg-success/50" />
                 <div className="ml-3 flex-1 max-w-md mx-auto rounded-md border border-border bg-background px-3 py-1 text-xs text-muted-foreground font-mono text-center">
-                  catalogo.app/loja/norte-store
+                  areia.app/loja/norte-store
                 </div>
               </div>
               <div className="grid sm:grid-cols-3 gap-px bg-border">

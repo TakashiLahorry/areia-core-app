@@ -1,18 +1,35 @@
 import { useState } from "react";
 import { Plus, Search, Filter, MoreVertical } from "lucide-react";
-import { CURRENT_TENANT_ID, getProductsByTenant } from "@/data/mock";
+import { CURRENT_TENANT_ID, getProductsByTenant, getCategoriesByTenant } from "@/data/mock";
 import { formatBRL } from "@/lib/format";
+import { Product } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { ProductModal } from "@/components/ProductModal";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
 export default function AdminProducts() {
   const all = getProductsByTenant(CURRENT_TENANT_ID);
+  const categories = getCategoriesByTenant(CURRENT_TENANT_ID);
   const [q, setQ] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | undefined>();
   const list = all.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
+
+  const handleOpenModal = (product?: Product) => {
+    setEditingProduct(product);
+    setIsModalOpen(true);
+  };
+
+  const handleSaveProduct = (data: Partial<Product>) => {
+    console.log(editingProduct ? "Atualizar produto:" : "Criar produto:", data);
+    // Aqui você conectaria com uma API real
+    setIsModalOpen(false);
+    setEditingProduct(undefined);
+  };
 
   return (
     <div className="space-y-5 max-w-[1400px]">
@@ -21,7 +38,9 @@ export default function AdminProducts() {
           <h2 className="font-display text-2xl font-bold tracking-tight">Produtos</h2>
           <p className="text-sm text-muted-foreground">{all.length} itens no catálogo desta loja.</p>
         </div>
-        <Button className="gap-1.5"><Plus className="h-4 w-4" /> Novo produto</Button>
+        <Button className="gap-1.5" onClick={() => handleOpenModal()}>
+          <Plus className="h-4 w-4" /> Novo produto
+        </Button>
       </div>
 
       <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -73,7 +92,7 @@ export default function AdminProducts() {
                         <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>Editar</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleOpenModal(p)}>Editar</DropdownMenuItem>
                         <DropdownMenuItem>Duplicar</DropdownMenuItem>
                         <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
                       </DropdownMenuContent>
@@ -85,6 +104,14 @@ export default function AdminProducts() {
           </table>
         </div>
       </div>
+
+      <ProductModal
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+        product={editingProduct}
+        categories={categories}
+        onSave={handleSaveProduct}
+      />
     </div>
   );
 }
