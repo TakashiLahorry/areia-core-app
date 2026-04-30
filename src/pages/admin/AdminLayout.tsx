@@ -1,18 +1,19 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, ChevronDown, LogOut,
+  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags,
 } from "lucide-react";
 import { tenants, CURRENT_TENANT_ID } from "@/data/mock";
 import { Logo } from "@/components/Logo";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
 const nav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/admin/produtos", label: "Produtos", icon: Package },
+  { to: "/admin/categorias", label: "Categorias", icon: Tags },
   { to: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart },
   { to: "/admin/pdv", label: "PDV", icon: ScanLine },
   { to: "/admin/configuracoes", label: "Configurações", icon: Settings },
@@ -29,33 +30,6 @@ export default function AdminLayout() {
       <aside className="hidden md:flex w-64 shrink-0 flex-col bg-card border-r border-border">
         <div className="h-16 px-5 flex items-center border-b border-border">
           <Logo to="/admin" />
-        </div>
-
-        {/* Tenant switcher */}
-        <div className="p-3">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="w-full flex items-center gap-2.5 rounded-lg border border-border bg-background px-2.5 py-2 hover:bg-muted/60 transition-colors text-left">
-                <span className="grid h-8 w-8 place-items-center rounded-md bg-secondary text-base shrink-0">{tenant.logo}</span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-semibold truncate">{tenant.name}</span>
-                  <span className="block text-[11px] text-muted-foreground truncate">/loja/{tenant.slug}</span>
-                </span>
-                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56">
-              <DropdownMenuLabel>Suas lojas</DropdownMenuLabel>
-              {tenants.map((t) => (
-                <DropdownMenuItem key={t.id} className="gap-2">
-                  <span className="grid h-6 w-6 place-items-center rounded bg-secondary text-xs">{t.logo}</span>
-                  <span className="flex-1 truncate">{t.name}</span>
-                </DropdownMenuItem>
-              ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem>+ Criar nova loja</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
 
         <nav className="px-3 pb-3 space-y-0.5 flex-1">
