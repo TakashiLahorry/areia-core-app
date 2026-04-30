@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { useEffect } from "react";
 import {
-  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags,
+  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users,
 } from "lucide-react";
 import { tenants, CURRENT_TENANT_ID } from "@/data/mock";
 import { Logo } from "@/components/Logo";
@@ -9,11 +10,13 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { applyThemeVariables, getTenantTheme } from "@/lib/tenantTheme";
 
 const nav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/admin/produtos", label: "Produtos", icon: Package },
   { to: "/admin/categorias", label: "Categorias", icon: Tags },
+  { to: "/admin/clientes", label: "Clientes", icon: Users },
   { to: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart },
   { to: "/admin/pdv", label: "PDV", icon: ScanLine },
   { to: "/admin/configuracoes", label: "Configurações", icon: Settings },
@@ -23,6 +26,10 @@ export default function AdminLayout() {
   const tenant = tenants.find((t) => t.id === CURRENT_TENANT_ID)!;
   const loc = useLocation();
   const current = nav.find((n) => (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)));
+
+  useEffect(() => {
+    applyThemeVariables(getTenantTheme(tenant));
+  }, [tenant]);
 
   return (
     <div className="min-h-screen flex bg-secondary/30">

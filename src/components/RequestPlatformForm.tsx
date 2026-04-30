@@ -1,0 +1,167 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Check } from "lucide-react";
+
+export function RequestPlatformForm() {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    storeName: "",
+    message: "",
+  });
+  const [isLoading, setIsLoading] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    // Validação básica
+    if (!formData.name || !formData.email || !formData.phone) {
+      alert("Por favor, preencha todos os campos obrigatórios");
+      setIsLoading(false);
+      return;
+    }
+
+    // Formatar mensagem para WhatsApp
+    const message = `
+*Solicitação de Plataforma - Catalogo*
+
+Nome: ${formData.name}
+Email: ${formData.email}
+Telefone: ${formData.phone}
+Nome da Loja: ${formData.storeName || "Não informado"}
+${formData.message ? `Mensagem: ${formData.message}` : ""}
+
+Gostaria de conhecer mais sobre a plataforma!
+    `.trim();
+
+    // Número do WhatsApp (substitua pelo número real)
+    // Formato internacional: 55 (código país) + DDD + número
+    // Exemplo: "5585987654321" para (85) 98765-4321
+    const whatsappNumber = "5585987654321"; // TODO: Substituir com número real
+
+    // Criar URL do WhatsApp
+    const whatsappURL = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+
+    // Abrir WhatsApp
+    window.open(whatsappURL, "_blank");
+
+    // Mostrar mensagem de sucesso
+    setShowSuccess(true);
+    setFormData({ name: "", email: "", phone: "", storeName: "", message: "" });
+
+    // Limpar mensagem de sucesso após 5 segundos
+    setTimeout(() => setShowSuccess(false), 5000);
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto">
+      {showSuccess && (
+        <Alert className="mb-6 border-success/50 bg-success/10">
+          <Check className="h-4 w-4 text-success" />
+          <AlertDescription className="text-success">
+            ✨ Perfeito! Sua solicitação foi enviada. Em breve entraremos em contato com você!
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="name" className="text-base">
+              Nome completo
+            </Label>
+            <Input
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="Seu nome"
+              className="mt-2 h-10"
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="email" className="text-base">
+              Email
+            </Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="seu@email.com"
+              className="mt-2 h-10"
+              required
+            />
+          </div>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="phone" className="text-base">
+              WhatsApp
+            </Label>
+            <Input
+              id="phone"
+              name="phone"
+              value={formData.phone}
+              onChange={handleChange}
+              placeholder="(85) 99999-9999"
+              className="mt-2 h-10"
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="storeName" className="text-base">
+              Nome da sua loja/empresa
+            </Label>
+            <Input
+              id="storeName"
+              name="storeName"
+              value={formData.storeName}
+              onChange={handleChange}
+              placeholder="Ex: Boutique Sul"
+              className="mt-2 h-10"
+            />
+          </div>
+        </div>
+
+        <div>
+          <Label htmlFor="message" className="text-base">
+            Mensagem (opcional)
+          </Label>
+          <Textarea
+            id="message"
+            name="message"
+            value={formData.message}
+            onChange={handleChange}
+            placeholder="Conte-nos mais sobre seu negócio ou dúvidas que possua..."
+            className="mt-2 min-h-32 resize-none"
+          />
+        </div>
+
+        <Button type="submit" size="lg" className="w-full h-12 text-base" disabled={isLoading}>
+          {isLoading ? "Enviando..." : "Enviar solicitação"}
+        </Button>
+
+        <p className="text-center text-sm text-muted-foreground">
+          Após clicar em enviar, você será redirecionado para o WhatsApp. Copie sua mensagem e envie!
+        </p>
+      </form>
+    </div>
+  );
+}

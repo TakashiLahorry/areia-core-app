@@ -4,6 +4,7 @@ import { MarketingNav } from "@/components/MarketingNav";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { RequestPlatformForm } from "@/components/RequestPlatformForm";
 import { tenants } from "@/data/mock";
 
 const features = [
@@ -15,18 +16,11 @@ const features = [
   { icon: Lock, title: "Pronto para escalar", desc: "Arquitetura preparada para planos, billing e milhares de tenants." },
 ];
 
-const plans = [
-  { name: "Starter", price: "Grátis", desc: "Para validar sua ideia", features: ["1 loja", "Até 50 produtos", "Pedidos ilimitados", "Subdomínio catalogo.app"], cta: "Começar", featured: false },
-  { name: "Growth", price: "R$ 79", suffix: "/mês", desc: "Para crescer com tração", features: ["Até 5 lojas", "Produtos ilimitados", "PDV de balcão", "Domínio próprio", "Suporte prioritário"], cta: "Assinar Growth", featured: true },
-  { name: "Scale", price: "R$ 249", suffix: "/mês", desc: "Para operações maduras", features: ["Lojas ilimitadas", "API e webhooks", "Multi-usuário", "SLA 99.9%", "Gerente de conta"], cta: "Falar com vendas", featured: false },
-];
-
 const Landing = () => {
   return (
     <div className="min-h-screen bg-background">
       <MarketingNav />
 
-      {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-mesh pointer-events-none" />
         <div className="absolute inset-0 grid-pattern opacity-40 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_70%)] pointer-events-none" />
@@ -60,7 +54,6 @@ const Landing = () => {
             <p className="mt-4 text-xs text-muted-foreground">Sem cartão. Sua primeira loja em menos de 2 minutos.</p>
           </div>
 
-          {/* Preview “janela” */}
           <div className="mt-16 mx-auto max-w-5xl animate-in-up" style={{ animationDelay: "240ms" }}>
             <div className="rounded-2xl border border-border bg-card shadow-elevated overflow-hidden">
               <div className="flex items-center gap-1.5 border-b border-border bg-muted/40 px-4 py-3">
@@ -96,7 +89,6 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Features */}
       <section id="features" className="py-24 border-t border-border">
         <div className="container">
           <div className="max-w-2xl">
@@ -110,7 +102,7 @@ const Landing = () => {
           </div>
           <div className="mt-14 grid gap-px bg-border rounded-xl overflow-hidden border border-border">
             {features.map((f) => (
-              <div key={f.title} className="bg-card p-7 sm:col-span-1 [@media(min-width:640px)]:col-span-1 sm:[grid-column:span_1] hover-lift">
+              <div key={f.title} className="bg-card p-7 [@media(min-width:640px)]:col-span-1 sm:[grid-column:span_1] hover-lift">
                 <div className="grid h-10 w-10 place-items-center rounded-lg bg-secondary border border-border">
                   <f.icon className="h-5 w-5" />
                 </div>
@@ -123,7 +115,6 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Showcase */}
       <section id="showcase" className="py-24 border-t border-border bg-secondary/30">
         <div className="container">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
@@ -156,44 +147,18 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Pricing */}
-      <section id="pricing" className="py-24 border-t border-border">
+      {/* Contact Form */}
+      <section id="contact" className="py-24 border-t border-border">
         <div className="container">
-          <div className="text-center max-w-2xl mx-auto">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium">Preços</p>
-            <h2 className="mt-3 font-display text-3xl md:text-5xl font-bold tracking-tight">Simples, transparente.</h2>
-            <p className="mt-4 text-muted-foreground text-lg">Comece grátis. Atualize quando precisar.</p>
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium">Comece já</p>
+            <h2 className="mt-3 font-display text-3xl md:text-5xl font-bold tracking-tight">Solicite sua plataforma</h2>
+            <p className="mt-4 text-muted-foreground text-lg">Preencha seus dados e entraremos em contato para entender melhor as necessidades do seu negócio.</p>
           </div>
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {plans.map((p) => (
-              <div key={p.name} className={`rounded-xl border p-7 bg-card relative ${p.featured ? "border-foreground shadow-elevated" : "border-border"}`}>
-                {p.featured && (
-                  <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-foreground text-background hover:bg-foreground">Mais popular</Badge>
-                )}
-                <div className="font-semibold">{p.name}</div>
-                <div className="mt-2 flex items-baseline gap-1">
-                  <span className="text-4xl font-bold tracking-tight">{p.price}</span>
-                  {p.suffix && <span className="text-muted-foreground text-sm">{p.suffix}</span>}
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">{p.desc}</p>
-                <Link to="/signup" className="block mt-6">
-                  <Button className="w-full" variant={p.featured ? "default" : "outline"}>{p.cta}</Button>
-                </Link>
-                <ul className="mt-6 space-y-2.5">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-sm">
-                      <Check className="h-4 w-4 mt-0.5 text-foreground/70" />
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          <RequestPlatformForm />
         </div>
       </section>
 
-      {/* CTA */}
       <section className="py-20 border-t border-border">
         <div className="container">
           <div className="rounded-2xl border border-border bg-foreground text-background p-12 md:p-16 text-center relative overflow-hidden">

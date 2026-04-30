@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Tenant } from "@/types";
+import { getTenantTheme } from "@/lib/tenantTheme";
 
 interface TenantThemeContextValue {
   tenant: Tenant;
@@ -12,13 +13,14 @@ const TenantThemeContext = createContext<TenantThemeContextValue | null>(null);
  * APENAS dentro do escopo do storefront. Não afeta o painel admin nem a landing.
  */
 export function TenantThemeProvider({ tenant, children }: { tenant: Tenant; children: ReactNode }) {
+  const resolvedTheme = getTenantTheme(tenant);
   const style = useMemo(
     () => ({
-      "--brand-h": String(tenant.theme.h),
-      "--brand-s": `${tenant.theme.s}%`,
-      "--brand-l": `${tenant.theme.l}%`,
+      "--brand-h": String(resolvedTheme.h),
+      "--brand-s": `${resolvedTheme.s}%`,
+      "--brand-l": `${resolvedTheme.l}%`,
     }) as React.CSSProperties,
-    [tenant.theme]
+    [resolvedTheme]
   );
 
   return (

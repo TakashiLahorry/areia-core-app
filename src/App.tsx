@@ -14,8 +14,10 @@ import AdminLayout from "./pages/admin/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminCategories from "./pages/admin/AdminCategories";
+import AdminClients from "./pages/admin/AdminClients";
 import AdminOrders from "./pages/admin/AdminOrders";
 import AdminPDV from "./pages/admin/AdminPDV";
+import AdminPayment from "./pages/admin/AdminPayment";
 import AdminSettings from "./pages/admin/AdminSettings";
 
 import StoreLayout from "./pages/store/StoreLayout";
@@ -47,7 +49,9 @@ const App = () => (
             <Route index element={<AdminDashboard />} />
             <Route path="produtos" element={<AdminProducts />} />
             <Route path="categorias" element={<AdminCategories />} />
+            <Route path="clientes" element={<AdminClients />} />
             <Route path="pedidos" element={<AdminOrders />} />
+            <Route path="pedidos/recebimento" element={<AdminPayment />} />
             <Route path="pdv" element={<AdminPDV />} />
             <Route path="configuracoes" element={<AdminSettings />} />
           </Route>

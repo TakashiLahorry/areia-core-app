@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus, X, Trash2 } from "lucide-react";
 import { Product, ProductVariant, Category } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -56,6 +56,34 @@ export function ProductModal({
   const [newVariant, setNewVariant] = useState({ name: "", stock: 0, priceDelta: 0 });
   const [showNewCategoryForm, setShowNewCategoryForm] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
+
+  // Atualizar form quando product muda
+  useEffect(() => {
+    if (product) {
+      setForm({
+        name: product.name,
+        description: product.description,
+        price: product.price,
+        categoryId: product.categoryId,
+        stock: product.stock,
+        active: product.active,
+        variants: product.variants || [],
+      });
+    } else {
+      setForm({
+        name: "",
+        description: "",
+        price: 0,
+        categoryId: "",
+        stock: 0,
+        active: true,
+        variants: [],
+      });
+    }
+    setNewVariant({ name: "", stock: 0, priceDelta: 0 });
+    setShowNewCategoryForm(false);
+    setNewCategoryName("");
+  }, [product]);
 
   const handleAddVariant = () => {
     if (!newVariant.name.trim()) return;

@@ -1,4 +1,4 @@
-import type { Tenant, Product, Category, Order } from "@/types";
+import type { Tenant, Product, Category, Order, Client } from "@/types";
 
 const img = (seed: string, w = 800, h = 800) =>
   `https://images.unsplash.com/photo-${seed}?auto=format&fit=crop&w=${w}&h=${h}&q=80`;
@@ -142,10 +142,26 @@ export const orders: Order[] = tenants.flatMap((t) =>
   })
 );
 
+const defaultClientForTenant = (tenantId: string): Client => ({
+  id: `${tenantId}-client-default`,
+  tenantId,
+  name: "Consumidor",
+  phone: "",
+  email: "",
+  address: "",
+  isDefault: true,
+  createdAt: new Date().toISOString(),
+});
+
+export const clients: Client[] = tenants.flatMap((t) => [
+  defaultClientForTenant(t.id),
+]);
+
 export const getTenantBySlug = (slug: string) => tenants.find((t) => t.slug === slug);
 export const getProductsByTenant = (tenantId: string) => products.filter((p) => p.tenantId === tenantId);
 export const getOrdersByTenant = (tenantId: string) => orders.filter((o) => o.tenantId === tenantId);
 export const getCategoriesByTenant = (tenantId: string) => categories.filter((c) => c.tenantId === tenantId);
+export const getClientsByTenant = (tenantId: string) => clients.filter((c) => c.tenantId === tenantId);
 export const getProductById = (id: string) => products.find((p) => p.id === id);
 
 // Tenant "logado" no painel admin (mock — em produção viria do auth)

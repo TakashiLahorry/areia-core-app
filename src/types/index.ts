@@ -72,6 +72,17 @@ export interface Order {
   notes?: string;
 }
 
+export interface Client {
+  id: UUID;
+  tenantId: UUID;
+  name: string;
+  phone: string;
+  email?: string;
+  address?: string;
+  isDefault?: boolean; // para cliente padrão "Consumidor"
+  createdAt: string;
+}
+
 export interface CartItem {
   productId: UUID;
   variantId?: UUID;

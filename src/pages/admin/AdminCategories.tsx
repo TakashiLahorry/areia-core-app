@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Search, MoreVertical, X } from "lucide-react";
+import { Plus, Search, MoreVertical } from "lucide-react";
 import { CURRENT_TENANT_ID, getCategoriesByTenant, categories as allCategories } from "@/data/mock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,7 +56,7 @@ export default function AdminCategories() {
   };
 
   return (
-    <div className="space-y-5 max-w-[800px]">
+    <div className="space-y-5 w-full">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight">Categorias</h2>
@@ -138,43 +138,59 @@ export default function AdminCategories() {
           </div>
         </div>
 
-        <div className="divide-y divide-border">
-          {filtered.length === 0 ? (
-            <div className="p-8 text-center">
-              <p className="text-sm text-muted-foreground">Nenhuma categoria encontrada</p>
-            </div>
-          ) : (
-            filtered.map((c) => (
-              <div key={c.id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <div className="font-medium">{c.name}</div>
-                    {c.isPromo && (
-                      <span className="inline-block px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
-                        -{c.promoDiscount}%
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-xs text-muted-foreground">ID: {c.id}</div>
-                </div>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <MoreVertical className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => handleOpenDialog(c.id)}>
-                      Editar
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="text-destructive">
-                      Excluir
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            ))
-          )}
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted-foreground border-b border-border bg-muted/30">
+                <th className="font-medium px-5 py-2.5">Categoria</th>
+                <th className="font-medium px-3 py-2.5">Promoção</th>
+                <th className="font-medium px-3 py-2.5">ID</th>
+                <th className="w-8"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="p-8 text-center">
+                    <p className="text-sm text-muted-foreground">Nenhuma categoria encontrada</p>
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((c) => (
+                  <tr key={c.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
+                    <td className="px-5 py-3 font-medium">{c.name}</td>
+                    <td className="px-3 py-3">
+                      {c.isPromo ? (
+                        <span className="inline-block px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
+                          -{c.promoDiscount}%
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-xs text-muted-foreground">{c.id}</td>
+                    <td className="px-3 py-3">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleOpenDialog(c.id)}>
+                            Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive">
+                            Excluir
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

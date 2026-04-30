@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
+import { applyThemeVariables, getTenantTheme, saveTenantTheme } from "@/lib/tenantTheme";
 
 const colorPresets = [
   { h: 217, s: 33, l: 22, name: "Slate" },
@@ -17,8 +18,14 @@ const colorPresets = [
 
 export default function AdminSettings() {
   const tenant = tenants.find((t) => t.id === CURRENT_TENANT_ID)!;
-  const [theme, setTheme] = useState(tenant.theme);
+  const [theme, setTheme] = useState(getTenantTheme(tenant));
   const [open, setOpen] = useState(tenant.status === "open");
+  
+  const handleSaveSettings = () => {
+    saveTenantTheme(tenant.id, theme);
+    applyThemeVariables(theme);
+    toast.success("Configurações salvas");
+  };
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -118,7 +125,7 @@ export default function AdminSettings() {
 
       <div className="flex justify-end gap-2">
         <Button variant="outline">Cancelar</Button>
-        <Button onClick={() => toast.success("Configurações salvas")}>Salvar alterações</Button>
+        <Button onClick={handleSaveSettings}>Salvar alterações</Button>
       </div>
     </div>
   );
