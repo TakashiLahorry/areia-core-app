@@ -77,6 +77,7 @@ export default function AdminPDV() {
     "percent",
   );
   const [discountValue, setDiscountValue] = useState(0);
+  const [discountDigits, setDiscountDigits] = useState("0");
   const [showFinalizeDialog, setShowFinalizeDialog] = useState(false);
 
   // Inicializa cliente padrão
@@ -239,8 +240,8 @@ export default function AdminPDV() {
       const diff = buildItemsDiff();
       const hasItemChanges =
         (diff.add?.length ?? 0) +
-          (diff.update?.length ?? 0) +
-          (diff.remove?.length ?? 0) >
+        (diff.update?.length ?? 0) +
+        (diff.remove?.length ?? 0) >
         0;
       if (hasItemChanges) {
         const itemsResult = await handleUpdateItems(editingOrder.id, diff);
@@ -450,32 +451,40 @@ export default function AdminPDV() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs uppercase tracking-wider text-muted-foreground">
-                {discountType === "percent" ? "Desconto (%)" : "Desconto (R$)"}
-              </label>
-              <Input
-                type={discountType === "percent" ? "number" : "text"}
-                min="0"
-                max={discountType === "percent" ? "100" : undefined}
-                step={discountType === "percent" ? "1" : undefined}
-                value={
-                  discountType === "percent"
-                    ? discountValue
-                    : formatCurrencyMasked(discountValue)
-                }
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  if (discountType === "percent") {
-                    setDiscountValue(
-                      Math.max(0, Math.min(100, Number(raw) || 0)),
-                    );
-                  } else {
-                    setDiscountValue(parseCurrencyMaskedToCents(raw));
-                  }
-                }}
-                className="h-9"
-              />
+            <div className="grid grid-cols-[120px,1fr] gap-2 items-end">
+              <div className="space-y-1.5">
+                <label className="block text-xs uppercase tracking-wider text-muted-foreground">
+                  {discountType === "percent" ? "Desconto (%)" : "Desconto (R$)"}
+                </label>
+
+                {discountType === "percent" ? (
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={discountValue}
+                    onChange={(e) =>
+                      setDiscountValue(
+                        Math.max(0, Math.min(100, Number(e.target.value) || 0))
+                      )
+                    }
+                    className="h-9"
+                  />
+                ) : (
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={discountValue}
+                    onChange={(e) => {
+                      const value = Number(e.target.value);
+                      setDiscountValue(isNaN(value) ? 0 : value);
+                    }}
+                    className="h-9"
+                  />
+                )}
+              </div>
             </div>
           </div>
           {discountAmount > 0 && (

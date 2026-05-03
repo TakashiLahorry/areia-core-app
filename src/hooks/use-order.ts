@@ -95,6 +95,8 @@ export const useOrder = () => {
     ): Promise<Order | null> => {
         setIsSaving(true);
         try {
+            data.discount = Number(data.discount);
+
             const response = await orderService.updateOrder(id, data);
             await fetchOrders();
             toast.success("Pedido atualizado com sucesso.");
@@ -146,10 +148,10 @@ export const useOrder = () => {
                 })),
                 status,
                 channel: target.channel,
-                subtotal: target.subtotal,
-                discount: target.discount,
+                subtotal: Number(target.subtotal),
+                discount: Number(target.discount),
                 discountType: target.discountType,
-                total: target.total,
+                total: Number(target.total),
             });
             toast.success("Status do pedido atualizado.");
         } catch (error) {

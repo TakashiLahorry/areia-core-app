@@ -50,7 +50,7 @@ export default function AdminOrders() {
   };
 
   return (
-    <div className="space-y-5 max-w-[1400px]">
+    <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight">
@@ -76,11 +76,10 @@ export default function AdminOrders() {
           <button
             key={k}
             onClick={() => setTab(k)}
-            className={`px-3 py-1.5 rounded-md text-sm border transition-colors ${
-              tab === k
+            className={`px-3 py-1.5 rounded-md text-sm border transition-colors ${tab === k
                 ? "bg-foreground text-background border-foreground"
                 : "bg-card border-border text-muted-foreground hover:text-foreground"
-            }`}
+              }`}
           >
             {l}
           </button>
