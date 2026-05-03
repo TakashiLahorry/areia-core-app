@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import {
   LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users,
 } from "lucide-react";
-import { tenants, CURRENT_TENANT_ID } from "@/data/mock";
 import { Logo } from "@/components/Logo";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -11,6 +10,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { applyThemeVariables, getTenantTheme } from "@/lib/tenantTheme";
+import { useAuth } from "@/contexts/AuthContext";
+import { useStore } from "@/contexts/StoreContext";
 
 const nav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -23,31 +24,48 @@ const nav = [
 ];
 
 export default function AdminLayout() {
-  const tenant = tenants.find((t) => t.id === CURRENT_TENANT_ID)!;
+  const { user, isLoading: authIsLoading } = useAuth();
+  const { store, isLoading: storeLoading, error: storeError, loadStoresByTenant } = useStore();
   const loc = useLocation();
   const current = nav.find((n) => (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)));
 
   useEffect(() => {
-    applyThemeVariables(getTenantTheme(tenant));
-  }, [tenant]);
+    if (!authIsLoading && user?.tenant) {
+      loadStoresByTenant(user.tenant);
+    }
+  }, [user?.tenant, authIsLoading, loadStoresByTenant]);
+
+  useEffect(() => {
+    if (store) {
+      // @ts-ignore - Store e Tenant têm structures compatíveis para theme
+      applyThemeVariables(getTenantTheme(store));
+    }
+  }, [store]);
+
+  // Mostra loading enquanto carrega autenticação ou store
+  if (authIsLoading || storeLoading || !store) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <span>{storeError ? `Erro: ${storeError}` : authIsLoading ? "Restaurando sessão..." : "Carregando loja..."}</span>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-secondary/30">
-      {/* Sidebar */}
       <aside className="hidden md:flex w-64 shrink-0 flex-col bg-card border-r border-border">
         <div className="h-16 px-5 flex items-center border-b border-border">
           <Logo to="/admin" />
         </div>
 
-        <nav className="px-3 pb-3 space-y-0.5 flex-1">
+        <nav className="px-3 pb-3 p-3  space-y-0.5 flex-1">
           {nav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors ${
-                  isActive ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                `flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors ${isActive ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 }`
               }
             >
@@ -58,17 +76,17 @@ export default function AdminLayout() {
         </nav>
 
         <div className="p-3 border-t border-border space-y-2">
-          <Link to={`/loja/${tenant.slug}`} target="_blank" className="flex items-center justify-between rounded-md px-2.5 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors">
+          <Link to={`/loja/${store.slug}`} target="_blank" className="flex items-center justify-between rounded-md px-2.5 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors">
             <span>Ver loja pública</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </Link>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="w-full flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted/60 transition-colors">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-foreground text-background text-xs font-semibold">A</span>
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-foreground text-background text-xs font-semibold">{user?.name?.charAt(0).toUpperCase() || "U"}</span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-medium truncate">Ana Lopes</span>
-                  <span className="block text-[11px] text-muted-foreground truncate">{tenant.ownerEmail}</span>
+                  <span className="block text-sm font-medium truncate">{user?.name}</span>
+                  <span className="block text-[11px] text-muted-foreground truncate">{user?.email}</span>
                 </span>
               </button>
             </DropdownMenuTrigger>

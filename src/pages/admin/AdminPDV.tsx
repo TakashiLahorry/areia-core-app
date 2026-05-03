@@ -21,7 +21,7 @@ export default function AdminPDV() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editOrderId = searchParams.get("editOrder");
-  
+
   const products = getProductsByTenant(CURRENT_TENANT_ID).filter((p) => p.active);
   const allOrders = getOrdersByTenant(CURRENT_TENANT_ID);
   const editingOrder = editOrderId ? allOrders.find(o => o.id === editOrderId) : null;
@@ -45,7 +45,7 @@ export default function AdminPDV() {
   const [customerEmail, setCustomerEmail] = useState(editingOrder?.customer.email || "");
   const [discountType, setDiscountType] = useState<"percent" | "fixed">("percent");
   const [discountValue, setDiscountValue] = useState(0);
-  
+
   const [showFinalizeDialog, setShowFinalizeDialog] = useState(false);
 
   const visible = products.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())).slice(0, 12);
@@ -207,7 +207,6 @@ export default function AdminPDV() {
         </div>
       </div>
 
-      {/* Carrinho lateral */}
       <aside className="rounded-xl border border-border bg-card flex flex-col h-fit lg:sticky lg:top-20">
         <div className="p-4 border-b border-border">
           <div className="text-sm font-semibold">Pedido em aberto</div>

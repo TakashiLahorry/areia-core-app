@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Plus, X, Trash2 } from "lucide-react";
-import { Product, ProductVariant, Category } from "@/types";
+import { Plus, Trash2, Loader2 } from "lucide-react";
+import { ProductVariant } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,146 +11,178 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatBRL } from "@/lib/format";
+import { Category } from "@/types/category";
+import { Textarea } from "@/components/ui/textarea";
+import { Product } from "@/types/product";
+import { productVariantService } from "@/service";
+import { CreateProductVariantDto } from "@/types/product-variant";
+import { toast } from "sonner";
+import { useProductVariant } from "@/hooks/use-product-variant";
 
 interface ProductModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   product?: Product;
   categories: Category[];
-  onSave: (data: Partial<Product>) => void;
+  onSave: (data: any) => void;
+  initialTab?: "info" | "variants";
+  onUploadImage: (file: File) => Promise<string | null>;
+  isUploadingImage?: boolean;
 }
 
 interface ProductFormData {
   name: string;
   description: string;
   price: number;
-  categoryId: string;
+  category: string;
   stock: number;
+  minimumStock: number;
   active: boolean;
-  variants: ProductVariant[];
+  imageUrl: string;
+  images: string[];
 }
 
 export function ProductModal({
-  open, onOpenChange, product, categories, onSave,
+  open, onOpenChange, product, categories, onSave, initialTab = "info", onUploadImage, isUploadingImage = false
 }: ProductModalProps) {
+  const [activeTab, setActiveTab] = useState<"info" | "variants">(initialTab);
+  const [currentProduct, setCurrentProduct] = useState<Product | undefined>(product);
+  const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
+  const [editingVariant, setEditingVariant] = useState<Partial<CreateProductVariantDto>>(null);
   const [form, setForm] = useState<ProductFormData>(
     product ? {
       name: product.name,
       description: product.description,
       price: product.price,
-      categoryId: product.categoryId,
+      category: product.category?.id || "",
       stock: product.stock,
+      minimumStock: product.minimumStock,
       active: product.active,
-      variants: product.variants || [],
+      imageUrl: product.imageUrl,
+      images: product.images || [],
     } : {
       name: "",
       description: "",
       price: 0,
-      categoryId: "",
+      category: "",
       stock: 0,
+      minimumStock: 0,
       active: true,
-      variants: [],
+      imageUrl: "",
+      images: [],
     }
   );
 
-  const [newVariant, setNewVariant] = useState({ name: "", stock: 0, priceDelta: 0 });
-  const [showNewCategoryForm, setShowNewCategoryForm] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newVariant, setNewVariant] = useState({ name: "", price: 0, stock: 0, imageUrl: "" });
 
-  // Atualizar form quando product muda
+  useEffect(() => {
+    if (open) {
+      setActiveTab(initialTab);
+    }
+  }, [open, initialTab]);
+
   useEffect(() => {
     if (product) {
+      setCurrentProduct(product);
       setForm({
         name: product.name,
         description: product.description,
         price: product.price,
-        categoryId: product.categoryId,
+        category: product.category?.id || "",
         stock: product.stock,
+        minimumStock: product.minimumStock,
         active: product.active,
-        variants: product.variants || [],
+        imageUrl: product.imageUrl,
+        images: product.images || [],
       });
     } else {
+      setCurrentProduct(undefined);
       setForm({
         name: "",
         description: "",
         price: 0,
-        categoryId: "",
+        category: "",
         stock: 0,
+        minimumStock: 0,
         active: true,
-        variants: [],
+        imageUrl: "",
+        images: [],
       });
     }
-    setNewVariant({ name: "", stock: 0, priceDelta: 0 });
-    setShowNewCategoryForm(false);
-    setNewCategoryName("");
-  }, [product]);
-
-  const handleAddVariant = () => {
-    if (!newVariant.name.trim()) return;
-
-    const variant: ProductVariant = {
-      id: `${Date.now()}`,
-      name: newVariant.name,
-      stock: newVariant.stock,
-      priceDelta: newVariant.priceDelta || undefined,
-    };
-
-    setForm({
-      ...form,
-      variants: [...form.variants, variant],
-    });
-
-    setNewVariant({ name: "", stock: 0, priceDelta: 0 });
-  };
-
-  const handleRemoveVariant = (variantId: string) => {
-    setForm({
-      ...form,
-      variants: form.variants.filter((v) => v.id !== variantId),
-    });
-  };
-
-  const handleCreateCategory = () => {
-    if (!newCategoryName.trim()) return;
-    
-    console.log("Criar categoria:", newCategoryName);
-    // Aqui você conectaria com uma API real
-    // Por enquanto, apenas fecha o formulário
-    
-    setShowNewCategoryForm(false);
-    setNewCategoryName("");
-  };
+  }, [product, open]);
 
   const handleSave = () => {
-    if (!form.name.trim() || !form.categoryId) return;
-    
+    if (!form.name.trim() || !form.category) return;
+
     onSave({
-      ...form,
-      price: form.price,
+      name: form.name,
+      description: form.description,
+      price: Number(form.price),
+      category: form.category,
+      stock: form.stock,
+      minimumStock: form.minimumStock,
+      active: form.active,
+      imageUrl: form.imageUrl,
+      images: form.images,
     });
 
     onOpenChange(false);
   };
+
+  const {
+    variants,
+    isLoading: variantsLoading,
+    fetchVariants,
+    handleAddVariant,
+    handleDeleteVariant,
+  } = useProductVariant({ productId: currentProduct?.id });
+
+  const canAccessVariants = !!currentProduct?.id;
+
+  const handleAdd = async () => {
+    const success = await handleAddVariant(newVariant);
+
+    if (success) {
+      setNewVariant({ name: "", price: 0, stock: 0, imageUrl: "" });
+    }
+  };
+
+  useEffect(() => {
+    if (currentProduct?.id && open) {
+      fetchVariants();
+    }
+  }, [currentProduct?.id, open]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {product ? "Editar produto" : "Novo produto"}
+            {currentProduct ? "Editar produto" : "Novo produto"}
           </DialogTitle>
+          {currentProduct && (
+            <p className="text-xs text-muted-foreground mt-1">
+              ID: {currentProduct.id}
+            </p>
+          )}
         </DialogHeader>
 
-        <Tabs defaultValue="info" className="w-full">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "info" | "variants")} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="info">Informações</TabsTrigger>
-            <TabsTrigger value="variants">Variações</TabsTrigger>
+            <TabsTrigger
+              value="variants"
+              disabled={!canAccessVariants}
+              title={!canAccessVariants ? "Crie o produto primeiro para gerenciar variantes" : ""}
+            >
+              Variantes
+            </TabsTrigger>
           </TabsList>
 
           {/* Tab de Informações */}
           <TabsContent value="info" className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1.5">Nome do produto</label>
+              <label className="block text-sm font-medium mb-1.5">Nome do produto *</label>
               <Input
                 placeholder="Ex: Camiseta Premium"
                 value={form.name}
@@ -161,30 +193,52 @@ export function ProductModal({
 
             <div>
               <label className="block text-sm font-medium mb-1.5">Descrição</label>
-              <textarea
+              <Textarea
                 placeholder="Descrição detalhada do produto..."
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand resize-none"
-                rows={4}
+                className="min-h-24 resize-none"
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Categoria *</label>
+              <Select value={form.category} onValueChange={(value) => setForm({ ...form, category: value })}>
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder="Selecionar categoria..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-1.5">Preço (R$)</label>
+                <label className="block text-sm font-medium mb-1.5">Preço (R$) *</label>
                 <Input
                   type="number"
                   step="0.01"
                   min="0"
                   placeholder="0.00"
-                  value={(form.price / 100).toFixed(2)}
-                  onChange={(e) => setForm({ ...form, price: Math.round(parseFloat(e.target.value) * 100) })}
+                  value={form.price ?? ""}
+                  onChange={(e) => {
+                    const value = e.target.value;
+
+                    setForm({
+                      ...form,
+                      price: value === "" ? undefined : Number(value),
+                    });
+                  }}
                   className="h-10"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1.5">Estoque</label>
+                <label className="block text-sm font-medium mb-1.5">Estoque *</label>
                 <Input
                   type="number"
                   min="0"
@@ -197,68 +251,55 @@ export function ProductModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5">Categoria</label>
-              <div className="space-y-2">
-                <Select value={form.categoryId} onValueChange={(value) => setForm({ ...form, categoryId: value })}>
-                  <SelectTrigger className="h-10">
-                    <SelectValue placeholder="Selecionar categoria..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value="_new">+ Criar nova categoria</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                {form.categoryId === "_new" && (
-                  <div className="space-y-2">
-                    <Input
-                      placeholder="Nome da nova categoria"
-                      value={newCategoryName}
-                      onChange={(e) => setNewCategoryName(e.target.value)}
-                      className="h-10"
-                    />
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        onClick={handleCreateCategory}
-                        disabled={!newCategoryName.trim()}
-                      >
-                        Criar categoria
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setForm({ ...form, categoryId: "" })}
-                      >
-                        Cancelar
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {form.categoryId && form.categoryId !== "_new" && (
-                  (() => {
-                    const selectedCategory = categories.find((c) => c.id === form.categoryId);
-                    if (selectedCategory?.isPromo) {
-                      return (
-                        <div className="p-3 rounded-lg bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800">
-                          <p className="text-sm text-orange-900 dark:text-orange-400">
-                            <strong>Promoção aplicada:</strong> Esta categoria tem desconto de {selectedCategory.promoDiscount}% que será aplicado a este produto.
-                          </p>
-                        </div>
-                      );
-                    }
-                    return null;
-                  })()
-                )}
-              </div>
+              <label className="block text-sm font-medium mb-1.5">Estoque Mínimo</label>
+              <Input
+                type="number"
+                min="0"
+                placeholder="0"
+                value={form.minimumStock}
+                onChange={(e) => setForm({ ...form, minimumStock: parseInt(e.target.value) || 0 })}
+                className="h-10"
+              />
             </div>
 
-            <div className="flex items-center gap-2">
+            <div>
+              <label className="block text-sm font-medium mb-1.5">
+                Imagem do Produto
+              </label>
+
+              <Input
+                type="file"
+                accept="image/*"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const imageUrl = await onUploadImage(file);
+                    if (imageUrl) {
+                      setForm({ ...form, imageUrl });
+                    }
+                  }
+                }}
+                disabled={isUploadingImage}
+                className="h-10"
+              />
+
+              {isUploadingImage && (
+                <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Enviando imagem...
+                </div>
+              )}
+
+              {form.imageUrl && (
+                <img
+                  src={form.imageUrl}
+                  alt="preview"
+                  className="mt-2 h-24 rounded-md object-cover"
+                />
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 pt-2 border-t border-border">
               <input
                 type="checkbox"
                 id="active"
@@ -272,95 +313,132 @@ export function ProductModal({
             </div>
           </TabsContent>
 
-          {/* Tab de Variações */}
           <TabsContent value="variants" className="space-y-4">
-            <div className="bg-muted/50 p-3 rounded-lg border border-border">
-              <p className="text-sm text-muted-foreground mb-4">
-                Adicione variações como tamanho, cor, etc. Cada variação pode ter seu próprio estoque e preço.
-              </p>
-
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Nome da variação</label>
-                  <Input
-                    placeholder="Ex: P, M, G ou Vermelho, Azul"
-                    value={newVariant.name}
-                    onChange={(e) => setNewVariant({ ...newVariant, name: e.target.value })}
-                    className="h-10"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-sm font-medium mb-1.5">Estoque</label>
-                    <Input
-                      type="number"
-                      min="0"
-                      placeholder="0"
-                      value={newVariant.stock}
-                      onChange={(e) => setNewVariant({ ...newVariant, stock: parseInt(e.target.value) || 0 })}
-                      className="h-10"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1.5">Preço adicional (R$)</label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      placeholder="0.00"
-                      value={(newVariant.priceDelta / 100).toFixed(2)}
-                      onChange={(e) => setNewVariant({ ...newVariant, priceDelta: Math.round(parseFloat(e.target.value) * 100) })}
-                      className="h-10"
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  size="sm"
-                  onClick={handleAddVariant}
-                  disabled={!newVariant.name.trim()}
-                  className="w-full gap-1.5"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Adicionar variação
-                </Button>
+            {!canAccessVariants ? (
+              <div className="p-4 rounded-lg bg-muted/50 border border-border">
+                <p className="text-sm text-muted-foreground">
+                  Crie o produto primeiro para gerenciar suas variantes.
+                </p>
               </div>
-            </div>
+            ) : (
+              <>
+                <div className="bg-muted/50 p-3 rounded-lg border border-border">
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Adicione variantes do produto como tamanho, cor, etc. Cada variante pode ter seu próprio estoque e preço.
+                  </p>
 
-            {form.variants.length > 0 && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Variações adicionadas</label>
-                <div className="space-y-2">
-                  {form.variants.map((v) => (
-                    <div key={v.id} className="flex items-center justify-between p-3 border border-border rounded-lg bg-card">
-                      <div>
-                        <div className="font-medium text-sm">{v.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          Estoque: {v.stock}
-                          {v.priceDelta ? ` • +${formatBRL(v.priceDelta)}` : ""}
-                        </div>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => handleRemoveVariant(v.id)}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-sm font-medium mb-1.5">Nome da variante (Ex: P, M, G)</label>
+                      <Input
+                        placeholder="Ex: Pequeno, Vermelho"
+                        value={newVariant.name}
+                        onChange={(e) => setNewVariant({ ...newVariant, name: e.target.value })}
+                        className="h-10"
+                      />
                     </div>
-                  ))}
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-sm font-medium mb-1.5">Preço (R$)</label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0.00"
+                          value={newVariant.price > 0 ? (newVariant.price / 100).toString() : ""}
+                          onChange={(e) => {
+                            const numValue = parseFloat(e.target.value);
+                            if (!isNaN(numValue)) {
+                              setNewVariant({ ...newVariant, price: Math.round(numValue * 100) });
+                            }
+                          }}
+                          className="h-10"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1.5">Estoque</label>
+                        <Input
+                          type="number"
+                          min="0"
+                          placeholder="0"
+                          value={newVariant.stock}
+                          onChange={(e) => setNewVariant({ ...newVariant, stock: parseInt(e.target.value) || 0 })}
+                          className="h-10"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-1.5">URL da Imagem</label>
+                      <Input
+                        placeholder="https://exemplo.com/imagem.jpg"
+                        value={newVariant.imageUrl}
+                        onChange={(e) => setNewVariant({ ...newVariant, imageUrl: e.target.value })}
+                        className="h-10"
+                      />
+                    </div>
+
+                    <Button
+                      size="sm"
+                      onClick={handleAdd}
+                      disabled={!newVariant.name.trim() || variantsLoading}
+                      className="w-full gap-1.5"
+                    >
+                      {variantsLoading ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Adicionando...
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="h-3.5 w-3.5" /> Adicionar variante
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </div>
-              </div>
+
+                {variants && variants.length > 0 && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Variantes cadastradas ({variants.length})</label>
+                    <div className="space-y-2 max-h-64 overflow-y-auto">
+                      {variants.map((v) => (
+                        <div key={v.id} className="flex items-center justify-between p-3 border border-border rounded-lg bg-card hover:bg-muted/30 transition-colors">
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-sm">{v.name}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {formatBRL(v.price)} • Estoque: {v.stock}
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 shrink-0"
+                            onClick={() => handleDeleteVariant(v.id)}
+                            disabled={variantsLoading}
+                          >
+                            {variantsLoading ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            )}
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </TabsContent>
         </Tabs>
 
-        <div className="flex gap-2 justify-end pt-4">
+        <div className="flex gap-2 justify-end pt-4 border-t border-border">
           <DialogClose asChild>
             <Button variant="outline">Cancelar</Button>
           </DialogClose>
-          <Button onClick={handleSave} disabled={!form.name.trim() || !form.categoryId}>
-            {product ? "Atualizar" : "Criar"}
+          <Button onClick={handleSave} disabled={!form.name.trim() || !form.category || form.price === 0 || variantsLoading}>
+            {currentProduct ? "Atualizar" : "Criar"}
           </Button>
         </div>
       </DialogContent>

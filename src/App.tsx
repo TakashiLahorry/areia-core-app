@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -26,48 +26,81 @@ import StoreProduct from "./pages/store/StoreProduct";
 import StoreCart from "./pages/store/StoreCart";
 import StoreCheckout from "./pages/store/StoreCheckout";
 import StoreOrder from "./pages/store/StoreOrder";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { StoreProvider } from "./contexts/StoreContext";
 
 const queryClient = new QueryClient();
+
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <span>Carregando...</span>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <>{children}</>;
+}
+
+function AdminLayoutWithStore() {
+  return (
+    <StoreProvider>
+      <AdminLayout />
+    </StoreProvider>
+  );
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          {/* Marketing */}
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
+      <AuthProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            {/* Marketing */}
+            <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Login />} />
 
-          {/* Super admin (plataforma) */}
-          <Route path="/super-admin" element={<SuperAdmin />} />
+            {/* Painel do lojista (tenant) */}
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute>
+                  <AdminLayoutWithStore />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<AdminDashboard />} />
+              <Route path="produtos" element={<AdminProducts />} />
+              <Route path="categorias" element={<AdminCategories />} />
+              <Route path="clientes" element={<AdminClients />} />
+              <Route path="pedidos" element={<AdminOrders />} />
+              <Route path="pedidos/recebimento" element={<AdminPayment />} />
+              <Route path="pdv" element={<AdminPDV />} />
+              <Route path="configuracoes" element={<AdminSettings />} />
+            </Route>
 
-          {/* Painel do lojista (tenant) */}
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<AdminDashboard />} />
-            <Route path="produtos" element={<AdminProducts />} />
-            <Route path="categorias" element={<AdminCategories />} />
-            <Route path="clientes" element={<AdminClients />} />
-            <Route path="pedidos" element={<AdminOrders />} />
-            <Route path="pedidos/recebimento" element={<AdminPayment />} />
-            <Route path="pdv" element={<AdminPDV />} />
-            <Route path="configuracoes" element={<AdminSettings />} />
-          </Route>
+            {/* Storefront público por tenant (slug) */}
+            <Route path="/loja/:slug" element={<StoreLayout />}>
+              <Route index element={<StoreHome />} />
+              <Route path="produto/:id" element={<StoreProduct />} />
+              <Route path="carrinho" element={<StoreCart />} />
+              <Route path="checkout" element={<StoreCheckout />} />
+              <Route path="pedido/:code" element={<StoreOrder />} />
+            </Route>
 
-          {/* Storefront público por tenant (slug) */}
-          <Route path="/loja/:slug" element={<StoreLayout />}>
-            <Route index element={<StoreHome />} />
-            <Route path="produto/:id" element={<StoreProduct />} />
-            <Route path="carrinho" element={<StoreCart />} />
-            <Route path="checkout" element={<StoreCheckout />} />
-            <Route path="pedido/:code" element={<StoreOrder />} />
-          </Route>
-
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

@@ -3,8 +3,14 @@ import { tenants, CURRENT_TENANT_ID, getOrdersByTenant, getProductsByTenant } fr
 import { formatBRL, formatRelative, orderStatusLabel, orderStatusTone } from "@/lib/format";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
+import { useStore } from "@/contexts/StoreContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function AdminDashboard() {
+  const { store } = useStore();
+  const { user } = useAuth();
+  
+  // TODO: Substituir dados mock por chamadas à API quando disponível
   const tenant = tenants.find((t) => t.id === CURRENT_TENANT_ID)!;
   const orders = getOrdersByTenant(tenant.id);
   const products = getProductsByTenant(tenant.id);
@@ -22,8 +28,8 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6 max-w-[1400px]">
       <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight">Bom dia, Ana 👋</h2>
-        <p className="text-sm text-muted-foreground">Aqui está o resumo da {tenant.name} hoje.</p>
+        <h2 className="font-display text-2xl font-bold tracking-tight">Bom dia, {user?.name} 👋</h2>
+        <p className="text-sm text-muted-foreground">Aqui está o resumo da {store?.name} hoje.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

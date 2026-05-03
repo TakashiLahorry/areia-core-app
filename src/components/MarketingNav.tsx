@@ -22,8 +22,7 @@ export function MarketingNav() {
           <Link to="/loja/norte-store" className="text-muted-foreground hover:text-foreground transition-colors">Demo</Link>
         </nav>
         <div className="flex items-center gap-2">
-          <Link to="/login" className="hidden sm:inline-flex"><Button variant="ghost" size="sm">Entrar</Button></Link>
-          <Link to="/signup"><Button size="sm">Começar grátis</Button></Link>
+          <Link to="/login" className="hidden sm:inline-flex"><Button size="sm">Entrar</Button></Link>
         </div>
       </div>
     </header>

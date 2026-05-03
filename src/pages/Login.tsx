@@ -5,10 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft } from "lucide-react";
+import { useLogin } from "@/hooks/use-login";
 
 export default function Login() {
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
+  const {
+    isLoading,
+    handleLogin,
+    handleInputChange,
+    formData
+  } = useLogin();
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-background">
@@ -27,32 +32,32 @@ export default function Login() {
             </div>
 
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setLoading(true);
-                setTimeout(() => navigate("/admin"), 600);
-              }}
               className="space-y-4"
+              onSubmit={handleLogin}
             >
               <div className="space-y-1.5">
-                <Label htmlFor="email">E-mail</Label>
-                <Input id="email" type="email" required placeholder="voce@loja.com" defaultValue="ana@nortestore.com" />
+                <Label htmlFor="accessCode">Codigo de Acesso</Label>
+                <Input
+                  id="accessCode"
+                  name="accessCode"
+                  type="text"
+                  required
+                  placeholder="FG8TTV"
+                  value={formData.accessCode}
+                  onChange={handleInputChange}
+                />
               </div>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Senha</Label>
                   <a href="#" className="text-xs text-muted-foreground hover:text-foreground">Esqueci</a>
                 </div>
-                <Input id="password" type="password" required defaultValue="demo1234" />
+                <Input id="password" name="password" type="password" placeholder="****" required value={formData.password} onChange={handleInputChange} />
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Entrando…" : "Entrar"}
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? "Entrando…" : "Entrar"}
               </Button>
             </form>
-
-            <p className="text-center text-sm text-muted-foreground">
-              Não tem conta? <Link to="/signup" className="text-foreground font-medium underline-offset-4 hover:underline">Criar grátis</Link>
-            </p>
           </div>
         </div>
         <div className="text-xs text-muted-foreground">© Areia</div>

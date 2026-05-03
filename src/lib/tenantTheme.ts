@@ -32,6 +32,8 @@ export function saveTenantTheme(tenantId: string, theme: TenantTheme) {
 
 export function applyThemeVariables(theme: TenantTheme) {
   if (typeof window === "undefined") return;
+  if (!theme || typeof theme.h !== "number") return; // Ignora se theme for inválido
+  
   const root = document.documentElement;
   root.style.setProperty("--brand-h", String(theme.h));
   root.style.setProperty("--brand-s", `${theme.s}%`);

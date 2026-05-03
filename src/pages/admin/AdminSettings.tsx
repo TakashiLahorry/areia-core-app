@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { tenants, CURRENT_TENANT_ID } from "@/data/mock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { applyThemeVariables, getTenantTheme, saveTenantTheme } from "@/lib/tenantTheme";
+import { applyThemeVariables, saveTenantTheme } from "@/lib/tenantTheme";
+import { useStore } from "@/contexts/StoreContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 const colorPresets = [
   { h: 217, s: 33, l: 22, name: "Slate" },
@@ -17,12 +18,33 @@ const colorPresets = [
 ];
 
 export default function AdminSettings() {
-  const tenant = tenants.find((t) => t.id === CURRENT_TENANT_ID)!;
-  const [theme, setTheme] = useState(getTenantTheme(tenant));
-  const [open, setOpen] = useState(tenant.status === "open");
-  
-  const handleSaveSettings = () => {
-    saveTenantTheme(tenant.id, theme);
+  const { isLoading: authIsLoading } = useAuth();
+  const { store, isLoading: storeIsLoading, error: storeError } = useStore();
+
+  if (authIsLoading || storeIsLoading || !store) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <span>{storeError ? `Erro: ${storeError}` : authIsLoading ? "Restaurando sessão..." : "Carregando loja..."}</span>
+      </div>
+    );
+  }
+
+  const defaultTheme = store.theme || { h: 217, s: 33, l: 22 };
+  const [theme, setTheme] = useState(defaultTheme);
+  const [open, setOpen] = useState(store.open);
+  const [formData, setFormData] = useState({
+    name: store.name,
+    slug: store.slug,
+    hours: store.openingHours || "",
+  });
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSaveSettings = async () => {
+    saveTenantTheme(store.id, theme);
     applyThemeVariables(theme);
     toast.success("Configurações salvas");
   };
@@ -43,20 +65,24 @@ export default function AdminSettings() {
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <Label htmlFor="name">Nome da loja</Label>
-            <Input id="name" defaultValue={tenant.name} />
+            <Input id="name" name="name" value={formData.name} onChange={handleInputChange} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="slug">URL pública</Label>
             <div className="flex rounded-md border border-input overflow-hidden">
               <span className="px-3 py-2 text-sm bg-muted text-muted-foreground border-r border-input font-mono">/loja/</span>
-              <input id="slug" defaultValue={tenant.slug} className="flex-1 px-3 py-2 text-sm bg-background outline-none" />
+              <input id="slug" name="slug" value={formData.slug} onChange={handleInputChange} className="flex-1 px-3 py-2 text-sm bg-background outline-none" />
             </div>
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Logo</Label>
             <div className="flex items-center gap-3">
-              <div className="grid h-14 w-14 place-items-center rounded-lg bg-secondary border border-border text-2xl">
-                {tenant.logo}
+              <div className="grid h-14 w-14 place-items-center rounded-lg bg-secondary border border-border overflow-hidden">
+                {store.logoUrl ? (
+                  <img src={store.logoUrl} alt={store.name} className="h-full w-full object-cover" />
+                ) : (
+                  <span className="text-2xl">{store.name.charAt(0).toUpperCase()}</span>
+                )}
               </div>
               <Button variant="outline" size="sm">Trocar imagem</Button>
             </div>
@@ -119,7 +145,7 @@ export default function AdminSettings() {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="hours">Horário de funcionamento</Label>
-          <Input id="hours" defaultValue={tenant.hours} />
+          <Input id="hours" name="hours" value={formData.hours} onChange={handleInputChange} />
         </div>
       </section>
 
