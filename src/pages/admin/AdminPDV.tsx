@@ -29,9 +29,12 @@ import { useCustomer } from "@/hooks/use-customer";
 import { useOrder } from "@/hooks/use-order";
 import { OrderChannel, OrderStatus } from "@/types/order";
 import type { Product } from "@/types/product";
+import type { ManageOrderItemsDto } from "@/types/manage-order-items";
 
 interface Line {
+  itemId?: string;
   productId: string;
+  variantId?: string;
   name: string;
   price: number;
   qty: number;
