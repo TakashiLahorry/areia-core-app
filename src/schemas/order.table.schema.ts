@@ -58,7 +58,7 @@ export const orderTableSchema: CrudColumnSchema<Order>[] = [
         header: "Total",
         sortable: true,
         format: "strong",
-        access: (o) => formatBRL((o.total ?? 0) / 1),
+        access: (o) => formatBRL(o.total ?? 0),
     },
 ];
 
