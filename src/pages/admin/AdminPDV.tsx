@@ -167,7 +167,11 @@ export default function AdminPDV() {
 
   const buildPayload = (status: OrderStatus) => ({
     customer: selectedClientId,
-    items: lines.map((l) => ({ product: l.productId, quantity: l.qty })),
+    items: lines.map((l) => ({
+      product: l.productId,
+      variant: l.variantId,
+      quantity: l.qty,
+    })),
     status,
     channel: editingOrder?.channel ?? OrderChannel.PDV,
     subtotal,
@@ -177,21 +181,86 @@ export default function AdminPDV() {
     total,
   });
 
+  const buildItemsDiff = (): ManageOrderItemsDto => {
+    const add: ManageOrderItemsDto["add"] = [];
+    const update: ManageOrderItemsDto["update"] = [];
+    const remove: ManageOrderItemsDto["remove"] = [];
+
+    const originalById = new Map(
+      originalLines.filter((l) => l.itemId).map((l) => [l.itemId!, l]),
+    );
+    const currentItemIds = new Set(
+      lines.filter((l) => l.itemId).map((l) => l.itemId!),
+    );
+
+    // remoções
+    for (const orig of originalLines) {
+      if (orig.itemId && !currentItemIds.has(orig.itemId)) {
+        remove.push(orig.itemId);
+      }
+    }
+
+    // adições e updates
+    for (const line of lines) {
+      if (!line.itemId) {
+        add.push({
+          product: line.productId,
+          variant: line.variantId,
+          quantity: line.qty,
+        });
+      } else {
+        const orig = originalById.get(line.itemId);
+        if (
+          orig &&
+          (orig.qty !== line.qty ||
+            orig.productId !== line.productId ||
+            orig.variantId !== line.variantId)
+        ) {
+          update.push({
+            id: line.itemId,
+            product: line.productId,
+            variant: line.variantId,
+            quantity: line.qty,
+          });
+        }
+      }
+    }
+
+    return {
+      ...(add.length ? { add } : {}),
+      ...(update.length ? { update } : {}),
+      ...(remove.length ? { remove } : {}),
+    };
+  };
+
+  const persistOrder = async (status: OrderStatus) => {
+    const payload = buildPayload(status);
+    if (editingOrder) {
+      const diff = buildItemsDiff();
+      const hasItemChanges =
+        (diff.add?.length ?? 0) +
+          (diff.update?.length ?? 0) +
+          (diff.remove?.length ?? 0) >
+        0;
+      if (hasItemChanges) {
+        const itemsResult = await handleUpdateItems(editingOrder.id, diff);
+        if (!itemsResult) return null;
+      }
+      return await handleUpdate(editingOrder.id, payload);
+    }
+    return await handleCreate(payload);
+  };
+
   const handlePendingOrder = async () => {
-    const payload = buildPayload(OrderStatus.PENDING);
-    const result = editingOrder
-      ? await handleUpdate(editingOrder.id, payload)
-      : await handleCreate(payload);
+    const result = await persistOrder(OrderStatus.PENDING);
     if (!result) return;
     setShowFinalizeDialog(false);
     setLines([]);
+    setOriginalLines([]);
   };
 
   const handleFinalizeOrder = async () => {
-    const payload = buildPayload(OrderStatus.CONFIRMED);
-    const result = editingOrder
-      ? await handleUpdate(editingOrder.id, payload)
-      : await handleCreate(payload);
+    const result = await persistOrder(OrderStatus.CONFIRMED);
     if (!result) return;
 
     setShowFinalizeDialog(false);
