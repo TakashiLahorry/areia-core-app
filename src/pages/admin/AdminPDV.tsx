@@ -86,19 +86,23 @@ export default function AdminPDV() {
     }
   }, [defaultClient, selectedClientId, editingOrder]);
 
+  const [originalLines, setOriginalLines] = useState<Line[]>([]);
+
   // Carrega pedido em edição
   useEffect(() => {
     if (!editOrderId || editingOrderLoaded) return;
     const apply = (order: typeof editingOrder) => {
       if (!order) return;
-      setLines(
-        order.items.map((item) => ({
-          productId: item.product?.id,
-          name: item.product?.name ?? "",
-          price: item.unitPrice,
-          qty: item.quantity,
-        })),
-      );
+      const loaded: Line[] = order.items.map((item) => ({
+        itemId: item.id,
+        productId: item.product?.id,
+        variantId: item.variant?.id,
+        name: item.product?.name ?? "",
+        price: item.unitPrice,
+        qty: item.quantity,
+      }));
+      setLines(loaded);
+      setOriginalLines(loaded);
       setSelectedClientId(order.customer?.id ?? "");
       setDiscountType(
         order.discountType === "percentage" ? "percent" : "fixed",
