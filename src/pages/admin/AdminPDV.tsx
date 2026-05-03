@@ -52,6 +52,7 @@ export default function AdminPDV() {
     findOrder,
     handleCreate,
     handleUpdate,
+    handleUpdateItems,
     isSaving,
   } = useOrder();
 
