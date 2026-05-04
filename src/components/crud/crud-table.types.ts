@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /**
  * Tipos puros do CRUD table — use em arquivos `.schema.ts` (sem JSX).
  * Estilos e markup ficam em `CrudDataTable`.
@@ -9,7 +11,7 @@ export type PromoCellValue = {
   discount: number;
 };
 
-export type CrudColumnFormat = "plain" | "strong" | "promo" | "mutedId";
+export type CrudColumnFormat = "plain" | "strong" | "promo" | "mutedId" | "custom";
 
 export type CrudColumnSchema<T> = {
   id: string;
@@ -17,6 +19,8 @@ export type CrudColumnSchema<T> = {
   sortable?: boolean;
   format: CrudColumnFormat;
   access: (row: T) => unknown;
+  /** Required when format === "custom". Receives the row and returns the cell node. */
+  render?: (row: T) => ReactNode;
 };
 
 export type CrudTableAction<T> = {

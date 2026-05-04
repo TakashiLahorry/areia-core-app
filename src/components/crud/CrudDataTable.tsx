@@ -95,6 +95,8 @@ function SchemaCell<T>({ col, row }: { col: CrudColumnSchema<T>; row: T }) {
         </span>
       );
     }
+    case "custom":
+      return <>{col.render ? col.render(row) : null}</>;
     default:
       return null;
   }

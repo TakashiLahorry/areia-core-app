@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { applyThemeVariables, saveTenantTheme } from "@/lib/tenantTheme";
 import { useStore } from "@/contexts/StoreContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { storeService, uploadService } from "@/service";
+import { Loader2, Upload } from "lucide-react";
 
 const colorPresets = [
   { h: 217, s: 33, l: 22, name: "Slate" },
@@ -19,12 +21,22 @@ const colorPresets = [
 
 export default function AdminSettings() {
   const { isLoading: authIsLoading } = useAuth();
-  const { store, isLoading: storeIsLoading, error: storeError } = useStore();
+  const { store, isLoading: storeIsLoading, error: storeError, refreshStore, setStore } =
+    useStore();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   if (authIsLoading || storeIsLoading || !store) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span>{storeError ? `Erro: ${storeError}` : authIsLoading ? "Restaurando sessão..." : "Carregando loja..."}</span>
+        <span>
+          {storeError
+            ? `Erro: ${storeError}`
+            : authIsLoading
+              ? "Restaurando sessão..."
+              : "Carregando loja..."}
+        </span>
       </div>
     );
   }
@@ -32,6 +44,7 @@ export default function AdminSettings() {
   const defaultTheme = store.theme || { h: 217, s: 33, l: 22 };
   const [theme, setTheme] = useState(defaultTheme);
   const [open, setOpen] = useState(store.open);
+  const [logoUrl, setLogoUrl] = useState<string>(store.logoUrl ?? "");
   const [formData, setFormData] = useState({
     name: store.name,
     slug: store.slug,
@@ -43,10 +56,52 @@ export default function AdminSettings() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleLogoFile = async (file: File) => {
+    setIsUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const response: any = await uploadService.uploadImage(fd);
+      const url = response?.data?.url;
+      if (!url) {
+        toast.error("Falha ao receber URL da imagem.");
+        return;
+      }
+      setLogoUrl(url);
+      // Atualização otimista no contexto
+      setStore({ ...store, logoUrl: url });
+      toast.success("Logo enviada. Lembre de salvar as alterações.");
+    } catch (err) {
+      console.error(err);
+      toast.error("Erro ao enviar imagem.");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const handleSaveSettings = async () => {
-    saveTenantTheme(store.id, theme);
-    applyThemeVariables(theme);
-    toast.success("Configurações salvas");
+    setIsSaving(true);
+    try {
+      saveTenantTheme(store.id, theme);
+      applyThemeVariables(theme);
+
+      await storeService.updateStore(store.id, {
+        tenant: store.tenant?.id,
+        name: formData.name,
+        slug: formData.slug,
+        openingHours: formData.hours,
+        open,
+        logoUrl,
+        theme,
+      });
+      await refreshStore();
+      toast.success("Configurações salvas");
+    } catch (err) {
+      console.error(err);
+      toast.error("Erro ao salvar configurações");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -78,13 +133,41 @@ export default function AdminSettings() {
             <Label>Logo</Label>
             <div className="flex items-center gap-3">
               <div className="grid h-14 w-14 place-items-center rounded-lg bg-secondary border border-border overflow-hidden">
-                {store.logoUrl ? (
-                  <img src={store.logoUrl} alt={store.name} className="h-full w-full object-cover" />
+                {logoUrl ? (
+                  <img src={logoUrl} alt={store.name} className="h-full w-full object-cover" />
                 ) : (
                   <span className="text-2xl">{store.name.charAt(0).toUpperCase()}</span>
                 )}
               </div>
-              <Button variant="outline" size="sm">Trocar imagem</Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleLogoFile(file);
+                  e.target.value = "";
+                }}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+              >
+                {isUploading ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    Enviando…
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-3.5 w-3.5 mr-1.5" />
+                    Trocar imagem
+                  </>
+                )}
+              </Button>
             </div>
           </div>
         </div>
@@ -150,8 +233,17 @@ export default function AdminSettings() {
       </section>
 
       <div className="flex justify-end gap-2">
-        <Button variant="outline">Cancelar</Button>
-        <Button onClick={handleSaveSettings}>Salvar alterações</Button>
+        <Button variant="outline" disabled={isSaving}>Cancelar</Button>
+        <Button onClick={handleSaveSettings} disabled={isSaving || isUploading}>
+          {isSaving ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+              Salvando…
+            </>
+          ) : (
+            "Salvar alterações"
+          )}
+        </Button>
       </div>
     </div>
   );

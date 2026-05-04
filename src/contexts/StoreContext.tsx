@@ -16,6 +16,7 @@ interface StoreContextType {
     error: string | null;
     setStore: (store: Store | null) => void;
     loadStoresByTenant: (tenantId: string) => Promise<void>;
+    refreshStore: () => Promise<void>;
 }
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
@@ -55,12 +56,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         [],
     );
 
+    const refreshStore = useCallback(async () => {
+        if (!store?.id) return;
+        try {
+            const response = await storeService.findStore(store.id);
+            if (response.data) setStore(response.data);
+        } catch (err) {
+            console.error("Erro ao recarregar loja:", err);
+        }
+    }, [store?.id]);
+
     const value = {
         store,
         isLoading,
         error,
         setStore,
         loadStoresByTenant,
+        refreshStore,
     };
 
     return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

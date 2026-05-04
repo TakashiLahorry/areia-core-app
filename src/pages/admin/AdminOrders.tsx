@@ -5,8 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Download, Search } from "lucide-react";
 import { CrudDataTable } from "@/components/crud/CrudDataTable";
 import {
+  buildOrderTableSchema,
   orderTableActions,
-  orderTableSchema,
 } from "@/schemas/order.table.schema";
 import { useOrder } from "@/hooks/use-order";
 import { OrderStatus } from "@/types/order";
@@ -98,12 +98,11 @@ export default function AdminOrders() {
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <CrudDataTable
           data={filtered}
-          schema={orderTableSchema}
+          schema={buildOrderTableSchema(handleStatusChange)}
           getRowId={(o) => o.id}
           getActions={orderTableActions(
             handleEditOrder,
             handlePayment,
-            handleStatusChange,
             handleDelete,
           )}
           emptyMessage="Nenhum pedido encontrado"
