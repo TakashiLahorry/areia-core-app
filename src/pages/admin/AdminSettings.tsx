@@ -1,31 +1,348 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { applyThemeVariables, saveTenantTheme } from "@/lib/tenantTheme";
 import { useStore } from "@/contexts/StoreContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { storeService, uploadService } from "@/service";
-import { Loader2, Upload } from "lucide-react";
+import { storeConfigService, storeService, uploadService } from "@/service";
+import { Loader2, Plus, Search, Upload } from "lucide-react";
+import { THEME_PALETTES, ThemeColors, ThemePaletteName } from "@/types/theme";
+import type { Store, UpdateStoreDto } from "@/types/store";
+import { CrudDataTable } from "@/components/crud/CrudDataTable";
+import {
+  paymentFormTableActions,
+  paymentFormTableSchema,
+} from "@/schemas/payment-form.table.schema";
+import { usePaymentForm } from "@/hooks/use-payment-form";
 
-const colorPresets = [
-  { h: 217, s: 33, l: 22, name: "Slate" },
-  { h: 12, s: 65, l: 38, name: "Coral" },
-  { h: 158, s: 45, l: 30, name: "Forest" },
-  { h: 38, s: 35, l: 35, name: "Amber" },
-  { h: 263, s: 50, l: 40, name: "Violet" },
-  { h: 200, s: 70, l: 35, name: "Ocean" },
-];
+const generateSlug = (text: string): string => {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+};
+
+function hydrateGeneralFromStore(
+  store: Store,
+  setSelectedPalette: (p: ThemePaletteName) => void,
+  setThemeColors: (c: ThemeColors) => void,
+  setOpen: (o: boolean) => void,
+  setLogoUrl: (u: string) => void,
+  setCoverImageUrl: (u: string) => void,
+  setFormData: React.Dispatch<React.SetStateAction<ReturnType<typeof emptyForm>>>,
+) {
+  const palette: ThemePaletteName =
+    store.theme && "palette" in store.theme
+      ? store.theme.palette
+      : "light";
+  setSelectedPalette(palette);
+  setThemeColors(
+    store.theme && "colors" in store.theme
+      ? store.theme.colors
+      : THEME_PALETTES[palette].colors,
+  );
+  setOpen(store.open);
+  setLogoUrl(store.logoUrl ?? "");
+  setCoverImageUrl(store.coverImageUrl ?? "");
+  setFormData({
+    name: store.name,
+    slug: store.slug,
+    hours: store.openingHours || "",
+    description: store.description || "",
+    whatsAppNumber: store.whatsAppNumber || "",
+    instagramLink: store.instagramLink || "",
+    email: store.email || "",
+    cellphone: store.cellphone || "",
+    zipCode: store.zipCode || "",
+    address: store.address || "",
+    city: store.city || "",
+    state: store.state || "",
+    deliveryFee: store.deliveryFee != null ? String(store.deliveryFee) : "",
+    minimumOrderAmount:
+      store.minimumOrderAmount != null ? String(store.minimumOrderAmount) : "",
+    subdomain: store.subdomain || "",
+  });
+}
+
+const emptyForm = () => ({
+  name: "",
+  slug: "",
+  hours: "",
+  description: "",
+  whatsAppNumber: "",
+  instagramLink: "",
+  email: "",
+  cellphone: "",
+  zipCode: "",
+  address: "",
+  city: "",
+  state: "",
+  deliveryFee: "",
+  minimumOrderAmount: "",
+  subdomain: "",
+});
 
 export default function AdminSettings() {
   const { isLoading: authIsLoading } = useAuth();
-  const { store, isLoading: storeIsLoading, error: storeError, refreshStore, setStore } =
-    useStore();
+  const {
+    store,
+    isLoading: storeIsLoading,
+    error: storeError,
+    refreshStore,
+    setStore,
+  } = useStore();
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const coverImageInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [selectedPalette, setSelectedPalette] =
+    useState<ThemePaletteName>("light");
+  const [themeColors, setThemeColors] = useState<ThemeColors>(
+    THEME_PALETTES.light.colors,
+  );
+  const [open, setOpen] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string>("");
+  const [coverImageUrl, setCoverImageUrl] = useState<string>("");
+  const [formData, setFormData] = useState(() => emptyForm());
+
+  const [storeCfgLoading, setStoreCfgLoading] = useState(false);
+  const [savingStoreConfig, setSavingStoreConfig] = useState(false);
+  const [preferStoreDefaultCustomer, setPreferStoreDefaultCustomer] =
+    useState(false);
+  const [onlyStoreCustomers, setOnlyStoreCustomers] = useState(false);
+  const [cfgPaletteOverride, setCfgPaletteOverride] = useState<
+    ThemePaletteName | ""
+  >("");
+  const [licenseKeyDisp, setLicenseKeyDisp] = useState<string>("—");
+  const [licenseValidDisp, setLicenseValidDisp] = useState<string>("—");
+  const [licenseExpiryDisp, setLicenseExpiryDisp] = useState<string>("—");
+  const [remainingDaysDisp, setRemainingDaysDisp] = useState<string>("—");
+
+  const pf = usePaymentForm();
+
+  const lastHydratedStoreId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!store) return;
+    if (lastHydratedStoreId.current === store.id) return;
+    lastHydratedStoreId.current = store.id;
+    hydrateGeneralFromStore(
+      store,
+      setSelectedPalette,
+      setThemeColors,
+      setOpen,
+      setLogoUrl,
+      setCoverImageUrl,
+      setFormData,
+    );
+  }, [store]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!store?.id) return;
+    void (async () => {
+      setStoreCfgLoading(true);
+      try {
+        const res = await storeConfigService.findStoreConfig(store.id);
+        if (cancelled) return;
+        const cfg = res.data;
+        setPreferStoreDefaultCustomer(!!cfg.preferStoreDefaultCustomer);
+        setOnlyStoreCustomers(!!cfg.onlyStoreCustomers);
+        setCfgPaletteOverride(cfg.themePalette ?? "");
+        setLicenseKeyDisp(cfg.licenseKey ? "············" : "—");
+        setLicenseValidDisp(
+          cfg.licenseValid === undefined
+            ? "—"
+            : cfg.licenseValid
+              ? "Válida"
+              : "Inválida",
+        );
+        const exp = cfg.licenceExpiryDate
+          ? new Date(
+              typeof cfg.licenceExpiryDate === "string"
+                ? cfg.licenceExpiryDate
+                : cfg.licenceExpiryDate,
+            ).toLocaleDateString()
+          : "—";
+        setLicenseExpiryDisp(exp);
+        setRemainingDaysDisp(
+          cfg.remainingLicenseDays != null
+            ? String(cfg.remainingLicenseDays)
+            : "—",
+        );
+      } catch {
+        toast.error("Não foi possível carregar configurações internas da loja.");
+      } finally {
+        if (!cancelled) setStoreCfgLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [store?.id]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!store) return;
+    const { name, value } = e.target;
+
+    if (name === "name") {
+      const newSlug = generateSlug(value);
+      setFormData((prev) => ({
+        ...prev,
+        name: value,
+        slug: newSlug,
+        subdomain: newSlug,
+      }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
+  };
+
+  const handleLogoFile = async (file: File) => {
+    if (!store) return;
+    setIsUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const response: { data?: { url?: string } } =
+        await uploadService.uploadImage(fd);
+      const url = response?.data?.url;
+      if (!url) {
+        toast.error("Falha ao receber URL da imagem.");
+        return;
+      }
+      setLogoUrl(url);
+      setStore({ ...store, logoUrl: url });
+      toast.success("Logo enviada. Lembre de salvar as alterações.");
+    } catch (err) {
+      console.error(err);
+      toast.error("Erro ao enviar imagem.");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleCoverImageFile = async (file: File) => {
+    if (!store) return;
+    setIsUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const response: { data?: { url?: string } } =
+        await uploadService.uploadImage(fd);
+      const url = response?.data?.url;
+      if (!url) {
+        toast.error("Falha ao receber URL da imagem.");
+        return;
+      }
+      setCoverImageUrl(url);
+      setStore({ ...store, coverImageUrl: url });
+      toast.success("Imagem de capa enviada. Lembre de salvar as alterações.");
+    } catch (err) {
+      console.error(err);
+      toast.error("Erro ao enviar imagem.");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleSaveSettings = async () => {
+    if (!store) return;
+    setIsSaving(true);
+    try {
+      const theme = { palette: selectedPalette, colors: themeColors } as const;
+      saveTenantTheme(store.id, theme);
+      applyThemeVariables(theme);
+
+      const normalizeOptionalText = (value: string) => {
+        const trimmed = value.trim();
+        return trimmed.length > 0 ? trimmed : undefined;
+      };
+      const normalizeOptionalNumber = (value: string) => {
+        const trimmed = value.trim();
+        if (!trimmed) return undefined;
+        const parsed = Number(trimmed);
+        return Number.isFinite(parsed) ? parsed : undefined;
+      };
+
+      const payload: UpdateStoreDto = {
+        tenant: store.tenant?.id,
+        name: formData.name,
+        slug: formData.slug,
+        open,
+        logoUrl,
+        coverImageUrl,
+        theme,
+      };
+
+      const optionalFields = {
+        openingHours: normalizeOptionalText(formData.hours),
+        description: normalizeOptionalText(formData.description),
+        whatsAppNumber: normalizeOptionalText(formData.whatsAppNumber),
+        instagramLink: normalizeOptionalText(formData.instagramLink),
+        email: normalizeOptionalText(formData.email),
+        cellphone: normalizeOptionalText(formData.cellphone),
+        zipCode: normalizeOptionalText(formData.zipCode),
+        address: normalizeOptionalText(formData.address),
+        city: normalizeOptionalText(formData.city),
+        state: normalizeOptionalText(formData.state),
+        deliveryFee: normalizeOptionalNumber(formData.deliveryFee),
+        minimumOrderAmount: normalizeOptionalNumber(formData.minimumOrderAmount),
+        subdomain: normalizeOptionalText(formData.subdomain),
+      };
+
+      Object.entries(optionalFields).forEach(([key, value]) => {
+        if (value !== undefined) {
+          (payload as unknown as Record<string, unknown>)[key] = value;
+        }
+      });
+
+      await storeService.updateStore(store.id, payload);
+      await refreshStore();
+      toast.success("Configurações salvas.");
+    } catch (err) {
+      console.error(err);
+      toast.error("Erro ao salvar configurações.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSaveStoreConfig = async () => {
+    if (!store) return;
+    setSavingStoreConfig(true);
+    try {
+      const body: Record<string, unknown> = {
+        preferStoreDefaultCustomer,
+        onlyStoreCustomers,
+      };
+      if (cfgPaletteOverride && cfgPaletteOverride in THEME_PALETTES) {
+        body.themePalette = cfgPaletteOverride;
+        body.themeColors = THEME_PALETTES[cfgPaletteOverride].colors;
+      }
+      await storeConfigService.updateStoreConfig(store.config?.id, body);
+      toast.success("Configurações da loja salvas.");
+    } catch (err) {
+      console.error(err);
+      toast.error("Erro ao salvar configurações da loja.");
+    } finally {
+      setSavingStoreConfig(false);
+    }
+  };
 
   if (authIsLoading || storeIsLoading || !store) {
     return (
@@ -41,210 +358,504 @@ export default function AdminSettings() {
     );
   }
 
-  const defaultTheme = store.theme || { h: 217, s: 33, l: 22 };
-  const [theme, setTheme] = useState(defaultTheme);
-  const [open, setOpen] = useState(store.open);
-  const [logoUrl, setLogoUrl] = useState<string>(store.logoUrl ?? "");
-  const [formData, setFormData] = useState({
-    name: store.name,
-    slug: store.slug,
-    hours: store.openingHours || "",
-  });
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleLogoFile = async (file: File) => {
-    setIsUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const response: any = await uploadService.uploadImage(fd);
-      const url = response?.data?.url;
-      if (!url) {
-        toast.error("Falha ao receber URL da imagem.");
-        return;
-      }
-      setLogoUrl(url);
-      // Atualização otimista no contexto
-      setStore({ ...store, logoUrl: url });
-      toast.success("Logo enviada. Lembre de salvar as alterações.");
-    } catch (err) {
-      console.error(err);
-      toast.error("Erro ao enviar imagem.");
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const handleSaveSettings = async () => {
-    setIsSaving(true);
-    try {
-      saveTenantTheme(store.id, theme);
-      applyThemeVariables(theme);
-
-      await storeService.updateStore(store.id, {
-        tenant: store.tenant?.id,
-        name: formData.name,
-        slug: formData.slug,
-        openingHours: formData.hours,
-        open,
-        logoUrl,
-        theme,
-      });
-      await refreshStore();
-      toast.success("Configurações salvas");
-    } catch (err) {
-      console.error(err);
-      toast.error("Erro ao salvar configurações");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 w-full max-w-5xl">
       <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight">Configurações</h2>
-        <p className="text-sm text-muted-foreground">Personalize a identidade e o funcionamento da sua loja.</p>
+        <h2 className="font-display text-2xl font-bold tracking-tight">
+          Configurações
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Identidade da loja, preferências internas e formas de pagamento aceitas no PDV.
+        </p>
       </div>
 
-      {/* Identidade */}
-      <section className="rounded-xl border border-border bg-card p-6 space-y-5">
-        <div>
-          <h3 className="font-semibold">Identidade</h3>
-          <p className="text-sm text-muted-foreground">Nome, logo e descrição pública.</p>
-        </div>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="name">Nome da loja</Label>
-            <Input id="name" name="name" value={formData.name} onChange={handleInputChange} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="slug">URL pública</Label>
-            <div className="flex rounded-md border border-input overflow-hidden">
-              <span className="px-3 py-2 text-sm bg-muted text-muted-foreground border-r border-input font-mono">/loja/</span>
-              <input id="slug" name="slug" value={formData.slug} onChange={handleInputChange} className="flex-1 px-3 py-2 text-sm bg-background outline-none" />
+      <Tabs defaultValue="geral" className="w-full space-y-4">
+        <TabsList className="flex-wrap h-auto gap-1">
+          <TabsTrigger value="geral">Geral</TabsTrigger>
+          <TabsTrigger value="interno">Preferências da loja</TabsTrigger>
+          <TabsTrigger value="pagamentos">Formas de pagamento</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="geral" className="space-y-6 max-w-3xl">
+          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+            <div>
+              <h3 className="font-semibold">Identidade</h3>
+              <p className="text-sm text-muted-foreground">
+                Nome, logo e descrição pública.
+              </p>
             </div>
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label>Logo</Label>
-            <div className="flex items-center gap-3">
-              <div className="grid h-14 w-14 place-items-center rounded-lg bg-secondary border border-border overflow-hidden">
-                {logoUrl ? (
-                  <img src={logoUrl} alt={store.name} className="h-full w-full object-cover" />
-                ) : (
-                  <span className="text-2xl">{store.name.charAt(0).toUpperCase()}</span>
-                )}
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="name">Nome da loja</Label>
+                <Input id="name" name="name" value={formData.name} onChange={handleInputChange} />
               </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void handleLogoFile(file);
-                  e.target.value = "";
-                }}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
-              >
-                {isUploading ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                    Enviando…
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-3.5 w-3.5 mr-1.5" />
-                    Trocar imagem
-                  </>
-                )}
-              </Button>
+              <div className="space-y-1.5">
+                <Label htmlFor="slug">URL pública</Label>
+                <div className="flex rounded-md border border-input overflow-hidden">
+                  <span className="px-3 py-2 text-sm bg-muted text-muted-foreground border-r border-input font-mono">
+                    /loja/
+                  </span>
+                  <input
+                    id="slug"
+                    name="slug"
+                    value={formData.slug}
+                    disabled
+                    className="flex-1 px-3 py-2 text-sm bg-muted text-muted-foreground outline-none cursor-not-allowed"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Logo</Label>
+                <div className="flex items-center gap-3">
+                  <div className="grid h-14 w-14 place-items-center rounded-lg bg-secondary border border-border overflow-hidden">
+                    {logoUrl ? (
+                      <img src={logoUrl} alt={store.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="text-2xl">{store.name.charAt(0).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleLogoFile(file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
+                    {isUploading ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                        Enviando…
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-3.5 w-3.5 mr-1.5" />
+                        Trocar imagem
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Imagem de capa da loja</Label>
+                <div className="flex items-center gap-3">
+                  <div className="grid h-14 w-20 place-items-center rounded-lg bg-secondary border border-border overflow-hidden">
+                    {coverImageUrl ? (
+                      <img src={coverImageUrl} alt="Capa da loja" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="text-xs text-muted-foreground text-center px-1">Sem imagem</span>
+                    )}
+                  </div>
+                  <input
+                    ref={coverImageInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleCoverImageFile(file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Button variant="outline" size="sm" onClick={() => coverImageInputRef.current?.click()} disabled={isUploading}>
+                    {isUploading ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                        Enviando…
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-3.5 w-3.5 mr-1.5" />
+                        Trocar imagem
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {/* Tema */}
-      <section className="rounded-xl border border-border bg-card p-6 space-y-5">
-        <div>
-          <h3 className="font-semibold">Cor primária</h3>
-          <p className="text-sm text-muted-foreground">Customização leve — preserva a consistência da plataforma.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {colorPresets.map((c) => {
-            const active = theme.h === c.h && theme.s === c.s && theme.l === c.l;
-            return (
-              <button
-                key={c.name}
-                onClick={() => setTheme({ h: c.h, s: c.s, l: c.l })}
-                className={`group flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-all ${active ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40"}`}
+          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+            <div>
+              <h3 className="font-semibold">Aparencia e paleta</h3>
+              <p className="text-sm text-muted-foreground">
+                A paleta escolhida se aplica em sidebar, textos, botoes e elementos visuais.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(Object.entries(THEME_PALETTES) as Array<[ThemePaletteName, { label: string; colors: ThemeColors }]>).map(
+                ([key, palette]) => {
+                  const active = selectedPalette === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPalette(key);
+                        setThemeColors(palette.colors);
+                      }}
+                      className={`group flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-all ${
+                        active
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border hover:border-foreground/40"
+                      }`}
+                    >
+                      <span
+                        className="h-4 w-4 rounded-full border border-black/10"
+                        style={{ background: palette.colors.primary }}
+                      />
+                      {palette.label}
+                    </button>
+                  );
+                },
+              )}
+            </div>
+            <div className="rounded-lg border border-border p-4 bg-secondary/30">
+              <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Pré-visualização</div>
+              <div className="flex items-center gap-3 mb-3">
+                <button
+                  type="button"
+                  className="rounded-md px-4 py-2 text-sm font-medium text-background"
+                  style={{ background: themeColors.primary, color: themeColors.primaryForeground }}
+                >
+                  Botão primário
+                </button>
+                <span
+                  className="rounded-md px-3 py-1.5 text-xs font-medium"
+                  style={{ background: themeColors.secondary, color: themeColors.secondaryForeground }}
+                >
+                  Destaque
+                </span>
+              </div>
+              <div
+                className="rounded-md border p-3"
+                style={{
+                  background: themeColors.sidebarBackground,
+                  borderColor: themeColors.sidebarBorder,
+                }}
               >
-                <span className="h-4 w-4 rounded-full border border-black/10" style={{ background: `hsl(${c.h} ${c.s}% ${c.l}%)` }} />
-                {c.name}
-              </button>
-            );
-          })}
-        </div>
-        <div className="rounded-lg border border-border p-4 bg-secondary/30">
-          <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Pré-visualização</div>
-          <div className="flex items-center gap-3">
-            <button
-              className="rounded-md px-4 py-2 text-sm font-medium text-background"
-              style={{ background: `hsl(${theme.h} ${theme.s}% ${theme.l}%)` }}
-            >
-              Botão primário
-            </button>
-            <span
-              className="rounded-md px-3 py-1.5 text-xs font-medium"
-              style={{ background: `hsl(${theme.h} ${theme.s}% ${theme.l}% / 0.12)`, color: `hsl(${theme.h} ${theme.s}% ${theme.l}%)` }}
-            >
-              Destaque
-            </span>
-          </div>
-        </div>
-      </section>
+                <div className="text-sm font-medium" style={{ color: themeColors.sidebarForeground }}>
+                  Sidebar
+                </div>
+                <div
+                  className="mt-2 inline-flex rounded px-2 py-1 text-xs"
+                  style={{
+                    background: themeColors.sidebarPrimary,
+                    color: themeColors.sidebarPrimaryForeground,
+                  }}
+                >
+                  Item ativo
+                </div>
+              </div>
+            </div>
+          </section>
 
-      {/* Operação */}
-      <section className="rounded-xl border border-border bg-card p-6 space-y-5">
-        <div>
-          <h3 className="font-semibold">Operação</h3>
-          <p className="text-sm text-muted-foreground">Status e horários de atendimento.</p>
-        </div>
-        <div className="flex items-center justify-between rounded-lg border border-border p-4">
-          <div>
-            <div className="font-medium text-sm">Loja {open ? "aberta" : "fechada"}</div>
-            <div className="text-xs text-muted-foreground">Quando fechada, os clientes não conseguem finalizar pedidos.</div>
-          </div>
-          <Switch checked={open} onCheckedChange={setOpen} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="hours">Horário de funcionamento</Label>
-          <Input id="hours" name="hours" value={formData.hours} onChange={handleInputChange} />
-        </div>
-      </section>
+          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+            <div>
+              <h3 className="font-semibold">Contato e Redes Sociais</h3>
+              <p className="text-sm text-muted-foreground">Informações de contato e links de redes sociais.</p>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" name="email" type="email" value={formData.email} onChange={handleInputChange} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cellphone">Celular</Label>
+                <Input id="cellphone" name="cellphone" value={formData.cellphone} onChange={handleInputChange} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="whatsAppNumber">WhatsApp</Label>
+                <Input id="whatsAppNumber" name="whatsAppNumber" value={formData.whatsAppNumber} onChange={handleInputChange} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="instagramLink">Instagram</Label>
+                <Input id="instagramLink" name="instagramLink" value={formData.instagramLink} onChange={handleInputChange} />
+              </div>
+            </div>
+          </section>
 
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" disabled={isSaving}>Cancelar</Button>
-        <Button onClick={handleSaveSettings} disabled={isSaving || isUploading}>
-          {isSaving ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-              Salvando…
-            </>
+          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+            <div>
+              <h3 className="font-semibold">Endereço</h3>
+              <p className="text-sm text-muted-foreground">Local de operação da loja.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="address">Endereço</Label>
+              <Input id="address" name="address" value={formData.address} onChange={handleInputChange} />
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="zipCode">CEP</Label>
+                <Input id="zipCode" name="zipCode" value={formData.zipCode} onChange={handleInputChange} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="city">Cidade</Label>
+                <Input id="city" name="city" value={formData.city} onChange={handleInputChange} />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="state">Estado</Label>
+              <Input id="state" name="state" value={formData.state} onChange={handleInputChange} />
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+            <div>
+              <h3 className="font-semibold">Descrição Pública</h3>
+              <p className="text-sm text-muted-foreground">Descrição da loja exibida para clientes.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="description">Descrição</Label>
+              <textarea
+                id="description"
+                name="description"
+                value={formData.description}
+                onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
+                className="flex min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                placeholder="Descreva sua loja..."
+              />
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+            <div>
+              <h3 className="font-semibold">Operação</h3>
+              <p className="text-sm text-muted-foreground">Status, horários e políticas de entrega.</p>
+            </div>
+            <div className="flex items-center justify-between rounded-lg border border-border p-4">
+              <div>
+                <div className="font-medium text-sm">Loja {open ? "aberta" : "fechada"}</div>
+                <div className="text-xs text-muted-foreground">Quando fechada, os clientes não conseguem finalizar pedidos.</div>
+              </div>
+              <Switch checked={open} onCheckedChange={setOpen} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="hours">Horário de funcionamento</Label>
+              <Input id="hours" name="hours" value={formData.hours} onChange={handleInputChange} placeholder="Ex: 08:00 às 22:00" />
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="deliveryFee">Taxa de Entrega (R$)</Label>
+                <Input
+                  id="deliveryFee"
+                  name="deliveryFee"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.deliveryFee}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, deliveryFee: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="minimumOrderAmount">Valor Mínimo do Pedido (R$)</Label>
+                <Input
+                  id="minimumOrderAmount"
+                  name="minimumOrderAmount"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.minimumOrderAmount}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, minimumOrderAmount: e.target.value }))
+                  }
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="subdomain">Subdomínio (opcional)</Label>
+              <Input id="subdomain" name="subdomain" value={formData.subdomain} disabled className="bg-muted text-muted-foreground cursor-not-allowed" />
+            </div>
+          </section>
+
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" disabled={isSaving}>
+              Cancelar
+            </Button>
+            <Button onClick={handleSaveSettings} disabled={isSaving || isUploading}>
+              {isSaving ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                  Salvando…
+                </>
+              ) : (
+                "Salvar alterações gerais"
+              )}
+            </Button>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="interno" className="space-y-6 max-w-3xl">
+          {storeCfgLoading ? (
+            <div className="flex items-center gap-2 text-muted-foreground text-sm py-12">
+              <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
+            </div>
           ) : (
-            "Salvar alterações"
+            <>
+              <section className="rounded-xl border border-border bg-card p-6 space-y-4">
+                <h3 className="font-semibold">Licenciamento</h3>
+                <p className="text-sm text-muted-foreground">
+                  Informação de referência; alterações ficam por fora deste formulário quando aplicável ao provedor da licença.
+                </p>
+                <div className="grid sm:grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <div className="text-xs text-muted-foreground">Chave</div>
+                    <div className="font-mono">{licenseKeyDisp}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Status</div>
+                    <div>{licenseValidDisp}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Expiração</div>
+                    <div>{licenseExpiryDisp}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Dias restantes</div>
+                    <div>{remainingDaysDisp}</div>
+                  </div>
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+                <h3 className="font-semibold">Clientes no PDV e catálogo</h3>
+                <div className="flex items-center justify-between rounded-lg border border-border p-4">
+                  <div>
+                    <div className="font-medium text-sm">Preferir cliente padrão da loja</div>
+                    <div className="text-xs text-muted-foreground">Ao abrir uma venda, priorizar automaticamente o cliente marcado como padrão nesta loja.</div>
+                  </div>
+                  <Switch checked={preferStoreDefaultCustomer} onCheckedChange={setPreferStoreDefaultCustomer} />
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-border p-4">
+                  <div>
+                    <div className="font-medium text-sm">Apenas clientes desta loja</div>
+                    <div className="text-xs text-muted-foreground">Restringe cadastros utilizados apenas ao escopo configurado pela loja.</div>
+                  </div>
+                  <Switch checked={onlyStoreCustomers} onCheckedChange={setOnlyStoreCustomers} />
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-border bg-card p-6 space-y-4">
+                <h3 className="font-semibold">Tema (configuração interna)</h3>
+                <p className="text-sm text-muted-foreground">
+                  Opcional. Se escolher uma paleta, ela será salva apenas nestas configurações internas da loja, separado da paleta principal da aba Geral.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCfgPaletteOverride("")}
+                    className={`rounded-full border px-3 py-1.5 text-sm ${
+                      !cfgPaletteOverride
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    Não sobrescrever
+                  </button>
+                  {(Object.entries(THEME_PALETTES) as Array<[ThemePaletteName, { label: string }]>).map(([key, p]) => {
+                    const active = cfgPaletteOverride === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setCfgPaletteOverride(key)}
+                        className={`rounded-full border px-3 py-1.5 text-sm ${
+                          active ? "border-foreground bg-muted" : "border-border hover:border-foreground/30"
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <div className="flex justify-end">
+                <Button onClick={() => void handleSaveStoreConfig()} disabled={savingStoreConfig}>
+                  {savingStoreConfig ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                      Salvando…
+                    </>
+                  ) : (
+                    "Salvar configurações da loja"
+                  )}
+                </Button>
+              </div>
+            </>
           )}
-        </Button>
-      </div>
+        </TabsContent>
+
+        <TabsContent value="pagamentos" className="space-y-5 w-full">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">{pf.paymentForms.length} formas no catálogo.</p>
+            <Dialog open={pf.isOpen} onOpenChange={pf.setIsOpen}>
+              <DialogTrigger asChild>
+                <Button className="gap-1.5" onClick={() => pf.handleOpenDialog()}>
+                  <Plus className="h-4 w-4" /> Nova forma de pagamento
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>{pf.editingId ? "Editar forma" : "Nova forma"}</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pf-name">Nome</Label>
+                    <Input id="pf-name" name="name" value={pf.form.name ?? ""} onChange={pf.handleInputChange} placeholder="Ex.: Pix, Dinheiro" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pf-type">Tipo (código)</Label>
+                    <Input id="pf-type" name="type" value={pf.form.type ?? ""} onChange={pf.handleInputChange} placeholder="Ex.: pix, cash" />
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+                    <div>
+                      <div className="text-sm font-medium">Ativa no PDV</div>
+                      <div className="text-xs text-muted-foreground">Formas inativas não aparecerão nos recebimentos.</div>
+                    </div>
+                    <Switch checked={!!pf.form.isActive} onCheckedChange={pf.handleToggleActive} />
+                  </div>
+                </div>
+                <div className="flex gap-2 justify-end pt-2">
+                  <DialogClose asChild>
+                    <Button variant="outline">Cancelar</Button>
+                  </DialogClose>
+                  <Button onClick={() => void pf.handleSave()}>{pf.editingId ? "Atualizar" : "Criar"}</Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="p-3 border-b border-border">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  value={pf.searchParam}
+                  onChange={(e) => pf.setSearchParam(e.target.value)}
+                  placeholder="Buscar por nome ou tipo"
+                  className="pl-8 h-9"
+                />
+              </div>
+            </div>
+            <CrudDataTable
+              data={pf.paymentForms}
+              schema={paymentFormTableSchema}
+              getRowId={(row) => row.id}
+              getActions={paymentFormTableActions(
+                (id) => pf.handleOpenDialog(id),
+                (id) => void pf.handleDelete(id),
+              )}
+              emptyMessage="Nenhuma forma de pagamento cadastrada"
+              isLoading={pf.isLoading}
+            />
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

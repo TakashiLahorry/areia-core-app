@@ -15,11 +15,14 @@ const TenantThemeContext = createContext<TenantThemeContextValue | null>(null);
 export function TenantThemeProvider({ tenant, children }: { tenant: Tenant; children: ReactNode }) {
   const resolvedTheme = getTenantTheme(tenant);
   const style = useMemo(
-    () => ({
-      "--brand-h": String(resolvedTheme.h),
-      "--brand-s": `${resolvedTheme.s}%`,
-      "--brand-l": `${resolvedTheme.l}%`,
-    }) as React.CSSProperties,
+    () =>
+      ("h" in resolvedTheme
+        ? {
+            "--brand-h": String(resolvedTheme.h),
+            "--brand-s": `${resolvedTheme.s}%`,
+            "--brand-l": `${resolvedTheme.l}%`,
+          }
+        : {}) as React.CSSProperties,
     [resolvedTheme]
   );
 

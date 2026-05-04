@@ -1,0 +1,80 @@
+import type { CrudColumnSchema } from "@/components/crud/crud-table.types";
+import type { Payment } from "@/types/payment";
+import { formatBRL } from "@/lib/format";
+
+function formatDt(value: Date | string | undefined) {
+  if (!value) return "—";
+  const iso =
+    typeof value === "string" ? value : new Date(value).toISOString();
+  return new Date(iso).toLocaleString("pt-BR");
+}
+
+export function buildPaymentTableSchema(): CrudColumnSchema<Payment>[] {
+  return [
+    {
+      id: "createdAt",
+      header: "Data",
+      sortable: true,
+      format: "mutedId",
+      access: (p) => formatDt(p.createdAt),
+    },
+    {
+      id: "order",
+      header: "Pedido",
+      sortable: true,
+      format: "mutedId",
+      access: (p) => (p.order as { code?: string })?.code ?? "—",
+    },
+    {
+      id: "customer",
+      header: "Cliente",
+      sortable: true,
+      format: "strong",
+      access: (p) => p.order?.customer?.name ?? "—",
+    },
+    {
+      id: "discount",
+      header: "Desconto",
+      sortable: true,
+      format: "plain",
+      access: (p) =>
+        p.discountType === "percentage"
+          ? `${p.discount}%`
+          : formatBRL(p.discount ?? 0),
+    },
+    {
+      id: "payable",
+      header: "A pagar",
+      sortable: true,
+      format: "strong",
+      access: (p) => formatBRL(p.totalPayable ?? 0),
+    },
+    {
+      id: "paid",
+      header: "Recebido",
+      sortable: true,
+      format: "strong",
+      access: (p) => formatBRL(p.totalPaid ?? 0),
+    },
+    {
+      id: "change",
+      header: "Troco",
+      sortable: true,
+      format: "plain",
+      access: (p) => formatBRL(p.change ?? 0),
+    },
+    {
+      id: "infos",
+      header: "Formas",
+      sortable: false,
+      format: "plain",
+      access: (p) =>
+        (p.paymentInfos ?? [])
+          .map(
+            (pi) =>
+              `${(pi.paymentForm as { name?: string })?.name ?? "?"} (${formatBRL(pi.amount)})`,
+          )
+          .join(" · ") || "—",
+    },
+  ];
+}

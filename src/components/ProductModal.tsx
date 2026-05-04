@@ -14,7 +14,7 @@ import { formatBRL } from "@/lib/format";
 import { Category } from "@/types/category";
 import { Textarea } from "@/components/ui/textarea";
 import { Product } from "@/types/product";
-import { productVariantService } from "@/service";
+import { productVariantService, productService } from "@/service";
 import { CreateProductVariantDto } from "@/types/product-variant";
 import { toast } from "sonner";
 import { useProductVariant } from "@/hooks/use-product-variant";
@@ -47,8 +47,6 @@ export function ProductModal({
 }: ProductModalProps) {
   const [activeTab, setActiveTab] = useState<"info" | "variants">(initialTab);
   const [currentProduct, setCurrentProduct] = useState<Product | undefined>(product);
-  const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
-  const [editingVariant, setEditingVariant] = useState<Partial<CreateProductVariantDto>>(null);
   const [form, setForm] = useState<ProductFormData>(
     product ? {
       name: product.name,
@@ -139,11 +137,42 @@ export function ProductModal({
 
   const canAccessVariants = !!currentProduct?.id;
 
+  const reloadProduct = async () => {
+    if (!currentProduct?.id) return;
+    
+    try {
+      const response = await productService.findProduct(currentProduct.id);
+      const updatedProduct = response.data;
+      setCurrentProduct(updatedProduct);
+      setForm({
+        name: updatedProduct.name,
+        description: updatedProduct.description,
+        price: updatedProduct.price,
+        category: updatedProduct.category?.id || "",
+        stock: updatedProduct.stock,
+        minimumStock: updatedProduct.minimumStock,
+        active: updatedProduct.active,
+        imageUrl: updatedProduct.imageUrl,
+        images: updatedProduct.images || [],
+      });
+    } catch (error) {
+      console.error("Erro ao recarregar produto:", error);
+    }
+  };
+
   const handleAdd = async () => {
     const success = await handleAddVariant(newVariant);
 
     if (success) {
       setNewVariant({ name: "", price: 0, stock: 0, imageUrl: "" });
+      await reloadProduct();
+    }
+  };
+
+  const handleDelete = async (variantId: string) => {
+    const success = await handleDeleteVariant(variantId);
+    if (success) {
+      await reloadProduct();
     }
   };
 
@@ -346,11 +375,11 @@ export function ProductModal({
                           step="0.01"
                           min="0"
                           placeholder="0.00"
-                          value={newVariant.price > 0 ? (newVariant.price / 100).toString() : ""}
+                          value={newVariant.price > 0 ? newVariant.price : ""}
                           onChange={(e) => {
                             const numValue = parseFloat(e.target.value);
                             if (!isNaN(numValue)) {
-                              setNewVariant({ ...newVariant, price: Math.round(numValue * 100) });
+                              setNewVariant({ ...newVariant, price: numValue });
                             }
                           }}
                           className="h-10"
@@ -414,7 +443,7 @@ export function ProductModal({
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 shrink-0"
-                            onClick={() => handleDeleteVariant(v.id)}
+                            onClick={() => handleDelete(v.id)}
                             disabled={variantsLoading}
                           >
                             {variantsLoading ? (

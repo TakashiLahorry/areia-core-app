@@ -12,6 +12,7 @@ import {
   List,
   ChevronLeft,
   ChevronRight,
+  Receipt,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -159,6 +160,18 @@ export default function AdminPDV() {
   useEffect(() => {
     setPage(1);
   }, [q]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.key.toLowerCase() !== "r") return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, [contenteditable=true]")) return;
+      e.preventDefault();
+      navigate("/admin/recebimentos");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate]);
 
   const filteredProducts = useMemo(
     () =>
@@ -380,7 +393,19 @@ export default function AdminPDV() {
                 : "Crie pedidos manualmente em segundos."}
             </p>
           </div>
-          <div className="inline-flex rounded-md border border-border bg-card p-0.5">
+          <div className="flex flex-wrap items-center gap-2 justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => navigate("/admin/recebimentos")}
+              title="Lista de recebimentos (Alt+R)"
+            >
+              <Receipt className="h-4 w-4" />
+              Recebimentos
+            </Button>
+            <div className="inline-flex rounded-md border border-border bg-card p-0.5">
             <button
               onClick={() => setView("grid")}
               className={cn(
@@ -405,6 +430,7 @@ export default function AdminPDV() {
             >
               <List className="h-4 w-4" />
             </button>
+            </div>
           </div>
         </div>
 

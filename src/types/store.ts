@@ -1,4 +1,6 @@
+import { StoreConfig } from "./store-config";
 import { Tenant } from "./tenant";
+import { StoreTheme } from "./theme";
 
 export interface Store {
     id: string;
@@ -22,7 +24,8 @@ export interface Store {
     address?: string;
     city?: string;
     state?: string;
-    theme?: { h: number; s: number; l: number };
+    theme?: StoreTheme;
+    config?: StoreConfig;
     createdAt: Date;
     updatedAt?: Date;
 }

@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import {
   LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users,
 } from "lucide-react";
-import { Logo } from "@/components/Logo";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,8 +14,8 @@ import { useStore } from "@/contexts/StoreContext";
 
 const nav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/admin/produtos", label: "Produtos", icon: Package },
   { to: "/admin/categorias", label: "Categorias", icon: Tags },
+  { to: "/admin/produtos", label: "Produtos", icon: Package },
   { to: "/admin/clientes", label: "Clientes", icon: Users },
   { to: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart },
   { to: "/admin/pdv", label: "PDV", icon: ScanLine },
@@ -42,7 +41,6 @@ export default function AdminLayout() {
     }
   }, [store]);
 
-  // Mostra loading enquanto carrega autenticação ou store
   if (authIsLoading || storeLoading || !store) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -53,9 +51,18 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen flex bg-secondary/30">
-      <aside className="hidden md:flex w-64 shrink-0 flex-col bg-card border-r border-border">
-        <div className="h-16 px-5 flex items-center border-b border-border">
-          <Logo to="/admin" />
+      <aside className="hidden md:flex w-64 shrink-0 flex-col bg-card border-r border-border sticky top-0 h-screen overflow-y-auto">
+        <div className="h-16 px-5 flex items-center border-b border-border gap-2.5">
+          <div className="h-8 w-8 rounded bg-secondary flex items-center justify-center shrink-0 overflow-hidden">
+            {store.logoUrl ? (
+              <img src={store.logoUrl} alt={store.name} className="h-full w-full object-cover" />
+            ) : (
+              <span className="text-xs font-semibold">{store.name.charAt(0).toUpperCase()}</span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-sm font-semibold truncate">{store.name}</h1>
+          </div>
         </div>
 
         <nav className="px-3 pb-3 p-3  space-y-0.5 flex-1">
