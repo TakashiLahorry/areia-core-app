@@ -4,13 +4,30 @@ import type {
 } from "@/components/crud/crud-table.types";
 import { Order, OrderChannel, OrderStatus } from "@/types/order";
 import { formatBRL, formatRelative, orderStatusLabel } from "@/lib/format";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 
 const channelLabel: Record<OrderChannel, string> = {
     [OrderChannel.ONLINE]: "Online",
     [OrderChannel.PDV]: "PDV",
 };
 
-export const orderTableSchema: CrudColumnSchema<Order>[] = [
+const statusToneClass: Record<OrderStatus, string> = {
+    [OrderStatus.PENDING]: "border-warning/40 text-warning",
+    [OrderStatus.CONFIRMED]: "border-primary/40 text-primary",
+    [OrderStatus.PREPARING]: "border-primary/40 text-primary",
+    [OrderStatus.DELIVERED]: "border-border text-muted-foreground",
+    [OrderStatus.CANCELLED]: "border-destructive/40 text-destructive",
+};
+
+export const buildOrderTableSchema = (
+    onChangeStatus: (id: string, status: OrderStatus) => void,
+): CrudColumnSchema<Order>[] => [
     {
         id: "code",
         header: "Pedido",
@@ -36,8 +53,28 @@ export const orderTableSchema: CrudColumnSchema<Order>[] = [
         id: "status",
         header: "Status",
         sortable: true,
-        format: "plain",
+        format: "custom",
         access: (o) => orderStatusLabel[o.status] ?? o.status,
+        render: (o) => (
+            <Select
+                value={o.status}
+                onValueChange={(v) => onChangeStatus(o.id, v as OrderStatus)}
+            >
+                <SelectTrigger
+                    className={`h-8 w-[150px] text-xs ${statusToneClass[o.status] ?? ""}`}
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    {Object.values(OrderStatus).map((status) => (
+                        <SelectItem key={status} value={status}>
+                            {orderStatusLabel[status] ?? status}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        ),
     },
     {
         id: "createdAt",
@@ -62,21 +99,17 @@ export const orderTableSchema: CrudColumnSchema<Order>[] = [
     },
 ];
 
+/** @deprecated use buildOrderTableSchema(onChangeStatus) */
+export const orderTableSchema = buildOrderTableSchema(() => {});
+
 export function orderTableActions(
     onEdit: (id: string) => void,
     onReceive: (id: string) => void,
-    onChangeStatus: (id: string, status: OrderStatus) => void,
     onDelete: (id: string) => void,
 ): (row: Order) => CrudTableAction<Order>[] {
     return (row) => [
         { label: "Editar pedido", onClick: () => onEdit(row.id) },
         { label: "Receber", onClick: () => onReceive(row.id) },
-        ...Object.values(OrderStatus)
-            .filter((s) => s !== row.status)
-            .map((status) => ({
-                label: `Marcar como ${orderStatusLabel[status] ?? status}`,
-                onClick: () => onChangeStatus(row.id, status),
-            })),
         {
             label: "Excluir",
             destructive: true,
