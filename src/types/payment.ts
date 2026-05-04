@@ -14,6 +14,7 @@ export interface Payment {
     updatedAt: Date;
 }
 
+/** Corpo do POST de pagamento: o pedido é passado apenas na URL (`/payments/:orderId`). */
 export interface CreatePaymentDto
     extends Partial<Omit<Payment, "id" | "order" | "paymentInfos" | "createdAt" | "updatedAt">> {
     paymentInfos: {

@@ -14,7 +14,7 @@ interface StoreContextType {
     store: Store | null;
     isLoading: boolean;
     error: string | null;
-    setStore: (store: Store | null) => void;
+    setStore: React.Dispatch<React.SetStateAction<Store | null>>;
     loadStoresByTenant: (tenantId: string) => Promise<void>;
     refreshStore: () => Promise<void>;
 }

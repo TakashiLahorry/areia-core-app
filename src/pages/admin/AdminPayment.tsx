@@ -161,16 +161,15 @@ export default function AdminPayment() {
   };
 
   const handleConfirmPayment = async () => {
-    if (!store?.id || !resolvedOrder) return;
+    if (!resolvedOrder) return;
     setSubmitting(true);
-    
     try {
       const dt = discountType === "percent" ? "percentage" : "fixed";
       const discountPayload =
         discountType === "percent"
           ? Math.round(Number(discountValue) || 0)
           : Number(Number(discountValue).toFixed(2));
-      await paymentService.createPayment(store.id, {
+      await paymentService.createPayment(resolvedOrder.id, {
         discountType: dt,
         discount: discountPayload,
         totalPayable: finalAmount,
@@ -419,14 +418,15 @@ export default function AdminPayment() {
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Total recebido</span>
                 <span
-                  className={`tabular-nums font-medium ${totalReceived === 0
+                  className={`tabular-nums font-medium ${
+                    totalReceived === 0
                       ? "text-muted-foreground"
                       : totalReceived < finalAmount - 0.005
                         ? "text-warning"
                         : totalReceived > finalAmount + 0.005
                           ? "text-destructive"
                           : "text-success"
-                    }`}
+                  }`}
                 >
                   {formatBRL(totalReceived)}
                 </span>
@@ -435,8 +435,9 @@ export default function AdminPayment() {
               {Math.abs(difference) >= 0.005 && (
                 <div className="flex justify-between items-center pt-2 border-t border-border">
                   <span
-                    className={`text-sm ${difference > 0 ? "text-warning" : "text-success"
-                      }`}
+                    className={`text-sm ${
+                      difference > 0 ? "text-warning" : "text-success"
+                    }`}
                   >
                     {difference > 0 ? "Faltam" : "Sobram"}{" "}
                     {formatBRL(Math.abs(difference))}

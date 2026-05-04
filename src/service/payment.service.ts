@@ -6,8 +6,9 @@ export class PaymentService extends CRUDService<Payment> {
         super(client, "/payments");
     }
 
-    async createPayment(id: string, payment: CreatePaymentDto): Promise<ApiResponse<Payment>> {
-        return this.client.post<Payment>(`${this.endpoint}/${id}`, {
+    /** O pedido identifica a loja no backend; `orderId` vai na URL, não no corpo. */
+    async createPayment(orderId: string, payment: CreatePaymentDto): Promise<ApiResponse<Payment>> {
+        return this.client.post<Payment>(`${this.endpoint}/${orderId}`, {
             body: payment,
         });
     }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,12 +13,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { applyThemeVariables, saveTenantTheme } from "@/lib/tenantTheme";
 import { useStore } from "@/contexts/StoreContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { storeConfigService, storeService, uploadService } from "@/service";
 import { Loader2, Plus, Search, Upload } from "lucide-react";
 import { THEME_PALETTES, ThemeColors, ThemePaletteName } from "@/types/theme";
+import type { StoreConfig } from "@/types/store-config";
 import type { Store, UpdateStoreDto } from "@/types/store";
 import { CrudDataTable } from "@/components/crud/CrudDataTable";
 import {
@@ -38,23 +38,11 @@ const generateSlug = (text: string): string => {
 
 function hydrateGeneralFromStore(
   store: Store,
-  setSelectedPalette: (p: ThemePaletteName) => void,
-  setThemeColors: (c: ThemeColors) => void,
   setOpen: (o: boolean) => void,
   setLogoUrl: (u: string) => void,
   setCoverImageUrl: (u: string) => void,
   setFormData: React.Dispatch<React.SetStateAction<ReturnType<typeof emptyForm>>>,
 ) {
-  const palette: ThemePaletteName =
-    store.theme && "palette" in store.theme
-      ? store.theme.palette
-      : "light";
-  setSelectedPalette(palette);
-  setThemeColors(
-    store.theme && "colors" in store.theme
-      ? store.theme.colors
-      : THEME_PALETTES[palette].colors,
-  );
   setOpen(store.open);
   setLogoUrl(store.logoUrl ?? "");
   setCoverImageUrl(store.coverImageUrl ?? "");
@@ -110,11 +98,6 @@ export default function AdminSettings() {
   const coverImageInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [selectedPalette, setSelectedPalette] =
-    useState<ThemePaletteName>("light");
-  const [themeColors, setThemeColors] = useState<ThemeColors>(
-    THEME_PALETTES.light.colors,
-  );
   const [open, setOpen] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string>("");
   const [coverImageUrl, setCoverImageUrl] = useState<string>("");
@@ -135,20 +118,25 @@ export default function AdminSettings() {
 
   const pf = usePaymentForm();
 
+  const cfgPreviewColors = useMemo((): ThemeColors => {
+    if (cfgPaletteOverride && cfgPaletteOverride in THEME_PALETTES) {
+      return THEME_PALETTES[cfgPaletteOverride].colors;
+    }
+    const st = store?.theme;
+    if (st && "colors" in st && st.colors) return st.colors;
+    const p =
+      st && "palette" in st && st.palette in THEME_PALETTES
+        ? st.palette
+        : ("light" as ThemePaletteName);
+    return THEME_PALETTES[p].colors;
+  }, [cfgPaletteOverride, store?.theme]);
+
   const lastHydratedStoreId = useRef<string | null>(null);
   useEffect(() => {
     if (!store) return;
     if (lastHydratedStoreId.current === store.id) return;
     lastHydratedStoreId.current = store.id;
-    hydrateGeneralFromStore(
-      store,
-      setSelectedPalette,
-      setThemeColors,
-      setOpen,
-      setLogoUrl,
-      setCoverImageUrl,
-      setFormData,
-    );
+    hydrateGeneralFromStore(store, setOpen, setLogoUrl, setCoverImageUrl, setFormData);
   }, [store]);
 
   useEffect(() => {
@@ -173,10 +161,10 @@ export default function AdminSettings() {
         );
         const exp = cfg.licenceExpiryDate
           ? new Date(
-              typeof cfg.licenceExpiryDate === "string"
-                ? cfg.licenceExpiryDate
-                : cfg.licenceExpiryDate,
-            ).toLocaleDateString()
+            typeof cfg.licenceExpiryDate === "string"
+              ? cfg.licenceExpiryDate
+              : cfg.licenceExpiryDate,
+          ).toLocaleDateString()
           : "—";
         setLicenseExpiryDisp(exp);
         setRemainingDaysDisp(
@@ -184,6 +172,12 @@ export default function AdminSettings() {
             ? String(cfg.remainingLicenseDays)
             : "—",
         );
+        if (!cancelled) {
+          setStore((prev) => {
+            if (!prev || prev.id !== store.id) return prev;
+            return { ...prev, config: cfg };
+          });
+        }
       } catch {
         toast.error("Não foi possível carregar configurações internas da loja.");
       } finally {
@@ -264,10 +258,6 @@ export default function AdminSettings() {
     if (!store) return;
     setIsSaving(true);
     try {
-      const theme = { palette: selectedPalette, colors: themeColors } as const;
-      saveTenantTheme(store.id, theme);
-      applyThemeVariables(theme);
-
       const normalizeOptionalText = (value: string) => {
         const trimmed = value.trim();
         return trimmed.length > 0 ? trimmed : undefined;
@@ -286,7 +276,6 @@ export default function AdminSettings() {
         open,
         logoUrl,
         coverImageUrl,
-        theme,
       };
 
       const optionalFields = {
@@ -333,8 +322,20 @@ export default function AdminSettings() {
       if (cfgPaletteOverride && cfgPaletteOverride in THEME_PALETTES) {
         body.themePalette = cfgPaletteOverride;
         body.themeColors = THEME_PALETTES[cfgPaletteOverride].colors;
+      } else {
+        body.themePalette = null;
+        body.themeColors = null;
       }
-      await storeConfigService.updateStoreConfig(store.config?.id, body);
+      const res = await storeConfigService.updateStoreConfig(store.id, body);
+      if (res.data) {
+        setStore((prev) => {
+          if (!prev || prev.id !== store.id) return prev;
+          return {
+            ...prev,
+            config: { ...(prev.config as StoreConfig | undefined), ...res.data } as StoreConfig,
+          };
+        });
+      }
       toast.success("Configurações da loja salvas.");
     } catch (err) {
       console.error(err);
@@ -474,81 +475,6 @@ export default function AdminSettings() {
                       </>
                     )}
                   </Button>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
-            <div>
-              <h3 className="font-semibold">Aparencia e paleta</h3>
-              <p className="text-sm text-muted-foreground">
-                A paleta escolhida se aplica em sidebar, textos, botoes e elementos visuais.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {(Object.entries(THEME_PALETTES) as Array<[ThemePaletteName, { label: string; colors: ThemeColors }]>).map(
-                ([key, palette]) => {
-                  const active = selectedPalette === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => {
-                        setSelectedPalette(key);
-                        setThemeColors(palette.colors);
-                      }}
-                      className={`group flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-all ${
-                        active
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-border hover:border-foreground/40"
-                      }`}
-                    >
-                      <span
-                        className="h-4 w-4 rounded-full border border-black/10"
-                        style={{ background: palette.colors.primary }}
-                      />
-                      {palette.label}
-                    </button>
-                  );
-                },
-              )}
-            </div>
-            <div className="rounded-lg border border-border p-4 bg-secondary/30">
-              <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Pré-visualização</div>
-              <div className="flex items-center gap-3 mb-3">
-                <button
-                  type="button"
-                  className="rounded-md px-4 py-2 text-sm font-medium text-background"
-                  style={{ background: themeColors.primary, color: themeColors.primaryForeground }}
-                >
-                  Botão primário
-                </button>
-                <span
-                  className="rounded-md px-3 py-1.5 text-xs font-medium"
-                  style={{ background: themeColors.secondary, color: themeColors.secondaryForeground }}
-                >
-                  Destaque
-                </span>
-              </div>
-              <div
-                className="rounded-md border p-3"
-                style={{
-                  background: themeColors.sidebarBackground,
-                  borderColor: themeColors.sidebarBorder,
-                }}
-              >
-                <div className="text-sm font-medium" style={{ color: themeColors.sidebarForeground }}>
-                  Sidebar
-                </div>
-                <div
-                  className="mt-2 inline-flex rounded px-2 py-1 text-xs"
-                  style={{
-                    background: themeColors.sidebarPrimary,
-                    color: themeColors.sidebarPrimaryForeground,
-                  }}
-                >
-                  Item ativo
                 </div>
               </div>
             </div>
@@ -739,38 +665,91 @@ export default function AdminSettings() {
                 </div>
               </section>
 
-              <section className="rounded-xl border border-border bg-card p-6 space-y-4">
-                <h3 className="font-semibold">Tema (configuração interna)</h3>
-                <p className="text-sm text-muted-foreground">
-                  Opcional. Se escolher uma paleta, ela será salva apenas nestas configurações internas da loja, separado da paleta principal da aba Geral.
-                </p>
+              <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+                <div>
+                  <h3 className="font-semibold">Aparência do painel admin</h3>
+                  <p className="text-sm text-muted-foreground">
+                    A paleta é salva nas configurações internas da loja e aplicada neste painel (sidebar, botões e textos).
+                    Em &quot;Padrão da loja&quot; usamos o tema público da loja, se existir; caso contrário, a paleta clara.
+                  </p>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setCfgPaletteOverride("")}
-                    className={`rounded-full border px-3 py-1.5 text-sm ${
-                      !cfgPaletteOverride
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border text-muted-foreground"
-                    }`}
+                    className={`rounded-full border px-3 py-1.5 text-sm ${!cfgPaletteOverride
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border text-muted-foreground"
+                      }`}
                   >
-                    Não sobrescrever
+                    Padrão da loja
                   </button>
-                  {(Object.entries(THEME_PALETTES) as Array<[ThemePaletteName, { label: string }]>).map(([key, p]) => {
-                    const active = cfgPaletteOverride === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setCfgPaletteOverride(key)}
-                        className={`rounded-full border px-3 py-1.5 text-sm ${
-                          active ? "border-foreground bg-muted" : "border-border hover:border-foreground/30"
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    );
-                  })}
+                  {(Object.entries(THEME_PALETTES) as Array<[ThemePaletteName, { label: string; colors: ThemeColors }]>).map(
+                    ([key, p]) => {
+                      const active = cfgPaletteOverride === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setCfgPaletteOverride(key)}
+                          className={`group flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-all ${active
+                            ? "border-foreground bg-foreground text-background"
+                            : "border-border hover:border-foreground/40"
+                            }`}
+                        >
+                          <span
+                            className="h-4 w-4 rounded-full border border-black/10"
+                            style={{ background: p.colors.primary }}
+                          />
+                          {p.label}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+                <div className="rounded-lg border border-border p-4 bg-secondary/30">
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Pré-visualização</div>
+                  <div className="flex items-center gap-3 mb-3">
+                    <button
+                      type="button"
+                      className="rounded-md px-4 py-2 text-sm font-medium text-background"
+                      style={{
+                        background: cfgPreviewColors.primary,
+                        color: cfgPreviewColors.primaryForeground,
+                      }}
+                    >
+                      Botão primário
+                    </button>
+                    <span
+                      className="rounded-md px-3 py-1.5 text-xs font-medium"
+                      style={{
+                        background: cfgPreviewColors.secondary,
+                        color: cfgPreviewColors.secondaryForeground,
+                      }}
+                    >
+                      Destaque
+                    </span>
+                  </div>
+                  <div
+                    className="rounded-md border p-3"
+                    style={{
+                      background: cfgPreviewColors.sidebarBackground,
+                      borderColor: cfgPreviewColors.sidebarBorder,
+                    }}
+                  >
+                    <div className="text-sm font-medium" style={{ color: cfgPreviewColors.sidebarForeground }}>
+                      Sidebar
+                    </div>
+                    <div
+                      className="mt-2 inline-flex rounded px-2 py-1 text-xs"
+                      style={{
+                        background: cfgPreviewColors.sidebarPrimary,
+                        color: cfgPreviewColors.sidebarPrimaryForeground,
+                      }}
+                    >
+                      Item ativo
+                    </div>
+                  </div>
                 </div>
               </section>
 

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { applyThemeVariables, getTenantTheme } from "@/lib/tenantTheme";
+import { applyThemeVariables, resolveThemeForStore } from "@/lib/tenantTheme";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStore } from "@/contexts/StoreContext";
 
@@ -36,8 +36,7 @@ export default function AdminLayout() {
 
   useEffect(() => {
     if (store) {
-      // @ts-ignore - Store e Tenant têm structures compatíveis para theme
-      applyThemeVariables(getTenantTheme(store));
+      applyThemeVariables(resolveThemeForStore(store));
     }
   }, [store]);
 
