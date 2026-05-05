@@ -174,13 +174,14 @@ export default function AdminOrders() {
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <CrudDataTable
           data={filtered}
-          schema={buildOrderTableSchema(handleStatusChange)}
+          schema={buildOrderTableSchema(onChangeStatus)}
           getRowId={(o) => o.id}
           getActions={orderTableActions(
             handleEditOrder,
             handlePayment,
             handleDelete,
             handleDownloadPdf,
+            ev.isConfigured ? handleSendOrderPdf : undefined,
           )}
           emptyMessage="Nenhum pedido encontrado"
           isLoading={isLoading}
