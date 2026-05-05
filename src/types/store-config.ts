@@ -15,6 +15,8 @@ export interface StoreConfig {
     evolutionInstanceName?: string;
     evolutionInstanceId?: string;
     evolutionInstanceStatus?: string;
+    interest: number;
+    fine: number;
 }
 
 export interface CreateStoreConfigDto extends Partial<Omit<StoreConfig, "id" | "store" | "createdAt" | "updatedAt">> { }

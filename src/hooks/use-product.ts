@@ -3,16 +3,27 @@ import { productService, uploadService } from "@/service";
 import { CreateProductDto, Product } from "@/types/product";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useSearchParams } from "react-router-dom";
+
+type CreateManyResult = {
+    success: boolean;
+    created: number;
+    updated: number;
+    skipped: number;
+    errors: number;
+};
 
 export const useProduct = () => {
     const { store } = useStore();
+    const [searchParams] = useSearchParams();
 
     const [products, setProducts] = useState<Product[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [isUploadingImage, setIsUploadingImage] = useState(false);
-    const [searchParam, setSearchParam] = useState("");
+    const [searchParam, setSearchParam] = useState(() => searchParams.get("q") ?? "");
     const [isOpen, setIsOpen] = useState(false);
     const [editingId, setEditingId] = useState(null);
+    const [isBulkCreating, setIsBulkCreating] = useState(false);
     const [form, setForm] = useState<CreateProductDto>({
         category: "",
         name: "",
@@ -24,7 +35,14 @@ export const useProduct = () => {
         active: true,
         imageUrl: "",
         imagePublicId: "",
-        images: []
+        images: [],
+        ean: null,
+        supplierTaxId: null,
+        supplierProductCode: null,
+        ncm: null,
+        commercialUnit: null,
+        normalizedName: null,
+        fiscalFingerprint: null,
     });
 
     const fetchProducts = useCallback(async () => {
@@ -85,7 +103,14 @@ export const useProduct = () => {
                     active: product.active || true,
                     imageUrl: product.imageUrl || "",
                     imagePublicId: product.imagePublicId || "",
-                    images: product.images || []
+                    images: product.images || [],
+                    ean: product.ean ?? null,
+                    supplierTaxId: product.supplierTaxId ?? null,
+                    supplierProductCode: product.supplierProductCode ?? null,
+                    ncm: product.ncm ?? null,
+                    commercialUnit: product.commercialUnit ?? null,
+                    normalizedName: product.normalizedName ?? null,
+                    fiscalFingerprint: product.fiscalFingerprint ?? null,
                 });
                 setEditingId(id);
             }
@@ -101,7 +126,14 @@ export const useProduct = () => {
                 active: true,
                 imageUrl: "",
                 imagePublicId: "",
-                images: []
+                images: [],
+                ean: null,
+                supplierTaxId: null,
+                supplierProductCode: null,
+                ncm: null,
+                commercialUnit: null,
+                normalizedName: null,
+                fiscalFingerprint: null,
             });
             setEditingId(null);
         }
@@ -168,7 +200,14 @@ export const useProduct = () => {
                 active: true,
                 imageUrl: "",
                 imagePublicId: "",
-                images: []
+                images: [],
+                ean: null,
+                supplierTaxId: null,
+                supplierProductCode: null,
+                ncm: null,
+                commercialUnit: null,
+                normalizedName: null,
+                fiscalFingerprint: null,
             });
             setIsOpen(false);
 
@@ -199,6 +238,40 @@ export const useProduct = () => {
         }
     }
 
+    const handleCreateMany = async (items: CreateProductDto[]): Promise<CreateManyResult> => {
+        if (!store?.id) {
+            toast.error("Loja não vinculada ao sistema!");
+            return { success: false, created: 0, updated: 0, skipped: 0, errors: 0 };
+        }
+        if (!items.length) {
+            toast.error("Nenhum produto válido encontrado no XML.");
+            return { success: false, created: 0, updated: 0, skipped: 0, errors: 0 };
+        }
+
+        setIsBulkCreating(true);
+        try {
+            const response = await productService.createManyProducts(store.id, items);
+            const summary = response.data;
+            await fetchProducts();
+            toast.success(
+                `Importação concluída: ${summary.created} criado(s), ${summary.updated} atualizado(s), ${summary.skipped} ignorado(s), ${summary.errors} erro(s).`,
+            );
+            return {
+                success: true,
+                created: summary.created ?? 0,
+                updated: summary.updated ?? 0,
+                skipped: summary.skipped ?? 0,
+                errors: summary.errors ?? 0,
+            };
+        } catch (error) {
+            console.error(error);
+            toast.error("Erro ao criar produtos em lote.");
+            return { success: false, created: 0, updated: 0, skipped: 0, errors: 0 };
+        } finally {
+            setIsBulkCreating(false);
+        }
+    };
+
     const filtered = useMemo(() => {
         return products.filter((c) => c.name.toLowerCase().includes(searchParam.toLowerCase()));
     }, [products, searchParam]);
@@ -218,6 +291,7 @@ export const useProduct = () => {
         isOpen,
         editingId,
         form,
+        isBulkCreating,
 
         setIsOpen,
         setEditingId,
@@ -228,6 +302,7 @@ export const useProduct = () => {
         handleOpenDialog,
         handleSave,
         handleDelete,
-        handleUploadImage
+        handleUploadImage,
+        handleCreateMany,
     }
 }

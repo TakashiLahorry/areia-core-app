@@ -1,13 +1,21 @@
-import { Plus, Search } from "lucide-react";
+import { FileUp, Loader2, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CrudDataTable } from "@/components/crud/CrudDataTable";
 import { productTableActions, productTableSchema } from "@/schemas/product.table.schema";
 import { ProductModal } from "@/components/ProductModal";
+import { ProductXmlImport } from "@/components/ProductXmlImport";
 import { useProduct } from "@/hooks/use-product";
 import { useCategory } from "@/hooks/use-category";
-
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
 export default function AdminProducts() {
   const {
     products,
@@ -16,6 +24,7 @@ export default function AdminProducts() {
     isUploadingImage,
     isOpen,
     editingId,
+    isBulkCreating,
 
     setIsOpen,
     setSearchParam,
@@ -23,11 +32,13 @@ export default function AdminProducts() {
     handleOpenDialog,
     handleSave,
     handleDelete,
-    handleUploadImage
+    handleUploadImage,
+    handleCreateMany,
   } = useProduct();
 
   const { categories } = useCategory();
   const [initialTab, setInitialTab] = useState<"info" | "variants">("info");
+  const [xmlDrawerOpen, setXmlDrawerOpen] = useState(false);
 
   const handleOpenVariantTab = (productId: string) => {
     setInitialTab("variants");
@@ -35,22 +46,50 @@ export default function AdminProducts() {
   };
 
   return (
-    <div className="space-y-5 w-full">
+    <div className="space-y-5 w-full relative">
+      {isBulkCreating && (
+        <div className="absolute inset-0 z-20 bg-background/80 backdrop-blur-[1px] rounded-xl flex items-center justify-center">
+          <div className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-3 text-sm">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Criando produtos em lote. Aguarde...
+          </div>
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight">Produtos</h2>
           <p className="text-sm text-muted-foreground">{products.length} produtos no catálogo.</p>
         </div>
-        <Button className="gap-1.5" onClick={() => { setInitialTab("info"); handleOpenDialog(); }}>
-          <Plus className="h-4 w-4" /> Novo produto
-        </Button>
+        <div className="flex items-center gap-2">
+          <Drawer open={xmlDrawerOpen} onOpenChange={setXmlDrawerOpen}>
+            <DrawerTrigger asChild>
+              <Button variant="outline" className="gap-1.5" disabled={isBulkCreating}>
+                <FileUp className="h-4 w-4" /> Importar XML
+              </Button>
+            </DrawerTrigger>
+            <DrawerContent className="mx-auto w-full max-w-5xl max-h-[90vh]">
+              <DrawerHeader>
+                <DrawerTitle>Importação em lote por XML</DrawerTitle>
+                <DrawerDescription>
+                  Faça upload do XML, revise os itens em pré-visualização e confirme o envio em lote.
+                </DrawerDescription>
+              </DrawerHeader>
+              <div className="px-4 pb-4 overflow-y-auto">
+                <ProductXmlImport onCreateMany={handleCreateMany} isLocked={isBulkCreating} />
+              </div>
+            </DrawerContent>
+          </Drawer>
+          <Button className="gap-1.5" disabled={isBulkCreating} onClick={() => { setInitialTab("info"); handleOpenDialog(); }}>
+            <Plus className="h-4 w-4" /> Novo produto
+          </Button>
+        </div>
       </div>
 
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="p-3 border-b border-border">
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input value={searchParam} onChange={(e) => setSearchParam(e.target.value)} placeholder="Buscar produto" className="pl-8 h-9" />
+            <Input value={searchParam} onChange={(e) => setSearchParam(e.target.value)} placeholder="Buscar produto" className="pl-8 h-9" disabled={isBulkCreating} />
           </div>
         </div>
 
@@ -59,12 +98,12 @@ export default function AdminProducts() {
           schema={productTableSchema}
           getRowId={(p) => p.id}
           getActions={productTableActions(
-            (id) => { setInitialTab("info"); handleOpenDialog(id); },
-            (id) => handleOpenVariantTab(id),
-            (id) => handleDelete(id),
+            (id) => { if (!isBulkCreating) { setInitialTab("info"); handleOpenDialog(id); } },
+            (id) => { if (!isBulkCreating) handleOpenVariantTab(id); },
+            (id) => { if (!isBulkCreating) handleDelete(id); },
           )}
           emptyMessage="Nenhum produto encontrado"
-          isLoading={productsLoading}
+          isLoading={productsLoading || isBulkCreating}
         />
       </div>
 
@@ -76,7 +115,7 @@ export default function AdminProducts() {
         onSave={handleSave}
         initialTab={initialTab}
         onUploadImage={handleUploadImage}
-        isUploadingImage={isUploadingImage}
+        isUploadingImage={isUploadingImage || isBulkCreating}
       />
     </div>
   );

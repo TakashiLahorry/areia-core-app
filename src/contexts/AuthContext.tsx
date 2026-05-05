@@ -81,7 +81,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const logout = useCallback(() => {
         authService.logout();
-        localStorage.removeItem('auth_token');
+        localStorage.removeItem("auth_token");
+        apiClient.clearToken(); // importante!
         setUser(null);
     }, []);
 

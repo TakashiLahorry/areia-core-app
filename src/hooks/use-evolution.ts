@@ -38,6 +38,7 @@ export const useEvolution = () => {
     const [isDeleting, setIsDeleting] = useState(false);
     const [isSending, setIsSending] = useState(false);
     const [isCheckingStatus, setIsCheckingStatus] = useState(false);
+    const [isRestarting, setIsRestarting] = useState(false);
     const [qrCode, setQrCode] = useState<EvolutionQrCode | null>(null);
     const [qrOpen, setQrOpen] = useState(false);
 
@@ -119,18 +120,25 @@ export const useEvolution = () => {
     }, [instanceName]);
 
     const restart = useCallback(async () => {
-        if (!instanceName) return;
+        if (!instanceName) {
+            toast.error("Nenhuma instância configurada.");
+            return;
+        }
+        setIsRestarting(true);
         try {
             const res = await evolutionInstanceService.restartInstance(instanceName);
+            const nextInstanceName = res.instanceName || instanceName;
             await persistInstance({
-                name: instanceName,
-                id: config?.evolutionInstanceId ?? "",
+                name: nextInstanceName,
+                id: config?.evolutionInstanceId ?? nextInstanceName,
                 status: res.state,
             });
             toast.success("Instância reiniciada.");
         } catch (e) {
             console.error(e);
             toast.error("Falha ao reiniciar instância.");
+        } finally {
+            setIsRestarting(false);
         }
     }, [instanceName, config?.evolutionInstanceId, persistInstance]);
 
@@ -250,6 +258,7 @@ export const useEvolution = () => {
             isDeleting,
             isSending,
             isCheckingStatus,
+            isRestarting,
             qrCode,
             qrOpen,
             setQrOpen,
@@ -271,6 +280,7 @@ export const useEvolution = () => {
             isDeleting,
             isSending,
             isCheckingStatus,
+            isRestarting,
             qrCode,
             qrOpen,
             createInstance,

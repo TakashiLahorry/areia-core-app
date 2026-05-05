@@ -4,6 +4,17 @@ import type {
 } from "@/components/crud/crud-table.types";
 import type { PaymentForm } from "@/types/payment-form";
 
+const paymentTypeLabel: Record<string, string> = {
+  a_vista: "A vista",
+  cartao: "Cartão",
+  pix: "Pix",
+  dinheiro: "Dinheiro",
+  transferencia: "Transferência",
+  boleto: "Boleto",
+  crediario: "Crediário",
+  outros: "Outros",
+};
+
 export const paymentFormTableSchema: CrudColumnSchema<PaymentForm>[] = [
   {
     id: "name",
@@ -17,7 +28,7 @@ export const paymentFormTableSchema: CrudColumnSchema<PaymentForm>[] = [
     header: "Tipo",
     sortable: true,
     format: "mutedId",
-    access: (pf) => pf.type,
+    access: (pf) => paymentTypeLabel[pf.type] ?? pf.type,
   },
   {
     id: "isActive",

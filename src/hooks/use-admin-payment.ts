@@ -5,6 +5,7 @@ import type { Order } from "@/types/order";
 import type { PaymentForm } from "@/types/payment-form";
 import { orderService, paymentFormService, paymentService } from "@/service";
 import { useStore } from "@/contexts/StoreContext";
+import type { PaymentReceiptInput } from "@/lib/pdf/paymentReceiptTemplate";
 
 export interface PaymentSplitLine {
   /** Chave apenas para lista React / remoção local; o backend define ids ao registrar o pagamento. */
@@ -32,6 +33,7 @@ export function useAdminPayment() {
   const [newFormId, setNewFormId] = useState<string>("");
   const [newAmount, setNewAmount] = useState("");
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [showPostReceiptDialog, setShowPostReceiptDialog] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -149,7 +151,7 @@ export function useAdminPayment() {
       });
       toast.success("Recebimento registrado!");
       setShowConfirmDialog(false);
-      setTimeout(() => navigate("/admin/pedidos"), 400);
+      setShowPostReceiptDialog(true);
     } catch (e) {
       console.error(e);
       toast.error("Não foi possível registrar o recebimento.");
@@ -163,15 +165,43 @@ export function useAdminPayment() {
     finalAmount,
     totalReceived,
     paymentSplits,
-    navigate,
   ]);
 
   const backToOrders = useCallback(() => navigate("/admin/pedidos"), [navigate]);
+  const finishPaymentFlow = useCallback(() => {
+    setShowPostReceiptDialog(false);
+    navigate("/admin/pedidos");
+  }, [navigate]);
 
   const pfLabel = useCallback(
     (id: string) => paymentForms.find((f) => f.id === id)?.name ?? "—",
     [paymentForms],
   );
+
+  const receiptPayload = useMemo<PaymentReceiptInput | null>(() => {
+    if (!resolvedOrder || !store?.name || paymentSplits.length === 0) return null;
+    return {
+      storeName: store.name,
+      orderCode: resolvedOrder.code,
+      customerName: resolvedOrder.customer?.name ?? "—",
+      finalAmount,
+      totalReceived,
+      discountAmount,
+      lines: paymentSplits.map((row) => ({
+        label: pfLabel(row.paymentFormId),
+        amount: row.amount,
+      })),
+      isPreview: false,
+    };
+  }, [
+    resolvedOrder,
+    store?.name,
+    paymentSplits,
+    finalAmount,
+    totalReceived,
+    discountAmount,
+    pfLabel,
+  ]);
 
   return {
     orderId,
@@ -191,6 +221,8 @@ export function useAdminPayment() {
     setNewAmount,
     showConfirmDialog,
     setShowConfirmDialog,
+    showPostReceiptDialog,
+    setShowPostReceiptDialog,
     submitting,
     baseTotal,
     discountAmount,
@@ -204,6 +236,8 @@ export function useAdminPayment() {
     handleFinalizeClick,
     handleConfirmPayment,
     backToOrders,
+    finishPaymentFlow,
     pfLabel,
+    receiptPayload,
   };
 }

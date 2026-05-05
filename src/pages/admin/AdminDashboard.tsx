@@ -1,29 +1,110 @@
 import { ArrowUpRight, ShoppingCart, Package, DollarSign, Users, TrendingUp } from "lucide-react";
-import { tenants, CURRENT_TENANT_ID, getOrdersByTenant, getProductsByTenant } from "@/data/mock";
 import { formatBRL, formatRelative, orderStatusLabel, orderStatusTone } from "@/lib/format";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/contexts/StoreContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useEffect, useMemo, useState } from "react";
+import { customerService, orderService, productService } from "@/service";
+import type { Order, OrderStatus } from "@/types/order";
+import type { Product } from "@/types/product";
+import type { Customer } from "@/types/customer";
+import { Loader2 } from "lucide-react";
 
 export default function AdminDashboard() {
   const { store } = useStore();
   const { user } = useAuth();
-  
-  // TODO: Substituir dados mock por chamadas à API quando disponível
-  const tenant = tenants.find((t) => t.id === CURRENT_TENANT_ID)!;
-  const orders = getOrdersByTenant(tenant.id);
-  const products = getProductsByTenant(tenant.id);
+  const [isLoading, setIsLoading] = useState(true);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!store?.id) return;
+    void (async () => {
+      setIsLoading(true);
+      try {
+        const [ordersRes, productsRes, customersRes] = await Promise.all([
+          orderService.findOrders(store.id),
+          productService.findProducts(store.id),
+          customerService.findCustomers(store.id),
+        ]);
+        if (cancelled) return;
+        setOrders(ordersRes.data ?? []);
+        setProducts(productsRes.data ?? []);
+        setCustomers(customersRes.data ?? []);
+      } catch {
+        if (cancelled) return;
+        setOrders([]);
+        setProducts([]);
+        setCustomers([]);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [store?.id]);
+
+  const now = new Date();
+  const { revenue30d, orders30d, bars } = useMemo(() => {
+    const revenue = orders
+      .filter((o) => {
+        const d = new Date(o.createdAt);
+        return !Number.isNaN(d.getTime()) && now.getTime() - d.getTime() <= 30 * 24 * 60 * 60 * 1000;
+      })
+      .reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+    const recentOrders = orders.filter((o) => {
+      const d = new Date(o.createdAt);
+      return !Number.isNaN(d.getTime()) && now.getTime() - d.getTime() <= 30 * 24 * 60 * 60 * 1000;
+    }).length;
+
+    const dayBuckets = Array.from({ length: 14 }, (_, i) => {
+      const d = new Date(now);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(now.getDate() - (13 - i));
+      return d;
+    });
+
+    const daily = dayBuckets.map((day) => {
+      const start = day.getTime();
+      const end = start + 24 * 60 * 60 * 1000;
+      const value = orders.reduce((sum, o) => {
+        const created = new Date(o.createdAt).getTime();
+        if (Number.isNaN(created)) return sum;
+        return created >= start && created < end ? sum + Number(o.total || 0) : sum;
+      }, 0);
+      return value;
+    });
+
+    return {
+      revenue30d: revenue,
+      orders30d: recentOrders,
+      bars: daily,
+    };
+  }, [orders]);
 
   const stats = [
-    { label: "Receita 30d", value: formatBRL(tenant.stats.revenue30d), delta: "+12,4%", icon: DollarSign },
-    { label: "Pedidos 30d", value: tenant.stats.orders30d, delta: "+8,1%", icon: ShoppingCart },
+    { label: "Receita 30d", value: formatBRL(revenue30d), delta: `${orders30d} pedidos`, icon: DollarSign },
+    { label: "Pedidos 30d", value: orders30d, delta: `${orders.length} total`, icon: ShoppingCart },
     { label: "Produtos ativos", value: products.filter((p) => p.active).length, delta: `${products.length} total`, icon: Package },
-    { label: "Clientes únicos", value: 184, delta: "+22 esta semana", icon: Users },
+    { label: "Clientes", value: customers.length, delta: `${customers.filter((c) => c.isActive).length} ativos`, icon: Users },
   ];
 
-  // mini chart bars (mock)
-  const bars = [12, 18, 14, 22, 28, 24, 30, 26, 34, 32, 38, 42, 36, 44];
+  const statusList: OrderStatus[] = ["pending", "confirmed", "preparing", "delivered", "cancelled"];
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 text-muted-foreground py-10">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Carregando dashboard...
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-[1400px]">
@@ -62,7 +143,7 @@ export default function AdminDashboard() {
               <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
                 <div
                   className="w-full rounded-t bg-foreground/85 hover:bg-foreground transition-all"
-                  style={{ height: `${(v / Math.max(...bars)) * 100}%` }}
+                  style={{ height: `${Math.max(6, (v / Math.max(...bars, 1)) * 100)}%` }}
                 />
               </div>
             ))}
@@ -78,9 +159,9 @@ export default function AdminDashboard() {
           <h3 className="font-semibold">Status atual</h3>
           <p className="text-xs text-muted-foreground">Distribuição dos pedidos</p>
           <ul className="mt-5 space-y-3">
-            {(["pending", "confirmed", "preparing", "ready", "delivered", "cancelled"] as const).map((st) => {
+            {statusList.map((st) => {
               const count = orders.filter((o) => o.status === st).length;
-              const pct = (count / orders.length) * 100;
+              const pct = orders.length ? (count / orders.length) * 100 : 0;
               return (
                 <li key={st} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">

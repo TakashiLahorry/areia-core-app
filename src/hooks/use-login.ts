@@ -35,6 +35,7 @@ export const useLogin = () => {
                 return;
             }
 
+            sessionStorage.setItem("admin_splash_after_login", "1");
             navigate('/admin');
         } catch {
             toast.error("Ocorreu um erro ao fazer login");

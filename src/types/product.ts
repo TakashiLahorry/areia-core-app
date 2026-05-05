@@ -16,6 +16,13 @@ export interface Product {
     imageUrl: string;
     imagePublicId: string;
     images: string[];
+    ean: string | null;
+    supplierTaxId: string | null;
+    supplierProductCode: string | null;
+    ncm: string | null;
+    commercialUnit: string | null;
+    normalizedName: string | null;
+    fiscalFingerprint: string | null;
     variants?: ProductVariant[];
     createdAt: Date;
     updatedAt: Date;

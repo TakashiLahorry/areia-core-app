@@ -3,6 +3,7 @@ import { customerService } from "@/service";
 import { CreateCustomerDto, Customer } from "@/types/customer";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useSearchParams } from "react-router-dom";
 import {
   digitsOnly,
   isValidBrazilPhoneLength,
@@ -19,10 +20,11 @@ import { fetchViaCep } from "@/lib/viacep";
 
 export const useCustomer = () => {
   const { store } = useStore();
+  const [searchParams] = useSearchParams();
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [searchParam, setSearchParam] = useState("");
+  const [searchParam, setSearchParam] = useState(() => searchParams.get("q") ?? "");
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<CreateCustomerDto>({
@@ -36,6 +38,8 @@ export const useCustomer = () => {
     neighborhood: "",
     city: "",
     state: "",
+    isActive: true,
+    status: "in_days",
     isDefault: false,
   });
 
@@ -176,6 +180,8 @@ export const useCustomer = () => {
           neighborhood: customer.neighborhood || "",
           city: customer.city || "",
           state: (customer.state || "").slice(0, 2).toUpperCase(),
+          isActive: customer.isActive ?? true,
+          status: customer.status ?? "in_days",
           isDefault: customer.isDefault || false,
         });
         setEditingId(id);
@@ -192,6 +198,8 @@ export const useCustomer = () => {
         neighborhood: "",
         city: "",
         state: "",
+        isActive: true,
+        status: "in_days",
         isDefault: false,
       });
       setEditingId(null);
@@ -262,6 +270,8 @@ export const useCustomer = () => {
         neighborhood: "",
         city: "",
         state: "",
+        isActive: true,
+        status: "in_days",
         isDefault: false,
       });
       setIsOpen(false);

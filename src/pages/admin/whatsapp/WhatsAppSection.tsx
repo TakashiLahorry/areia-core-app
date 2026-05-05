@@ -85,6 +85,22 @@ export default function WhatsAppSection() {
           </Button>
         ) : (
           <>
+            <Button
+              variant="outline"
+              onClick={() => void ev.checkConnectionStatus()}
+              disabled={ev.isCheckingStatus}
+            >
+              {ev.isCheckingStatus ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                  Atualizando…
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Atualizar status
+                </>
+              )}
+            </Button>
             <Button onClick={() => void ev.reconnect()} disabled={ev.isConnecting}>
               {ev.isConnecting ? (
                 <>
@@ -97,8 +113,21 @@ export default function WhatsAppSection() {
                 </>
               )}
             </Button>
-            <Button variant="outline" onClick={() => void ev.restart()}>
-              <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Reiniciar
+            <Button
+              variant="outline"
+              onClick={() => void ev.restart()}
+              disabled={ev.isRestarting}
+            >
+              {ev.isRestarting ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                  Reiniciando…
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Reiniciar
+                </>
+              )}
             </Button>
             <Button
               variant="outline"

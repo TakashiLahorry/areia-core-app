@@ -13,6 +13,8 @@ export interface Customer {
     neighborhood: string;
     city: string;
     state: string;
+    isActive: boolean;
+    status: "in_days" | "in_debit";
     isDefault: boolean;
     isSystem: boolean;
     createdAt: Date;

@@ -26,6 +26,7 @@ import {
   paymentFormTableSchema,
 } from "@/schemas/payment-form.table.schema";
 import { usePaymentForm } from "@/hooks/use-payment-form";
+import { PAYMENT_FORM_TYPE_OPTIONS } from "@/hooks/use-payment-form";
 import WhatsAppSection from "./whatsapp/WhatsAppSection";
 import {
   formatPhoneStoreInput,
@@ -125,6 +126,8 @@ export default function AdminSettings() {
   const [licenseValidDisp, setLicenseValidDisp] = useState<string>("—");
   const [licenseExpiryDisp, setLicenseExpiryDisp] = useState<string>("—");
   const [remainingDaysDisp, setRemainingDaysDisp] = useState<string>("—");
+  const [interest, setInterest] = useState<string>("0");
+  const [fine, setFine] = useState<string>("0");
 
   const pf = usePaymentForm();
 
@@ -182,6 +185,8 @@ export default function AdminSettings() {
             ? String(cfg.remainingLicenseDays)
             : "—",
         );
+        setInterest(String(cfg.interest ?? 0));
+        setFine(String(cfg.fine ?? 0));
         if (!cancelled) {
           setStore((prev) => {
             if (!prev || prev.id !== store.id) return prev;
@@ -336,6 +341,8 @@ export default function AdminSettings() {
       const body: Record<string, unknown> = {
         preferStoreDefaultCustomer,
         onlyStoreCustomers,
+        interest: Number(interest || 0),
+        fine: Number(fine || 0),
       };
       if (cfgPaletteOverride && cfgPaletteOverride in THEME_PALETTES) {
         const palette = cfgPaletteOverride as ThemePaletteName;
@@ -698,6 +705,37 @@ export default function AdminSettings() {
               </section>
 
               <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+                <h3 className="font-semibold">Parâmetros financeiros</h3>
+                <p className="text-sm text-muted-foreground">
+                  Campos preparados para o módulo financeiro (juros e multa).
+                </p>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cfg-interest">Juros (%)</Label>
+                    <Input
+                      id="cfg-interest"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={interest}
+                      onChange={(e) => setInterest(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cfg-fine">Multa (%)</Label>
+                    <Input
+                      id="cfg-fine"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={fine}
+                      onChange={(e) => setFine(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-border bg-card p-6 space-y-5">
                 <div>
                   <h3 className="font-semibold">Aparência do painel admin</h3>
                   <p className="text-sm text-muted-foreground">
@@ -821,7 +859,46 @@ export default function AdminSettings() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="pf-type">Tipo (código)</Label>
-                    <Input id="pf-type" name="type" value={pf.form.type ?? ""} onChange={pf.handleInputChange} placeholder="Ex.: pix, cash" />
+                    <select
+                      id="pf-type"
+                      name="type"
+                      value={pf.form.type ?? "a_vista"}
+                      onChange={pf.handleInputChange}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      {PAYMENT_FORM_TYPE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+                    <div>
+                      <div className="text-sm font-medium">Gerar parcelas</div>
+                      <div className="text-xs text-muted-foreground">Habilita parcelamento para esta forma.</div>
+                    </div>
+                    <Switch
+                      checked={!!pf.form.generateInstallments}
+                      onCheckedChange={(checked) =>
+                        pf.handleInputChange({
+                          target: { name: "generateInstallments", type: "checkbox", checked },
+                        } as React.ChangeEvent<HTMLInputElement>)
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pf-qty-installments">Quantidade de parcelas</Label>
+                    <Input
+                      id="pf-qty-installments"
+                      name="quantityInstallments"
+                      type="number"
+                      min={1}
+                      step={1}
+                      value={pf.form.quantityInstallments ?? 1}
+                      onChange={pf.handleInputChange}
+                      disabled={!pf.form.generateInstallments}
+                    />
                   </div>
                   <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
                     <div>

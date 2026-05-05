@@ -23,7 +23,7 @@ export interface PdvLine {
   qty: number;
 }
 
-export const PDV_PAGE_SIZE = 10;
+export const PDV_PAGE_SIZE = 8;
 
 export function useAdminPdv() {
   const navigate = useNavigate();

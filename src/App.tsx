@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useEffect, useState } from "react";
 
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
@@ -31,22 +32,44 @@ import StoreOrderLookup from "./pages/store/StoreOrderLookup";
 import StoreOrder from "./pages/store/StoreOrder";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { StoreProvider } from "./contexts/StoreContext";
+import { AdminSplashScreen } from "./components/AdminSplashScreen";
 
 const queryClient = new QueryClient();
+const ADMIN_SPLASH_KEY = "admin_splash_after_login";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
+  const [showSplash, setShowSplash] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setShowSplash(false);
+      return;
+    }
+
+    const mustShowSplash = sessionStorage.getItem(ADMIN_SPLASH_KEY) === "1";
+    setShowSplash(mustShowSplash);
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!showSplash) return;
+    const timeout = window.setTimeout(() => {
+      sessionStorage.removeItem(ADMIN_SPLASH_KEY);
+      setShowSplash(false);
+    }, 3000); // 1450
+    return () => window.clearTimeout(timeout);
+  }, [showSplash]);
 
   if (isLoading) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <span>Carregando...</span>
-      </div>
-    );
+    return <AdminSplashScreen />;
   }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (showSplash) {
+    return <AdminSplashScreen />;
   }
 
   return <>{children}</>;

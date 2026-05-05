@@ -43,6 +43,8 @@ export default function AdminPayment() {
     setNewAmount,
     showConfirmDialog,
     setShowConfirmDialog,
+    showPostReceiptDialog,
+    setShowPostReceiptDialog,
     submitting,
     baseTotal,
     discountAmount,
@@ -56,28 +58,17 @@ export default function AdminPayment() {
     handleFinalizeClick,
     handleConfirmPayment,
     backToOrders,
-    pfLabel,
+    finishPaymentFlow,
+    receiptPayload,
   } = useAdminPayment();
 
   const handleReceiptPdf = async () => {
-    if (!resolvedOrder || !store?.name || paymentSplits.length === 0) {
-      toast.error("Adicione ao menos uma linha de recebimento para gerar o comprovante.");
+    if (!receiptPayload) {
+      toast.error("Finalize o recebimento para emitir o comprovante.");
       return;
     }
     try {
-      await downloadPaymentReceiptPdf({
-        storeName: store.name,
-        orderCode: resolvedOrder.code,
-        customerName: resolvedOrder.customer?.name ?? "—",
-        finalAmount,
-        totalReceived,
-        discountAmount,
-        lines: paymentSplits.map((row) => ({
-          label: pfLabel(row.paymentFormId),
-          amount: row.amount,
-        })),
-        isPreview: !isBalanced,
-      });
+      await downloadPaymentReceiptPdf(receiptPayload);
       toast.success("PDF gerado.");
     } catch {
       toast.error("Não foi possível gerar o PDF.");
@@ -86,8 +77,8 @@ export default function AdminPayment() {
 
   const ev = useEvolution();
   const handleSendReceiptWhatsapp = async () => {
-    if (!resolvedOrder || !store?.name || paymentSplits.length === 0) {
-      toast.error("Adicione ao menos uma linha de recebimento.");
+    if (!receiptPayload || !resolvedOrder) {
+      toast.error("Finalize o recebimento para enviar o comprovante.");
       return;
     }
     if (!ev.isConfigured) {
@@ -99,19 +90,7 @@ export default function AdminPayment() {
       return;
     }
     try {
-      const html = buildPaymentReceiptHtml({
-        storeName: store.name,
-        orderCode: resolvedOrder.code,
-        customerName: resolvedOrder.customer?.name ?? "—",
-        finalAmount,
-        totalReceived,
-        discountAmount,
-        lines: paymentSplits.map((row) => ({
-          label: pfLabel(row.paymentFormId),
-          amount: row.amount,
-        })),
-        isPreview: !isBalanced,
-      });
+      const html = buildPaymentReceiptHtml(receiptPayload);
       const base64 = await htmlToPdfBase64(html, {
         filename: `comprovante-${resolvedOrder.code}.pdf`,
       });
@@ -395,27 +374,6 @@ export default function AdminPayment() {
               Cancelar
             </Button>
             <Button
-              variant="secondary"
-              className="w-full gap-2"
-              type="button"
-              disabled={!paymentSplits.length}
-              onClick={() => void handleReceiptPdf()}
-            >
-              <FileDown className="h-4 w-4" /> Baixar comprovante PDF
-            </Button>
-            {ev.isConfigured && (
-              <Button
-                variant="outline"
-                className="w-full gap-2"
-                type="button"
-                disabled={!paymentSplits.length || ev.isSending}
-                onClick={() => void handleSendReceiptWhatsapp()}
-              >
-                <Send className="h-4 w-4" />
-                {ev.isSending ? "Enviando…" : "Enviar comprovante no WhatsApp"}
-              </Button>
-            )}
-            <Button
               className="w-full"
               disabled={!isBalanced || !activeForms.length}
               onClick={handleFinalizeClick}
@@ -455,6 +413,49 @@ export default function AdminPayment() {
           <AlertDialogAction onClick={(e) => { e.preventDefault(); void handleConfirmPayment(); }} disabled={submitting}>
             {submitting ? "Registrando…" : "Confirmar recebimento"}
           </AlertDialogAction>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={showPostReceiptDialog} onOpenChange={setShowPostReceiptDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Recebimento finalizado</AlertDialogTitle>
+            <AlertDialogDescription>
+              Deseja emitir o comprovante agora?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-2">
+            <Button
+              variant="secondary"
+              className="w-full gap-2"
+              type="button"
+              onClick={async () => {
+                await handleReceiptPdf();
+                finishPaymentFlow();
+              }}
+            >
+              <FileDown className="h-4 w-4" /> Imprimir / Baixar comprovante
+            </Button>
+            {ev.isConfigured && (
+              <Button
+                variant="outline"
+                className="w-full gap-2"
+                type="button"
+                disabled={ev.isSending}
+                onClick={async () => {
+                  await handleSendReceiptWhatsapp();
+                  finishPaymentFlow();
+                }}
+              >
+                <Send className="h-4 w-4" />
+                {ev.isSending ? "Enviando…" : "Enviar via WhatsApp"}
+              </Button>
+            )}
+            <Button variant="ghost" className="w-full" type="button" onClick={finishPaymentFlow}>
+              Agora não
+            </Button>
+          </div>
+          <AlertDialogCancel onClick={finishPaymentFlow}>Fechar</AlertDialogCancel>
         </AlertDialogContent>
       </AlertDialog>
     </div>

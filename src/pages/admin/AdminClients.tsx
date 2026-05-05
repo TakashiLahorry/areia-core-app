@@ -86,6 +86,42 @@ export default function AdminClients() {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Checkbox
+                    id="adm-customer-active"
+                    checked={form.isActive !== false}
+                    onCheckedChange={(v) =>
+                      handleInputChange({
+                        target: {
+                          name: "isActive",
+                          type: "checkbox",
+                          checked: v === true,
+                        },
+                      } as React.ChangeEvent<HTMLInputElement>)
+                    }
+                  />
+                  <Label htmlFor="adm-customer-active" className="text-sm font-normal cursor-pointer">
+                    Cliente ativo
+                  </Label>
+                </div>
+                <div>
+                  <Label htmlFor="adm-customer-status" className="block text-sm font-medium mb-1.5">
+                    Status financeiro
+                  </Label>
+                  <select
+                    id="adm-customer-status"
+                    name="status"
+                    value={form.status ?? "in_days"}
+                    onChange={handleInputChange}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="in_days">Em dia</option>
+                    <option value="in_debit">Em débito</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label className="block text-sm font-medium mb-1.5">Celular *</Label>
                   <Input

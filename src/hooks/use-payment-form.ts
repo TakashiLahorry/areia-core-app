@@ -4,6 +4,17 @@ import { CreatePaymentFormDto, PaymentForm } from "@/types/payment-form";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+export const PAYMENT_FORM_TYPE_OPTIONS = [
+  { label: "A vista", value: "a_vista" },
+  { label: "Cartão (crédito e débito)", value: "cartao" },
+  { label: "Pix", value: "pix" },
+  { label: "Dinheiro", value: "dinheiro" },
+  { label: "Transferência", value: "transferencia" },
+  { label: "Boleto", value: "boleto" },
+  { label: "Crediário", value: "crediario" },
+  { label: "Outros", value: "outros" },
+] as const;
+
 export function usePaymentForm() {
   const { store } = useStore();
   const [paymentForms, setPaymentForms] = useState<PaymentForm[]>([]);
@@ -13,7 +24,9 @@ export function usePaymentForm() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<CreatePaymentFormDto>({
     name: "",
-    type: "",
+    type: "a_vista",
+    generateInstallments: false,
+    quantityInstallments: 1,
     isActive: true,
   });
 
@@ -59,12 +72,20 @@ export function usePaymentForm() {
         setForm({
           name: existing.name,
           type: existing.type,
+          generateInstallments: Boolean(existing.generateInstallments),
+          quantityInstallments: Number(existing.quantityInstallments) || 1,
           isActive: existing.isActive,
         });
         setEditingId(id);
       }
     } else {
-      setForm({ name: "", type: "", isActive: true });
+      setForm({
+        name: "",
+        type: "a_vista",
+        generateInstallments: false,
+        quantityInstallments: 1,
+        isActive: true,
+      });
       setEditingId(null);
     }
     setIsOpen(true);
@@ -76,7 +97,7 @@ export function usePaymentForm() {
       return;
     }
     if (!form.type?.trim()) {
-      toast.error("Informe o tipo (ex.: pix, dinheiro).");
+      toast.error("Selecione o tipo.");
       return;
     }
     if (!store?.id) {
@@ -93,7 +114,13 @@ export function usePaymentForm() {
       }
       await fetchPaymentForms();
       setEditingId(null);
-      setForm({ name: "", type: "", isActive: true });
+      setForm({
+        name: "",
+        type: "a_vista",
+        generateInstallments: false,
+        quantityInstallments: 1,
+        isActive: true,
+      });
       setIsOpen(false);
       toast.success(wasEditing ? "Forma de pagamento atualizada." : "Forma criada.");
     } catch (error) {

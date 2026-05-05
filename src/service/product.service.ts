@@ -1,6 +1,17 @@
 import { ApiClient, ApiResponse, CRUDService } from "./api";
 import { CreateProductDto, Product, UpdateProductDto } from "@/types/product";
 
+export interface CreateManyProductsResponse {
+    created: number;
+    updated: number;
+    skipped: number;
+    errors: number;
+    data: {
+        created: Product[];
+        updated: Product[];
+    };
+}
+
 export class ProductService extends CRUDService<Product> {
     constructor(client: ApiClient) {
         super(client, "/products");
@@ -9,6 +20,12 @@ export class ProductService extends CRUDService<Product> {
     async createProduct(id: string, product: CreateProductDto): Promise<ApiResponse<Product>> {
         return this.client.post<Product>(`${this.endpoint}/${id}`, {
             body: product,
+        });
+    }
+
+    async createManyProducts(id: string, products: CreateProductDto[]): Promise<ApiResponse<CreateManyProductsResponse>> {
+        return this.client.post<CreateManyProductsResponse>(`${this.endpoint}/many/${id}`, {
+            body: products,
         });
     }
 

@@ -237,6 +237,8 @@ export default function StoreCheckout() {
       neighborhood: neighborhood.trim(),
       city: city.trim(),
       state: stateUf.trim().slice(0, 2).toUpperCase(),
+      isActive: true,
+      status: "in_days",
       isDefault: false,
     };
 

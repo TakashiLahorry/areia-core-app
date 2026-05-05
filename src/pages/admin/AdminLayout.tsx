@@ -1,19 +1,29 @@
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users,
+  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users, Command,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandShortcut,
+} from "@/components/ui/command";
 import { applyThemeVariables, resolveThemeForStore } from "@/lib/tenantTheme";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStore } from "@/contexts/StoreContext";
-import { storeConfigService } from "@/service";
+import { customerService, orderService, productService, storeConfigService } from "@/service";
 import { THEME_PALETTES, isPersistedThemeColors, themeColorsFromPalette, type ThemePaletteName } from "@/types/theme";
 import type { StoreConfig } from "@/types/store-config";
+import { toast } from "sonner";
 
 const nav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -33,8 +43,16 @@ export default function AdminLayout() {
     loadStoresByTenant,
     setStore,
   } = useStore();
+  const navigate = useNavigate();
   const loc = useLocation();
   const current = nav.find((n) => (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)));
+  const [globalSearch, setGlobalSearch] = useState("");
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState("");
+  const [allOrders, setAllOrders] = useState<Array<{ id: string; code: string; customerName: string }>>([]);
+  const [allProducts, setAllProducts] = useState<Array<{ id: string; name: string }>>([]);
+  const [allCustomers, setAllCustomers] = useState<Array<{ id: string; name: string }>>([]);
+  const [searchLoaded, setSearchLoaded] = useState(false);
 
   useEffect(() => {
     if (!authIsLoading && user?.tenant) {
@@ -86,6 +104,70 @@ export default function AdminLayout() {
       cancelled = true;
     };
   }, [store?.id, store?.config?.themeColors, setStore]);
+
+  const loadSearchData = async () => {
+    if (!store?.id || searchLoaded) return;
+    try {
+      const [ordersRes, productsRes, customersRes] = await Promise.all([
+        orderService.findOrders(store.id),
+        productService.findProducts(store.id),
+        customerService.findCustomers(store.id),
+      ]);
+      setAllOrders((ordersRes.data ?? []).map((o) => ({
+        id: o.id,
+        code: o.code,
+        customerName: o.customer?.name ?? "Sem cliente",
+      })));
+      setAllProducts((productsRes.data ?? []).map((p) => ({ id: p.id, name: p.name })));
+      setAllCustomers((customersRes.data ?? []).map((c) => ({ id: c.id, name: c.name })));
+      setSearchLoaded(true);
+    } catch {
+      toast.error("Nao foi possivel carregar a busca rapida.");
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen((prev) => !prev);
+        void loadSearchData();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [store?.id, searchLoaded]);
+
+  const filteredOrders = useMemo(() => {
+    const term = commandQuery.trim().toLowerCase();
+    if (!term) return allOrders.slice(0, 6);
+    return allOrders
+      .filter((o) => o.code.toLowerCase().includes(term) || o.customerName.toLowerCase().includes(term))
+      .slice(0, 8);
+  }, [allOrders, commandQuery]);
+
+  const filteredProducts = useMemo(() => {
+    const term = commandQuery.trim().toLowerCase();
+    if (!term) return allProducts.slice(0, 5);
+    return allProducts
+      .filter((p) => p.name.toLowerCase().includes(term))
+      .slice(0, 8);
+  }, [allProducts, commandQuery]);
+
+  const filteredCustomers = useMemo(() => {
+    const term = commandQuery.trim().toLowerCase();
+    if (!term) return allCustomers.slice(0, 5);
+    return allCustomers
+      .filter((c) => c.name.toLowerCase().includes(term))
+      .slice(0, 8);
+  }, [allCustomers, commandQuery]);
+
+  const closeAndGo = (to: string) => {
+    setCommandOpen(false);
+    setGlobalSearch("");
+    setCommandQuery("");
+    navigate(to);
+  };
 
   if (authIsLoading || storeLoading || !store) {
     return (
@@ -152,11 +234,15 @@ export default function AdminLayout() {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <button className="gap-2 flex-row items-center flex">
-                  <LogOut className="h-3.5 w-full" onClick={logout} />
-                  Sair
-                </button>
+              <DropdownMenuItem
+                onSelect={(event) => {
+                  event.preventDefault();
+                  logout();
+                }}
+                className="gap-2"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sair
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -170,7 +256,28 @@ export default function AdminLayout() {
           <div className="hidden sm:flex items-center gap-2 ml-auto max-w-sm w-full">
             <div className="relative w-full">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <Input placeholder="Buscar pedidos, produtos…" className="pl-8 h-9 bg-background" />
+              <Input
+                value={globalSearch}
+                onFocus={() => {
+                  setCommandOpen(true);
+                  setCommandQuery(globalSearch);
+                  void loadSearchData();
+                }}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    setCommandOpen(true);
+                    setCommandQuery(globalSearch);
+                    void loadSearchData();
+                  }
+                }}
+                placeholder="Ctrl+K para busca global"
+                className="pl-8 h-9 bg-background pr-14"
+              />
+              <span className="absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground inline-flex items-center gap-1">
+                <Command className="h-3 w-3" />K
+              </span>
             </div>
           </div>
           <Button variant="ghost" size="icon" className="ml-auto sm:ml-0 h-9 w-9 relative" >
@@ -182,6 +289,76 @@ export default function AdminLayout() {
           <Outlet />
         </main>
       </div>
+      <CommandDialog
+        open={commandOpen}
+        onOpenChange={(open) => {
+          setCommandOpen(open);
+          if (!open) {
+            setGlobalSearch("");
+            setCommandQuery("");
+          }
+        }}
+      >
+        <CommandInput
+          value={commandQuery}
+          onValueChange={(value) => {
+            setCommandQuery(value);
+            setGlobalSearch(value);
+          }}
+          placeholder="Busque por pedido, cliente, produto ou acao..."
+        />
+        <CommandList>
+          <CommandEmpty>Nenhum resultado encontrado.</CommandEmpty>
+          <CommandGroup heading="Atalhos">
+            <CommandItem onSelect={() => closeAndGo("/admin")}>
+              Dashboard
+              <CommandShortcut>Ir</CommandShortcut>
+            </CommandItem>
+            <CommandItem onSelect={() => closeAndGo("/admin/pedidos")}>
+              Pedidos
+              <CommandShortcut>Ir</CommandShortcut>
+            </CommandItem>
+            <CommandItem onSelect={() => closeAndGo("/admin/produtos")}>
+              Produtos
+              <CommandShortcut>Ir</CommandShortcut>
+            </CommandItem>
+            <CommandItem onSelect={() => closeAndGo("/admin/clientes")}>
+              Clientes
+              <CommandShortcut>Ir</CommandShortcut>
+            </CommandItem>
+          </CommandGroup>
+          <CommandGroup heading="Pedidos">
+            {filteredOrders.map((order) => (
+              <CommandItem key={order.id} onSelect={() => closeAndGo(`/admin/pdv?editOrder=${order.id}`)}>
+                Pedido {order.code} - {order.customerName}
+                <CommandShortcut>PDV</CommandShortcut>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+          <CommandGroup heading="Produtos">
+            {filteredProducts.map((product) => (
+              <CommandItem
+                key={product.id}
+                onSelect={() => closeAndGo(`/admin/produtos?q=${encodeURIComponent(product.name)}`)}
+              >
+                {product.name}
+                <CommandShortcut>Filtrar</CommandShortcut>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+          <CommandGroup heading="Clientes">
+            {filteredCustomers.map((customer) => (
+              <CommandItem
+                key={customer.id}
+                onSelect={() => closeAndGo(`/admin/clientes?q=${encodeURIComponent(customer.name)}`)}
+              >
+                {customer.name}
+                <CommandShortcut>Filtrar</CommandShortcut>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </CommandDialog>
     </div>
   );
 }

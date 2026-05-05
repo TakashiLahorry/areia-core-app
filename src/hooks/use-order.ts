@@ -10,6 +10,7 @@ import {
 import { ManageOrderItemsDto } from "@/types/manage-order-items";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useSearchParams } from "react-router-dom";
 
 const buildEmptyForm = (): CreateOrderDto => ({
     customer: "",
@@ -24,11 +25,12 @@ const buildEmptyForm = (): CreateOrderDto => ({
 
 export const useOrder = () => {
     const { store } = useStore();
+    const [searchParams] = useSearchParams();
 
     const [orders, setOrders] = useState<Order[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
-    const [searchParam, setSearchParam] = useState("");
+    const [searchParam, setSearchParam] = useState(() => searchParams.get("q") ?? "");
     const [editingId, setEditingId] = useState<string | null>(null);
     const [form, setForm] = useState<CreateOrderDto>(buildEmptyForm());
 
