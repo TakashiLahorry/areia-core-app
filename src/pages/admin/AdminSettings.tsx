@@ -376,6 +376,7 @@ export default function AdminSettings() {
           <TabsTrigger value="geral">Geral</TabsTrigger>
           <TabsTrigger value="interno">Preferências da loja</TabsTrigger>
           <TabsTrigger value="pagamentos">Formas de pagamento</TabsTrigger>
+          <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
         </TabsList>
 
         <TabsContent value="geral" className="space-y-6 max-w-3xl">
