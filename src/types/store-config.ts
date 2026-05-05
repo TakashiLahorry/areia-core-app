@@ -12,6 +12,9 @@ export interface StoreConfig {
     onlyStoreCustomers: boolean;
     themePalette?: ThemePaletteName;
     themeColors?: ThemeColors;
+    evolutionInstanceName?: string;
+    evolutionInstanceId?: string;
+    evolutionInstanceStatus?: string;
 }
 
 export interface CreateStoreConfigDto extends Partial<Omit<StoreConfig, "id" | "store" | "createdAt" | "updatedAt">> { }
