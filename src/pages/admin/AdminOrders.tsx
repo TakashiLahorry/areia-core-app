@@ -14,6 +14,10 @@ import { OrderStatus } from "@/types/order";
 import { useStore } from "@/contexts/StoreContext";
 import { orderService } from "@/service";
 import { downloadOrderReceiptPdf } from "@/lib/pdf/downloadOrderReceipt";
+import { htmlToPdfBase64 } from "@/lib/pdf/htmlToPdf";
+import { buildOrderReceiptHtml } from "@/lib/pdf/orderReceiptTemplate";
+import { useEvolution } from "@/hooks/use-evolution";
+import { buildOrderConfirmationMessage } from "@/lib/whatsapp-templates";
 import type { Order } from "@/types/order";
 
 type Tab = "all" | "active" | "done";
@@ -31,6 +35,7 @@ const DONE_STATUS: OrderStatus[] = [
 export default function AdminOrders() {
   const navigate = useNavigate();
   const { store } = useStore();
+  const ev = useEvolution();
   const {
     orders,
     isLoading,
@@ -53,6 +58,56 @@ export default function AdminOrders() {
 
   const handlePayment = (orderId: string) => {
     navigate(`/admin/pedidos/recebimento?orderId=${orderId}`);
+  };
+
+  const onChangeStatus = async (id: string, status: OrderStatus) => {
+    const target = orders.find((o) => o.id === id);
+    await handleStatusChange(id, status);
+    if (
+      status === OrderStatus.CONFIRMED &&
+      ev.isConfigured &&
+      target?.customer?.whatsapp
+    ) {
+      try {
+        const full = await orderService.findOrder(id);
+        const order = full.data ?? target;
+        const msg = buildOrderConfirmationMessage(order, store?.name ?? "Loja");
+        const ok = await ev.sendText(target.customer.whatsapp, msg);
+        if (ok) toast.success("Mensagem de confirmação enviada ao cliente.");
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  };
+
+  const handleSendOrderPdf = async (order: Order) => {
+    if (!ev.isConfigured) {
+      toast.error("WhatsApp da loja não conectado.");
+      return;
+    }
+    if (!order.customer?.whatsapp) {
+      toast.error("Cliente sem WhatsApp cadastrado.");
+      return;
+    }
+    try {
+      const res = await orderService.findOrder(order.id);
+      const full = res.data ?? order;
+      const html = buildOrderReceiptHtml(full, store?.name ?? "Loja");
+      const base64 = await htmlToPdfBase64(html, {
+        filename: `nota-pedido-${full.code}.pdf`,
+      });
+      const ok = await ev.sendMedia(order.customer.whatsapp, {
+        mediatype: "document",
+        mimetype: "application/pdf",
+        media: base64,
+        fileName: `nota-pedido-${full.code}.pdf`,
+        caption: `Recibo do pedido #${full.code}`,
+      });
+      if (ok) toast.success("Recibo enviado pelo WhatsApp.");
+    } catch (e) {
+      console.error(e);
+      toast.error("Erro ao enviar recibo.");
+    }
   };
 
   const handleDownloadPdf = async (order: Order) => {
@@ -119,13 +174,14 @@ export default function AdminOrders() {
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <CrudDataTable
           data={filtered}
-          schema={buildOrderTableSchema(handleStatusChange)}
+          schema={buildOrderTableSchema(onChangeStatus)}
           getRowId={(o) => o.id}
           getActions={orderTableActions(
             handleEditOrder,
             handlePayment,
             handleDelete,
             handleDownloadPdf,
+            ev.isConfigured ? handleSendOrderPdf : undefined,
           )}
           emptyMessage="Nenhum pedido encontrado"
           isLoading={isLoading}

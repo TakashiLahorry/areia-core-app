@@ -1,9 +1,12 @@
 import { formatBRL } from "@/lib/format";
 import { downloadPaymentReceiptPdf } from "@/lib/pdf/downloadPaymentReceipt";
+import { htmlToPdfBase64 } from "@/lib/pdf/htmlToPdf";
+import { buildPaymentReceiptHtml } from "@/lib/pdf/paymentReceiptTemplate";
+import { useEvolution } from "@/hooks/use-evolution";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { FileDown, Loader2, Plus } from "lucide-react";
+import { FileDown, Loader2, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
@@ -78,6 +81,51 @@ export default function AdminPayment() {
       toast.success("PDF gerado.");
     } catch {
       toast.error("Não foi possível gerar o PDF.");
+    }
+  };
+
+  const ev = useEvolution();
+  const handleSendReceiptWhatsapp = async () => {
+    if (!resolvedOrder || !store?.name || paymentSplits.length === 0) {
+      toast.error("Adicione ao menos uma linha de recebimento.");
+      return;
+    }
+    if (!ev.isConfigured) {
+      toast.error("WhatsApp da loja não conectado.");
+      return;
+    }
+    if (!resolvedOrder.customer?.whatsapp) {
+      toast.error("Cliente sem WhatsApp cadastrado.");
+      return;
+    }
+    try {
+      const html = buildPaymentReceiptHtml({
+        storeName: store.name,
+        orderCode: resolvedOrder.code,
+        customerName: resolvedOrder.customer?.name ?? "—",
+        finalAmount,
+        totalReceived,
+        discountAmount,
+        lines: paymentSplits.map((row) => ({
+          label: pfLabel(row.paymentFormId),
+          amount: row.amount,
+        })),
+        isPreview: !isBalanced,
+      });
+      const base64 = await htmlToPdfBase64(html, {
+        filename: `comprovante-${resolvedOrder.code}.pdf`,
+      });
+      const ok = await ev.sendMedia(resolvedOrder.customer.whatsapp, {
+        mediatype: "document",
+        mimetype: "application/pdf",
+        media: base64,
+        fileName: `comprovante-${resolvedOrder.code}.pdf`,
+        caption: `Comprovante de pagamento — pedido #${resolvedOrder.code}`,
+      });
+      if (ok) toast.success("Comprovante enviado pelo WhatsApp.");
+    } catch (e) {
+      console.error(e);
+      toast.error("Erro ao enviar comprovante.");
     }
   };
 
@@ -355,6 +403,18 @@ export default function AdminPayment() {
             >
               <FileDown className="h-4 w-4" /> Baixar comprovante PDF
             </Button>
+            {ev.isConfigured && (
+              <Button
+                variant="outline"
+                className="w-full gap-2"
+                type="button"
+                disabled={!paymentSplits.length || ev.isSending}
+                onClick={() => void handleSendReceiptWhatsapp()}
+              >
+                <Send className="h-4 w-4" />
+                {ev.isSending ? "Enviando…" : "Enviar comprovante no WhatsApp"}
+              </Button>
+            )}
             <Button
               className="w-full"
               disabled={!isBalanced || !activeForms.length}

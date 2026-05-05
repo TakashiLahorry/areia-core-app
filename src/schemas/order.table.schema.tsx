@@ -121,10 +121,14 @@ export function orderTableActions(
     onReceive: (id: string) => void,
     onDelete: (id: string) => void,
     onDownloadPdf?: (order: Order) => void,
+    onSendWhatsapp?: (order: Order) => void,
 ): (row: Order) => CrudTableAction<Order>[] {
     return (row) => [
         ...(onDownloadPdf
             ? ([{ label: "PDF da nota", onClick: () => onDownloadPdf(row) }] as const)
+            : []),
+        ...(onSendWhatsapp
+            ? ([{ label: "Enviar recibo no WhatsApp", onClick: () => onSendWhatsapp(row) }] as const)
             : []),
         { label: "Editar pedido", onClick: () => onEdit(row.id) },
         { label: "Receber", onClick: () => onReceive(row.id) },

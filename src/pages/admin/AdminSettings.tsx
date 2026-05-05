@@ -26,6 +26,7 @@ import {
   paymentFormTableSchema,
 } from "@/schemas/payment-form.table.schema";
 import { usePaymentForm } from "@/hooks/use-payment-form";
+import WhatsAppSection from "./whatsapp/WhatsAppSection";
 
 const generateSlug = (text: string): string => {
   return text
@@ -376,6 +377,7 @@ export default function AdminSettings() {
           <TabsTrigger value="geral">Geral</TabsTrigger>
           <TabsTrigger value="interno">Preferências da loja</TabsTrigger>
           <TabsTrigger value="pagamentos">Formas de pagamento</TabsTrigger>
+          <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
         </TabsList>
 
         <TabsContent value="geral" className="space-y-6 max-w-3xl">
@@ -834,6 +836,9 @@ export default function AdminSettings() {
               isLoading={pf.isLoading}
             />
           </div>
+        </TabsContent>
+        <TabsContent value="whatsapp" className="space-y-5 max-w-3xl">
+          <WhatsAppSection />
         </TabsContent>
       </Tabs>
     </div>
