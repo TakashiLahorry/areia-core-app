@@ -28,180 +28,82 @@ export function buildPaymentReceiptHtml(input: PaymentReceiptInput): string {
     .map(
       (l) => `
       <tr>
-        <td>${escapeHtml(l.label)}</td>
-        <td class="num">${formatBRL(l.amount)}</td>
+        <td style="padding:10px 8px;font-size:13px;border-bottom:1px solid #e5e7eb;">${escapeHtml(l.label)}</td>
+        <td style="padding:10px 8px;font-size:13px;text-align:right;border-bottom:1px solid #e5e7eb;"><strong>${formatBRL(l.amount)}</strong></td>
       </tr>`,
     )
     .join("");
   const lineRows =
     rows ||
     `<tr><td colspan="2" style="text-align:center;color:#64748b;padding:12px 0;">Nenhuma linha de recebimento informada.</td></tr>`;
-  const preview = input.isPreview
-    ? `<p class="preview">PREVIEW — confira os valores antes de registrar o recebimento no sistema.</p>`
-    : "";
+  const platformLogo = "/logo.png";
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8" />
-  <title>Comprovante ${code}</title>
-  <style>
-    :root {
-      --bg: #f3f6fb;
-      --text: #111827;
-      --muted: #667085;
-      --line: #e5eaf3;
-      --panel: #ffffff;
-      --accent: #155eef;
-      --accent-soft: #edf3ff;
-      --ok: #027a48;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 26px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Inter", "Segoe UI", Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-    .ticket {
-      max-width: 560px;
-      margin: 0 auto;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
-      overflow: hidden;
-    }
-    .top {
-      padding: 20px 20px 14px;
-      border-bottom: 1px solid var(--line);
-      background: linear-gradient(150deg, #fff 0%, #f7faff 100%);
-      text-align: center;
-    }
-    .store { margin: 0; font-size: 22px; line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
-    .title { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
-    .inner { padding: 16px 20px 18px; }
-    .preview {
-      margin: 0 0 10px;
-      padding: 9px 10px;
-      border: 1px dashed #d97706;
-      border-radius: 10px;
-      background: #fff7ed;
-      color: #b45309;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .meta {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px;
-      margin-bottom: 12px;
-      background: #fcfdff;
-    }
-    .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin: 2px 0; }
-    .kv strong { color: #0f172a; }
-    .section-title {
-      margin: 14px 0 8px;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      font-weight: 700;
-    }
-    table { width: 100%; border-collapse: collapse; }
-    thead th {
-      text-align: left;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      border-bottom: 1px solid var(--line);
-      padding: 8px 0;
-    }
-    tbody td {
-      font-size: 13px;
-      padding: 9px 0;
-      border-bottom: 1px dashed #d8e0ed;
-    }
-    tbody tr:last-child td { border-bottom: 0; }
-    .num { text-align: right; font-weight: 600; white-space: nowrap; }
-    .totals {
-      margin-top: 10px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    .row { display: flex; justify-content: space-between; padding: 10px 11px; font-size: 12px; border-bottom: 1px solid var(--line); }
-    .row:last-child { border-bottom: 0; }
-    .row strong { color: #0f172a; }
-    .grand {
-      background: var(--accent-soft);
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--accent);
-    }
-    .final {
-      margin-top: 12px;
-      border: 1px dashed #a7f3d0;
-      border-radius: 12px;
-      background: #ecfdf3;
-      color: var(--ok);
-      padding: 10px 11px;
-      font-size: 13px;
-      font-weight: 700;
-      display: flex;
-      justify-content: space-between;
-    }
-    .foot {
-      margin-top: 12px;
-      color: var(--muted);
-      font-size: 11px;
-      text-align: left;
-    }
-  </style>
-</head>
-<body>
-  <div class="ticket">
-    <div class="top">
-      <p class="store">${name}</p>
-      <p class="title">Comprovante de recebimento de pagamento</p>
-    </div>
-    <div class="inner">
-    ${preview}
-    <div class="meta">
-      <div class="kv"><span>Pedido</span><strong>${code}</strong></div>
-      <div class="kv"><span>Cliente</span><strong>${cust}</strong></div>
-      <div class="kv"><span>Emitido em</span><strong>${new Date().toLocaleString("pt-BR")}</strong></div>
-    </div>
+<body style="margin:0;padding:22px;background:#eef1f5;font-family:Arial,'Segoe UI',sans-serif;color:#111827;">
+  <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;margin:0 auto;border:1px solid #dfe4ea;border-radius:14px;background:#ffffff;box-shadow:0 2px 14px rgba(15,23,42,0.06);">
+    <tr>
+      <td style="padding:18px 20px;border-bottom:1px solid #e5e7eb;">
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">
+          <tr>
+            <td>
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding-right:10px;vertical-align:middle;">
+                    <img src="${platformLogo}" alt="Logo plataforma" style="width:34px;height:34px;border-radius:999px;display:block;background:#eef2ff;" />
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <div style="font-size:22px;font-weight:700;line-height:1.2;color:#0f172a;">${name}</div>
+                  </td>
+                </tr>
+              </table>
+              <div style="font-size:12px;color:#64748b;margin-top:8px;">Comprovante de recebimento de pagamento</div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:18px 20px;">
+        ${input.isPreview ? `<div style="margin:0 0 10px;padding:9px 10px;border:1px dashed #d97706;background:#fff7ed;color:#b45309;font-size:12px;font-weight:600;border-radius:8px;">PREVIEW - confira os valores antes de registrar o recebimento no sistema.</div>` : ""}
 
-    <p class="section-title">Formas de pagamento</p>
-    <table>
-      <thead>
-        <tr>
-          <th>Forma</th>
-          <th style="text-align:right;">Valor</th>
-        </tr>
-      </thead>
-      <tbody>${lineRows}</tbody>
-    </table>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #d7dee8;margin-bottom:14px;border-radius:10px;">
+          <tr><td style="padding:10px 12px;font-size:13px;border-bottom:1px solid #e5e7eb;"><strong>Pedido:</strong> ${code}</td></tr>
+          <tr><td style="padding:10px 12px;font-size:13px;border-bottom:1px solid #e5e7eb;"><strong>Cliente:</strong> ${cust}</td></tr>
+          <tr><td style="padding:10px 12px;font-size:13px;"><strong>Emitido em:</strong> ${new Date().toLocaleString("pt-BR")}</td></tr>
+        </table>
 
-    <div class="totals">
-      <div class="row"><span>Desconto</span><strong>-${formatBRL(input.discountAmount)}</strong></div>
-      <div class="row"><span>Total a receber</span><strong>${formatBRL(input.finalAmount)}</strong></div>
-      <div class="row grand"><span>Total recebido</span><span>${formatBRL(input.totalReceived)}</span></div>
-    </div>
+        <div style="font-size:11px;color:#166534;text-transform:uppercase;font-weight:700;margin-bottom:6px;">Formas de pagamento</div>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;border-spacing:0;border:1px solid #dce3eb;border-radius:10px;overflow:hidden;">
+          <thead>
+            <tr style="background:#0b6b3a;">
+              <th style="text-align:left;padding:11px 10px;font-size:12px;color:#ffffff;">Forma</th>
+              <th style="text-align:right;padding:11px 10px;font-size:12px;color:#ffffff;">Valor</th>
+            </tr>
+          </thead>
+          <tbody>${lineRows}</tbody>
+        </table>
 
-    <div class="final">
-      <span>Status</span>
-      <span>Recebimento conferido</span>
-    </div>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin-top:14px;border:1px solid #dce3eb;border-collapse:collapse;border-radius:10px;overflow:hidden;">
+          <tr><td style="padding:11px 12px;font-size:13px;border-bottom:1px solid #e5e7eb;">Desconto</td><td style="padding:11px 12px;font-size:13px;text-align:right;border-bottom:1px solid #e5e7eb;"><strong>-${formatBRL(input.discountAmount)}</strong></td></tr>
+          <tr><td style="padding:11px 12px;font-size:13px;border-bottom:1px solid #e5e7eb;">Total a receber</td><td style="padding:11px 12px;font-size:13px;text-align:right;border-bottom:1px solid #e5e7eb;"><strong>${formatBRL(input.finalAmount)}</strong></td></tr>
+          <tr style="background:#edf8f1;"><td style="padding:12px;font-size:15px;color:#065f46;"><strong>Total recebido</strong></td><td style="padding:12px;font-size:15px;text-align:right;color:#065f46;"><strong>${formatBRL(input.totalReceived)}</strong></td></tr>
+        </table>
 
-    <p class="foot">Comprovante auxiliar para conferência de valores pagos pelo cliente.</p>
-    </div>
-  </div>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin-top:12px;border:1px dashed #a7f3d0;background:#ecfdf3;border-radius:8px;">
+          <tr>
+            <td style="padding:10px;font-size:13px;color:#065f46;"><strong>Status:</strong> Recebimento conferido</td>
+          </tr>
+        </table>
+
+        <div style="margin-top:14px;font-size:12px;color:#64748b;">Comprovante auxiliar para conferencia de valores pagos pelo cliente.</div>
+        <div style="margin-top:10px;text-align:center;color:#94a3b8;font-size:10px;">
+          <img src="${platformLogo}" alt="Logo plataforma" style="width:16px;height:16px;vertical-align:middle;opacity:0.65;margin-right:6px;border-radius:999px;" />
+          Gerado pela plataforma
+        </div>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>`;
 }

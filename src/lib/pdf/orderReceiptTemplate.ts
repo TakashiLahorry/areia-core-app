@@ -37,207 +37,110 @@ export function buildOrderReceiptHtml(order: Order, storeName: string): string {
         : item.product?.name ?? "Produto";
       return `
         <tr>
-          <td>${escapeHtml(label)}</td>
-          <td class="qty">${item.quantity}</td>
-          <td class="num">${formatBRL(item.unitPrice)}</td>
-          <td class="num">${formatBRL(item.unitPrice * item.quantity)}</td>
+          <td style="padding:10px 8px;font-size:13px;border-bottom:1px solid #e5e7eb;">${escapeHtml(label)}</td>
+          <td style="padding:10px 8px;font-size:13px;text-align:center;border-bottom:1px solid #e5e7eb;">${item.quantity}</td>
+          <td style="padding:10px 8px;font-size:13px;text-align:right;border-bottom:1px solid #e5e7eb;">${formatBRL(item.unitPrice)}</td>
+          <td style="padding:10px 8px;font-size:13px;text-align:right;border-bottom:1px solid #e5e7eb;">${formatBRL(item.unitPrice * item.quantity)}</td>
         </tr>`;
     }).join("") ?? "";
   const itemRows =
     rows ||
     `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:16px 8px;">Nenhum item registrado.</td></tr>`;
+  const platformLogo = "/logo.png";
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8" />
-  <title>Nota de pedido ${code}</title>
-  <style>
-    :root {
-      --bg: #f3f5f8;
-      --text: #15181f;
-      --muted: #6c7484;
-      --line: #e7ebf2;
-      --panel: #ffffff;
-      --head: #111827;
-      --accent: #2563eb;
-      --accent-soft: #eaf2ff;
-      --ok: #0f766e;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 24px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Inter", "Segoe UI", Arial, sans-serif;
-      line-height: 1.35;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-    .sheet {
-      max-width: 880px;
-      margin: 0 auto;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-    }
-    .header {
-      padding: 22px 24px;
-      border-bottom: 1px solid var(--line);
-      background: linear-gradient(145deg, #ffffff 0%, #f4f8ff 100%);
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 16px;
-      align-items: center;
-    }
-    .brand { font-size: 23px; font-weight: 800; letter-spacing: -0.02em; color: var(--head); }
-    .sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
-    .badge {
-      border: 1px solid var(--line);
-      background: #fff;
-      border-radius: 12px;
-      padding: 10px 12px;
-      min-width: 270px;
-    }
-    .badge-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin: 5px 0; }
-    .badge-row b { color: var(--head); }
-    .content { padding: 20px 24px 22px; }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-    .card {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 12px;
-      background: #fff;
-    }
-    .card h3 {
-      margin: 0 0 8px;
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-    }
-    .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 4px 0; }
-    .kv span:last-child { font-weight: 600; color: var(--head); text-align: right; }
-    table { width: 100%; border-collapse: collapse; }
-    thead th {
-      text-align: left;
-      font-size: 11px;
-      color: var(--muted);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      border-bottom: 1px solid var(--line);
-      padding: 11px 8px;
-      background: #fbfcff;
-    }
-    tbody td {
-      font-size: 12px;
-      border-bottom: 1px solid var(--line);
-      padding: 10px 8px;
-      vertical-align: top;
-    }
-    tbody tr:nth-child(even) td { background: #fcfdff; }
-    .num { text-align: right; white-space: nowrap; }
-    .qty { text-align: center; }
-    .totals {
-      margin-top: 12px;
-      margin-left: auto;
-      width: 340px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    .totals .row { display: flex; justify-content: space-between; padding: 9px 12px; font-size: 12px; border-bottom: 1px solid var(--line); }
-    .totals .row:last-child { border-bottom: 0; }
-    .totals .row strong { color: var(--head); }
-    .totals .grand {
-      background: var(--accent-soft);
-      font-size: 15px;
-      font-weight: 700;
-      padding: 11px 12px;
-    }
-    .foot {
-      margin-top: 14px;
-      border-radius: 12px;
-      background: #f7fafc;
-      border: 1px dashed #d6deea;
-      color: #52607a;
-      font-size: 11px;
-      padding: 10px 12px;
-      text-align: left;
-    }
-  </style>
-</head>
-<body>
-  <div class="sheet">
-    <div class="header">
-      <div>
-        <div class="brand">${name}</div>
-        <div class="sub">Pedido de venda - documento auxiliar para conferência</div>
-      </div>
-      <div class="badge">
-        <div class="badge-row"><span>Pedido</span><b>${code || "—"}</b></div>
-        <div class="badge-row"><span>Emissão</span><b>${escapeHtml(created)}</b></div>
-        <div class="badge-row"><span>Status</span><b>${status}</b></div>
-        <div class="badge-row"><span>Canal</span><b>${channel}</b></div>
-      </div>
-    </div>
+<body style="margin:0;padding:22px;background:#eef1f5;font-family:Arial,'Segoe UI',sans-serif;color:#111827;">
+  <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:900px;margin:0 auto;border:1px solid #dfe4ea;border-radius:14px;background:#ffffff;box-shadow:0 2px 14px rgba(15,23,42,0.06);">
+    <tr>
+      <td style="padding:18px 20px 16px 20px;border-bottom:1px solid #e5e7eb;">
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">
+          <tr>
+            <td style="vertical-align:top;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding-right:12px;vertical-align:middle;">
+                    <img src="${platformLogo}" alt="Logo plataforma" style="width:38px;height:38px;border-radius:999px;display:block;background:#eef2ff;" />
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <div style="font-size:23px;font-weight:700;line-height:1.2;color:#0f172a;">${name}</div>
+                  </td>
+                </tr>
+              </table>
+              <div style="font-size:12px;color:#64748b;margin-top:8px;">Pedido de venda - documento auxiliar para conferencia</div>
+            </td>
+            <td style="vertical-align:top;text-align:right;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin-left:auto;border:1px solid #d7dee8;border-radius:10px;min-width:280px;">
+                <tr><td style="padding:8px 12px;font-size:12px;color:#64748b;">Pedido:</td><td style="padding:8px 12px;font-size:13px;font-weight:700;text-align:right;">${code || "—"}</td></tr>
+                <tr><td style="padding:8px 12px;font-size:12px;color:#64748b;">Emissao:</td><td style="padding:8px 12px;font-size:13px;font-weight:700;text-align:right;">${escapeHtml(created)}</td></tr>
+                <tr><td style="padding:8px 12px;font-size:12px;color:#64748b;">Status:</td><td style="padding:8px 12px;font-size:13px;font-weight:700;text-align:right;color:#166534;">${status}</td></tr>
+                <tr><td style="padding:8px 12px;font-size:12px;color:#64748b;">Canal:</td><td style="padding:8px 12px;font-size:13px;font-weight:700;text-align:right;">${channel}</td></tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:18px 20px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin-bottom:16px;">
+          <tr>
+            <td style="width:50%;vertical-align:top;padding-right:7px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e1e7ef;border-radius:10px;">
+                <tr><td style="padding:10px 12px;font-size:11px;color:#166534;font-weight:700;text-transform:uppercase;border-bottom:1px solid #e5e7eb;background:#f8fbf9;">Cliente</td></tr>
+                <tr><td style="padding:10px 12px;font-size:13px;"><strong>Nome:</strong> ${customer}</td></tr>
+                <tr><td style="padding:10px 12px;font-size:13px;"><strong>Telefone:</strong> ${phone}</td></tr>
+                <tr><td style="padding:10px 12px;font-size:13px;"><strong>E-mail:</strong> ${email ?? "—"}</td></tr>
+              </table>
+            </td>
+            <td style="width:50%;vertical-align:top;padding-left:7px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e1e7ef;border-radius:10px;">
+                <tr><td style="padding:10px 12px;font-size:11px;color:#166534;font-weight:700;text-transform:uppercase;border-bottom:1px solid #e5e7eb;background:#f8fbf9;">Resumo financeiro</td></tr>
+                <tr><td style="padding:10px 12px;font-size:13px;"><strong>Itens:</strong> ${order.items?.length ?? 0}</td></tr>
+                <tr><td style="padding:10px 12px;font-size:13px;"><strong>Subtotal:</strong> ${formatBRL(order.subtotal ?? 0)}</td></tr>
+                <tr><td style="padding:10px 12px;font-size:13px;"><strong>Desconto:</strong> ${
+                  order.discountType === "percentage"
+                    ? escapeHtml(String(order.discount ?? 0)) + "%"
+                    : "-" + formatBRL(order.discount ?? 0)
+                }</td></tr>
+                <tr><td style="padding:12px;font-size:14px;color:#065f46;background:#f1f9f3;border-top:1px solid #e5e7eb;"><strong>Total final:</strong> ${formatBRL(order.total ?? 0)}</td></tr>
+              </table>
+            </td>
+          </tr>
+        </table>
 
-    <div class="content">
-      <div class="grid">
-        <div class="card">
-          <h3>Cliente</h3>
-          <div class="kv"><span>Nome</span><span>${customer}</span></div>
-          <div class="kv"><span>Telefone</span><span>${phone}</span></div>
-          <div class="kv"><span>E-mail</span><span>${email ?? "—"}</span></div>
-        </div>
-        <div class="card">
-          <h3>Resumo</h3>
-          <div class="kv"><span>Itens</span><span>${order.items?.length ?? 0}</span></div>
-          <div class="kv"><span>Subtotal</span><span>${formatBRL(order.subtotal ?? 0)}</span></div>
-          <div class="kv"><span>Desconto</span><span>${
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;border-spacing:0;border:1px solid #dce3eb;border-radius:10px;overflow:hidden;">
+          <thead>
+            <tr style="background:#0b6b3a;">
+              <th style="text-align:left;padding:11px 10px;font-size:12px;color:#ffffff;">Produto / Variante</th>
+              <th style="text-align:center;padding:11px 10px;font-size:12px;color:#ffffff;width:70px;">Qtd</th>
+              <th style="text-align:right;padding:11px 10px;font-size:12px;color:#ffffff;width:130px;">Unitario</th>
+              <th style="text-align:right;padding:11px 10px;font-size:12px;color:#ffffff;width:130px;">Total</th>
+            </tr>
+          </thead>
+          <tbody>${itemRows}</tbody>
+        </table>
+
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:410px;margin:16px 0 0 auto;border:1px solid #dce3eb;border-collapse:collapse;border-radius:10px;overflow:hidden;">
+          <tr><td style="padding:11px 12px;font-size:13px;border-bottom:1px solid #e5e7eb;">Subtotal</td><td style="padding:11px 12px;font-size:13px;text-align:right;border-bottom:1px solid #e5e7eb;"><strong>${formatBRL(order.subtotal ?? 0)}</strong></td></tr>
+          <tr><td style="padding:11px 12px;font-size:13px;border-bottom:1px solid #e5e7eb;">Desconto</td><td style="padding:11px 12px;font-size:13px;text-align:right;border-bottom:1px solid #e5e7eb;"><strong>${
             order.discountType === "percentage"
               ? escapeHtml(String(order.discount ?? 0)) + "%"
               : "-" + formatBRL(order.discount ?? 0)
-          }</span></div>
-          <div class="kv"><span style="color:var(--ok);font-weight:700;">Total final</span><span style="color:var(--ok);font-weight:700;">${formatBRL(order.total ?? 0)}</span></div>
+          }</strong></td></tr>
+          <tr style="background:#edf8f1;"><td style="padding:12px;font-size:15px;color:#065f46;"><strong>Valor total do pedido</strong></td><td style="padding:12px;font-size:15px;text-align:right;color:#065f46;"><strong>${formatBRL(order.total ?? 0)}</strong></td></tr>
+        </table>
+
+        <div style="margin-top:16px;padding:11px 12px;font-size:12px;color:#475569;border:1px solid #d9e1ee;background:#f4f7fc;border-radius:8px;">
+          Este documento apresenta os itens, valores e condicoes do pedido para conferencia. Nao substitui documento fiscal.
         </div>
-      </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Produto / Variante</th>
-            <th style="width:72px;text-align:center;">Qtd</th>
-            <th style="width:120px;text-align:right;">Unitário</th>
-            <th style="width:130px;text-align:right;">Total</th>
-          </tr>
-        </thead>
-        <tbody>${itemRows}</tbody>
-      </table>
-
-      <div class="totals">
-        <div class="row"><span>Subtotal</span><strong>${formatBRL(order.subtotal ?? 0)}</strong></div>
-        <div class="row"><span>Desconto${order.discountType === "percentage" ? " (%)" : ""}</span><strong>${
-          order.discountType === "percentage"
-            ? escapeHtml(String(order.discount ?? 0)) + "%"
-            : "-" + formatBRL(order.discount ?? 0)
-        }</strong></div>
-        <div class="row grand"><span>Valor total do pedido</span><span>${formatBRL(order.total ?? 0)}</span></div>
-      </div>
-
-      <div class="foot">
-        Este documento apresenta os itens, valores e condições do pedido para conferência. Nao substitui documento fiscal.
-      </div>
-    </div>
-  </div>
+        <div style="margin-top:14px;text-align:center;color:#94a3b8;font-size:10px;">
+          <img src="${platformLogo}" alt="Logo plataforma" style="width:16px;height:16px;vertical-align:middle;opacity:0.65;margin-right:6px;border-radius:999px;" />
+          Gerado pela plataforma
+        </div>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>`;
 }
