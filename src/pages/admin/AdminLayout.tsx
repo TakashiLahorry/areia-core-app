@@ -11,6 +11,9 @@ import {
 import { applyThemeVariables, resolveThemeForStore } from "@/lib/tenantTheme";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStore } from "@/contexts/StoreContext";
+import { storeConfigService } from "@/service";
+import { THEME_PALETTES, isPersistedThemeColors, themeColorsFromPalette, type ThemePaletteName } from "@/types/theme";
+import type { StoreConfig } from "@/types/store-config";
 
 const nav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -19,12 +22,17 @@ const nav = [
   { to: "/admin/clientes", label: "Clientes", icon: Users },
   { to: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart },
   { to: "/admin/pdv", label: "PDV", icon: ScanLine },
-  { to: "/admin/configuracoes", label: "Configurações", icon: Settings },
 ];
 
 export default function AdminLayout() {
-  const { user, isLoading: authIsLoading } = useAuth();
-  const { store, isLoading: storeLoading, error: storeError, loadStoresByTenant } = useStore();
+  const { user, isLoading: authIsLoading, logout } = useAuth();
+  const {
+    store,
+    isLoading: storeLoading,
+    error: storeError,
+    loadStoresByTenant,
+    setStore,
+  } = useStore();
   const loc = useLocation();
   const current = nav.find((n) => (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)));
 
@@ -39,6 +47,45 @@ export default function AdminLayout() {
       applyThemeVariables(resolveThemeForStore(store));
     }
   }, [store]);
+
+  /** Se `themeColors` ainda não estiver persistido no banco, grava paleta + objeto de cores (ex.: login com config vazia). */
+  useEffect(() => {
+    if (!store?.id) return;
+    if (isPersistedThemeColors(store.config?.themeColors)) return;
+
+    const palette: ThemePaletteName =
+      store.config?.themePalette && store.config.themePalette in THEME_PALETTES
+        ? store.config.themePalette
+        : "light";
+    const colors = themeColorsFromPalette(palette);
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await storeConfigService.updateStoreConfig(store.id, {
+          themePalette: palette,
+          themeColors: colors,
+        });
+        if (cancelled || !res.data) return;
+        setStore((prev) => {
+          if (!prev || prev.id !== store.id) return prev;
+          return {
+            ...prev,
+            config: {
+              ...(prev.config as StoreConfig | undefined),
+              ...res.data,
+            } as StoreConfig,
+          };
+        });
+      } catch (err) {
+        console.error("Erro ao persistir cores do tema da loja:", err);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [store?.id, store?.config?.themeColors, setStore]);
 
   if (authIsLoading || storeLoading || !store) {
     return (
@@ -98,10 +145,18 @@ export default function AdminLayout() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem>Conta</DropdownMenuItem>
-              <DropdownMenuItem>Faturamento</DropdownMenuItem>
+              <DropdownMenuItem>
+                <Link to="/admin/configuracoes" className="gap-2 flex-row items-center flex">
+                  <Settings className="h-3.5 w-3.5" />
+                  Configurações
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link to="/" className="gap-2"><LogOut className="h-3.5 w-3.5" /> Sair</Link>
+              <DropdownMenuItem>
+                <button className="gap-2 flex-row items-center flex">
+                  <LogOut className="h-3.5 w-full" onClick={logout} />
+                  Sair
+                </button>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -118,7 +173,7 @@ export default function AdminLayout() {
               <Input placeholder="Buscar pedidos, produtos…" className="pl-8 h-9 bg-background" />
             </div>
           </div>
-          <Button variant="ghost" size="icon" className="ml-auto sm:ml-0 h-9 w-9 relative">
+          <Button variant="ghost" size="icon" className="ml-auto sm:ml-0 h-9 w-9 relative" >
             <Bell className="h-4 w-4" />
             <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-destructive" />
           </Button>

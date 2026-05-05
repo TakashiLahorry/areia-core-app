@@ -10,6 +10,10 @@ export class StoreService extends CRUDService<Store> {
         return this.client.get<Store>(`${this.endpoint}/${id}`);
     }
 
+    async findStoreBySlug(slug: string): Promise<ApiResponse<Store>> {
+        return this.client.get<Store>(`${this.endpoint}/slug/${slug}`);
+    }
+
     async findStores(id: string): Promise<ApiResponse<Store[]>> {
         return this.client.get<Store[]>(`${this.endpoint}/all/${id}`);
     }

@@ -1,10 +1,46 @@
-import { Link, Outlet, useParams } from "react-router-dom";
-import { ShoppingBag, Search } from "lucide-react";
-import { getTenantBySlug } from "@/data/mock";
+import { Link, Outlet } from "react-router-dom";
+import { useEffect, type ReactNode } from "react";
+import {
+  ShoppingBag,
+  Search,
+  Loader2,
+  Instagram,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Truck,
+  Coins,
+  PackageSearch,
+} from "lucide-react";
 import { TenantThemeProvider, useTenant } from "@/contexts/TenantTheme";
 import { CartProvider, useCart } from "@/contexts/Cart";
+import { usePublicStore } from "@/contexts/PublicStoreContext";
 import { Input } from "@/components/ui/input";
+import { applyThemeVariables, resolveThemeForStore } from "@/lib/tenantTheme";
+import { isLogoImageUrl, storeToStorefrontTenant } from "@/lib/storefrontTenant";
+import {
+  formatStoreAddressLine,
+  instagramHref,
+  mailtoHref,
+  telHref,
+  whatsappHref,
+} from "@/lib/storefrontInfo";
+import { formatBRL } from "@/lib/format";
 import StoreNotFound from "./StoreNotFound";
+
+function StoreLogoMark({ logo, name }: { logo: string; name: string }) {
+  if (isLogoImageUrl(logo)) {
+    return (
+      <img
+        src={logo}
+        alt={name}
+        className="h-full w-full object-cover"
+      />
+    );
+  }
+  return <span className="select-none">{logo}</span>;
+}
 
 function StoreHeader() {
   const tenant = useTenant();
@@ -13,8 +49,8 @@ function StoreHeader() {
     <header className="sticky top-0 z-30 bg-background/85 backdrop-blur border-b border-border">
       <div className="container h-16 flex items-center gap-4">
         <Link to={`/loja/${tenant.slug}`} className="flex items-center gap-2.5 min-w-0">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground text-base font-semibold shrink-0">
-            {tenant.logo}
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground text-base font-semibold shrink-0 overflow-hidden">
+            <StoreLogoMark logo={tenant.logo} name={tenant.name} />
           </div>
           <span className="font-display font-bold tracking-tight truncate">{tenant.name}</span>
         </Link>
@@ -22,7 +58,16 @@ function StoreHeader() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input placeholder="Buscar produtos…" className="pl-9 h-9 bg-secondary/50 border-transparent focus-visible:bg-background" />
         </div>
-        <Link to={`/loja/${tenant.slug}/carrinho`} className="ml-auto relative inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm hover:bg-secondary/60 transition-colors">
+        <div className="ml-auto flex items-center gap-2 shrink-0">
+          <Link
+            to={`/loja/${tenant.slug}/consultar-pedido`}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 sm:px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+            title="Consultar status do pedido"
+          >
+            <PackageSearch className="h-4 w-4 shrink-0" />
+            <span className="hidden sm:inline">Meu pedido</span>
+          </Link>
+        <Link to={`/loja/${tenant.slug}/carrinho`} className="relative inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm hover:bg-secondary/60 transition-colors">
           <ShoppingBag className="h-4 w-4" />
           <span className="hidden sm:inline">Carrinho</span>
           {count > 0 && (
@@ -31,24 +76,130 @@ function StoreHeader() {
             </span>
           )}
         </Link>
+        </div>
       </div>
     </header>
   );
 }
 
+function contactIconLink(
+  href: string | null,
+  label: string,
+  icon: ReactNode,
+) {
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-muted/80 transition-colors"
+    >
+      {icon}
+    </a>
+  );
+}
+
 function StoreFooter() {
   const tenant = useTenant();
+  const { store } = usePublicStore();
+  if (!store) return null;
+
+  const addressLine = formatStoreAddressLine(store);
+  const wa = whatsappHref(store.whatsAppNumber);
+  const ig = instagramHref(store.instagramLink);
+  const mail = mailtoHref(store.email);
+  const tel = telHref(store.cellphone);
+  const hasContact = !!(wa || ig || mail || tel);
+
   return (
-    <footer className="border-t border-border mt-16">
-      <div className="container py-10 text-sm text-muted-foreground flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="grid h-7 w-7 place-items-center rounded bg-primary text-primary-foreground text-xs font-semibold">
-            {tenant.logo}
+    <footer className="border-t border-border mt-16 bg-muted/15">
+      <div className="container py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-x-8">
+        <div className="lg:col-span-4 space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary text-primary-foreground text-lg font-semibold overflow-hidden shrink-0 border border-border">
+              <StoreLogoMark logo={tenant.logo} name={tenant.name} />
+            </div>
+            <div>
+              <div className="font-semibold text-foreground leading-tight">{tenant.name}</div>
+              <p className="text-xs text-muted-foreground mt-0.5">{tenant.hours}</p>
+            </div>
           </div>
-          <span>{tenant.name} · {tenant.hours}</span>
+          {store.description?.trim() ? (
+            <p className="text-sm text-muted-foreground leading-relaxed line-clamp-4">{store.description.trim()}</p>
+          ) : null}
         </div>
-        <div className="flex items-center gap-3">
-          <Link to="/" className="hover:text-foreground transition-colors">Plataforma Catalogo</Link>
+
+        <div className="lg:col-span-3 space-y-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Pedidos & entrega
+          </div>
+          <ul className="text-sm text-muted-foreground space-y-2.5">
+            <li className="flex gap-2.5">
+              <Truck className="h-4 w-4 shrink-0 mt-0.5 text-foreground/70" aria-hidden />
+              <span>
+                <span className="text-foreground font-medium">Taxa de entrega: </span>
+                {store.deliveryFee > 0 ? formatBRL(store.deliveryFee) : "Grátis ou a combinar"}
+              </span>
+            </li>
+            <li className="flex gap-2.5">
+              <Coins className="h-4 w-4 shrink-0 mt-0.5 text-foreground/70" aria-hidden />
+              <span>
+                <span className="text-foreground font-medium">Pedido mínimo: </span>
+                {store.minimumOrderAmount > 0 ? formatBRL(store.minimumOrderAmount) : "Sem valor mínimo"}
+              </span>
+            </li>
+            <li>
+              <Link
+                to={`/loja/${tenant.slug}/consultar-pedido`}
+                className="text-sm text-primary font-medium hover:underline underline-offset-4 inline-flex items-center gap-1.5"
+              >
+                <PackageSearch className="h-3.5 w-3.5" />
+                Acompanhar um pedido
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div className="lg:col-span-3 space-y-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Contato
+          </div>
+          {hasContact ? (
+            <div className="flex flex-wrap gap-2">
+              {contactIconLink(wa, "WhatsApp", <MessageCircle className="h-4 w-4" />)}
+              {contactIconLink(ig, "Instagram", <Instagram className="h-4 w-4" />)}
+              {contactIconLink(mail, "E-mail", <Mail className="h-4 w-4" />)}
+              {contactIconLink(tel, "Telefone", <Phone className="h-4 w-4" />)}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Dados de contato não informados.</p>
+          )}
+        </div>
+
+        <div className="lg:col-span-2 space-y-3 sm:col-span-2 lg:col-span-2">
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Endereço
+          </div>
+          {addressLine ? (
+            <p className="text-sm text-muted-foreground flex gap-2 leading-relaxed">
+              <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-foreground/70" aria-hidden />
+              <span>{addressLine}</span>
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Endereço não informado.</p>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t border-border/80">
+        <div className="container py-4 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between text-xs text-muted-foreground">
+          <span>© {new Date().getFullYear()} {tenant.name}</span>
+          <Link to="/" className="hover:text-foreground transition-colors sm:ml-auto">
+            Plataforma Catálogo
+          </Link>
         </div>
       </div>
     </footer>
@@ -56,14 +207,31 @@ function StoreFooter() {
 }
 
 export default function StoreLayout() {
-  const { slug } = useParams<{ slug: string }>();
-  const tenant = slug ? getTenantBySlug(slug) : undefined;
+  const { store, isLoading, error } = usePublicStore();
 
-  if (!tenant) return <StoreNotFound />;
+  useEffect(() => {
+    if (!store) return;
+    applyThemeVariables(resolveThemeForStore(store));
+  }, [store]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-muted-foreground">
+        <Loader2 className="h-8 w-8 animate-spin" />
+        <span>Carregando loja…</span>
+      </div>
+    );
+  }
+
+  if (error || !store) {
+    return <StoreNotFound />;
+  }
+
+  const tenant = storeToStorefrontTenant(store);
 
   return (
     <TenantThemeProvider tenant={tenant}>
-      <CartProvider tenantId={tenant.id}>
+      <CartProvider tenantId={store.id}>
         <StoreHeader />
         <main className="animate-in-fade">
           <Outlet />

@@ -1,3 +1,6 @@
+import { Category } from "./category";
+import { PaymentForm } from "./payment-form";
+import { Product } from "./product";
 import { StoreConfig } from "./store-config";
 import { Tenant } from "./tenant";
 import { StoreTheme } from "./theme";
@@ -26,6 +29,9 @@ export interface Store {
     state?: string;
     theme?: StoreTheme;
     config?: StoreConfig;
+    categories?: Category[];
+    products?: Product[];
+    paymentForms?: PaymentForm[];
     createdAt: Date;
     updatedAt?: Date;
 }

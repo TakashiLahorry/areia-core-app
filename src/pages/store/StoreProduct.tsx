@@ -1,29 +1,58 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useState } from "react";
-import { ChevronLeft, Minus, Plus, ShoppingBag, Truck, Shield, RotateCcw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronLeft, Loader2, Minus, Plus, ShoppingBag, Truck, Shield, RotateCcw } from "lucide-react";
 import { useTenant } from "@/contexts/TenantTheme";
 import { useCart } from "@/contexts/Cart";
-import { getProductById } from "@/data/mock";
+import { useStorefrontProduct } from "@/hooks/use-storefront-product";
+import type { ProductVariant } from "@/types/product-variant";
 import { formatBRL } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+
+function productImageUrl(p: { images?: string[]; imageUrl?: string }) {
+  return (p.images && p.images[0]) || p.imageUrl || "";
+}
 
 export default function StoreProduct() {
   const tenant = useTenant();
   const { add } = useCart();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const product = id ? getProductById(id) : undefined;
-  const [variant, setVariant] = useState(product?.variants?.[0]);
+  const { product, isLoading } = useStorefrontProduct(id);
+  const [variant, setVariant] = useState<ProductVariant | undefined>(undefined);
   const [qty, setQty] = useState(1);
 
-  if (!product || product.tenantId !== tenant.id) {
+  useEffect(() => {
+    if (!product) {
+      setVariant(undefined);
+      return;
+    }
+    setVariant(product.variants?.[0]);
+    setQty(1);
+  }, [product]);
+
+  if (isLoading) {
     return (
-      <div className="container py-20 text-center">
-        <p className="text-muted-foreground">Produto não encontrado.</p>
+      <div className="flex flex-col items-center justify-center py-24 text-muted-foreground gap-3">
+        <Loader2 className="h-8 w-8 animate-spin" />
+        <span>Carregando produto…</span>
       </div>
     );
   }
+
+  if (!product) {
+    return (
+      <div className="container py-20 text-center">
+        <p className="text-muted-foreground">Produto não encontrado.</p>
+        <Link to={`/loja/${tenant.slug}`} className="inline-block mt-4 text-primary underline-offset-4 hover:underline">
+          Voltar à loja
+        </Link>
+      </div>
+    );
+  }
+
+  const unitPrice = variant ? variant.price : product.price;
+  const mainImage = variant?.imageUrl?.trim() ? variant.imageUrl : productImageUrl(product);
 
   const addToCart = (goToCart = false) => {
     add({
@@ -31,9 +60,9 @@ export default function StoreProduct() {
       variantId: variant?.id,
       name: product.name,
       variantName: variant?.name,
-      unitPrice: product.price + (variant?.priceDelta ?? 0),
+      unitPrice,
       quantity: qty,
-      image: product.images[0],
+      image: mainImage || undefined,
     });
     toast.success("Adicionado ao carrinho");
     if (goToCart) navigate(`/loja/${tenant.slug}/carrinho`);
@@ -41,26 +70,31 @@ export default function StoreProduct() {
 
   return (
     <div className="container py-6">
-      <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-5">
+      <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-5">
         <ChevronLeft className="h-3.5 w-3.5" /> Voltar
       </button>
 
       <div className="grid lg:grid-cols-2 gap-8 lg:gap-14">
         <div className="rounded-2xl overflow-hidden border border-border bg-muted aspect-square">
-          <img src={product.images[0]} alt={product.name} className="h-full w-full object-cover" />
+          {mainImage ? (
+            <img src={mainImage} alt={product.name} className="h-full w-full object-cover" />
+          ) : null}
         </div>
 
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight">{product.name}</h1>
-          <div className="mt-2 text-3xl font-semibold tabular-nums">{formatBRL(product.price)}</div>
-          <p className="mt-5 text-muted-foreground leading-relaxed">{product.description}</p>
+          <div className="mt-2 text-3xl font-semibold tabular-nums">{formatBRL(unitPrice)}</div>
+          <p className="mt-5 text-muted-foreground leading-relaxed max-w-full break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
+            {product.description}
+          </p>
 
-          {product.variants && (
+          {product.variants && product.variants.length > 0 && (
             <div className="mt-7">
-              <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Tamanho</div>
-              <div className="flex gap-2">
+              <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Opções</div>
+              <div className="flex flex-wrap gap-2">
                 {product.variants.map((v) => (
                   <button
+                    type="button"
                     key={v.id}
                     onClick={() => setVariant(v)}
                     className={`min-w-12 px-4 h-10 rounded-md border text-sm transition-all ${variant?.id === v.id ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-foreground/40"}`}

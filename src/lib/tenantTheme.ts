@@ -1,7 +1,7 @@
 import type { Tenant } from "@/types";
 import type { Store } from "@/types/store";
 import type { LegacyBrandTheme, PaletteTheme, StoreTheme, ThemeColors, ThemePaletteName } from "@/types/theme";
-import { THEME_PALETTES } from "@/types/theme";
+import { THEME_PALETTES, isPersistedThemeColors } from "@/types/theme";
 
 const STORAGE_PREFIX = "catalogo:tenant-theme:";
 
@@ -128,17 +128,13 @@ export function getTenantTheme(tenant: Tenant): TenantTheme {
   return tenant.theme;
 }
 
-function looksLikeThemeColors(obj: unknown): obj is ThemeColors {
-  return !!obj && typeof obj === "object" && "primary" in (obj as object);
-}
-
 /** Tema efetivo no admin: prioriza paleta salva em `store.config`, depois localStorage, depois `store.theme`. */
 export function resolveThemeForStore(store: Store): TenantTheme {
   const cfgPalette = store.config?.themePalette;
   if (cfgPalette && cfgPalette in THEME_PALETTES) {
     const name = cfgPalette as ThemePaletteName;
     const fromCfg = store.config?.themeColors;
-    const colors = looksLikeThemeColors(fromCfg) ? fromCfg : THEME_PALETTES[name].colors;
+    const colors = isPersistedThemeColors(fromCfg) ? fromCfg : THEME_PALETTES[name].colors;
     return { palette: name, colors };
   }
 

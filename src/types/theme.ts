@@ -178,3 +178,23 @@ export const THEME_PALETTES: Record<ThemePaletteName, { label: string; colors: T
     },
   },
 };
+
+/** Objeto JSON puro (enumerável) para enviar no PATCH; evita referências compartilhadas. */
+export function themeColorsFromPalette(palette: ThemePaletteName): ThemeColors {
+  return JSON.parse(JSON.stringify(THEME_PALETTES[palette].colors)) as ThemeColors;
+}
+
+/**
+ * True só se todas as chaves de `ThemeColors` existirem com string não vazia.
+ * Importante: `{}` ou `{ primary: "#fff" }` no banco retornam false (evita tratar como persistido).
+ */
+export function isPersistedThemeColors(obj: unknown): obj is ThemeColors {
+  if (!obj || typeof obj !== "object") return false;
+  const o = obj as Record<string, unknown>;
+  const keys = Object.keys(THEME_PALETTES.light.colors) as (keyof ThemeColors)[];
+  for (const k of keys) {
+    const v = o[k as string];
+    if (typeof v !== "string" || v.trim().length === 0) return false;
+  }
+  return true;
+}

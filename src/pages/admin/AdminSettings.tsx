@@ -17,7 +17,7 @@ import { useStore } from "@/contexts/StoreContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { storeConfigService, storeService, uploadService } from "@/service";
 import { Loader2, Plus, Search, Upload } from "lucide-react";
-import { THEME_PALETTES, ThemeColors, ThemePaletteName } from "@/types/theme";
+import { THEME_PALETTES, ThemeColors, ThemePaletteName, themeColorsFromPalette } from "@/types/theme";
 import type { StoreConfig } from "@/types/store-config";
 import type { Store, UpdateStoreDto } from "@/types/store";
 import { CrudDataTable } from "@/components/crud/CrudDataTable";
@@ -320,8 +320,9 @@ export default function AdminSettings() {
         onlyStoreCustomers,
       };
       if (cfgPaletteOverride && cfgPaletteOverride in THEME_PALETTES) {
-        body.themePalette = cfgPaletteOverride;
-        body.themeColors = THEME_PALETTES[cfgPaletteOverride].colors;
+        const palette = cfgPaletteOverride as ThemePaletteName;
+        body.themePalette = palette;
+        body.themeColors = themeColorsFromPalette(palette);
       } else {
         body.themePalette = null;
         body.themeColors = null;

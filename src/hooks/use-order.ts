@@ -132,6 +132,10 @@ export const useOrder = () => {
     const handleStatusChange = async (id: string, status: OrderStatus) => {
         const target = orders.find((o) => o.id === id);
         if (!target) return;
+        if (target.status === OrderStatus.DELIVERED || target.status === OrderStatus.CANCELLED) {
+            toast.error("Não é possível alterar o status de um pedido entregue ou cancelado.");
+            return;
+        }
 
         // atualização otimista
         setOrders((prev) =>

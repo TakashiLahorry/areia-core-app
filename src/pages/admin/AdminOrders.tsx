@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Download, Search } from "lucide-react";
@@ -10,6 +11,10 @@ import {
 } from "@/schemas/order.table.schema";
 import { useOrder } from "@/hooks/use-order";
 import { OrderStatus } from "@/types/order";
+import { useStore } from "@/contexts/StoreContext";
+import { orderService } from "@/service";
+import { downloadOrderReceiptPdf } from "@/lib/pdf/downloadOrderReceipt";
+import type { Order } from "@/types/order";
 
 type Tab = "all" | "active" | "done";
 
@@ -25,6 +30,7 @@ const DONE_STATUS: OrderStatus[] = [
 
 export default function AdminOrders() {
   const navigate = useNavigate();
+  const { store } = useStore();
   const {
     orders,
     isLoading,
@@ -47,6 +53,21 @@ export default function AdminOrders() {
 
   const handlePayment = (orderId: string) => {
     navigate(`/admin/pedidos/recebimento?orderId=${orderId}`);
+  };
+
+  const handleDownloadPdf = async (order: Order) => {
+    try {
+      const res = await orderService.findOrder(order.id);
+      const full = res.data;
+      if (!full?.id) {
+        toast.error("Não foi possível carregar o pedido.");
+        return;
+      }
+      await downloadOrderReceiptPdf(full, store?.name ?? "Loja");
+      toast.success("PDF gerado.");
+    } catch {
+      toast.error("Erro ao gerar PDF.");
+    }
   };
 
   return (
@@ -104,6 +125,7 @@ export default function AdminOrders() {
             handleEditOrder,
             handlePayment,
             handleDelete,
+            handleDownloadPdf,
           )}
           emptyMessage="Nenhum pedido encontrado"
           isLoading={isLoading}

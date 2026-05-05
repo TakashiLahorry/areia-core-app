@@ -16,6 +16,10 @@ export class CustomerService extends CRUDService<Customer> {
         return this.client.get<Customer>(`${this.endpoint}/${id}`);
     }
 
+    async findCustomerByPhone(phone: string): Promise<ApiResponse<Customer>> {
+        return this.client.get<Customer>(`${this.endpoint}/validate/${phone}`);
+    }
+
     async findCustomers(id: string): Promise<ApiResponse<Customer[]>> {
         return this.client.get<Customer[]>(`${this.endpoint}/all/${id}`);
     }

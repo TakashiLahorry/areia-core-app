@@ -1,6 +1,8 @@
 import { Plus, Search, MoreVertical, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -10,6 +12,7 @@ import {
 import { useCustomer } from "@/hooks/use-customer";
 import { CrudDataTable } from "@/components/crud/CrudDataTable";
 import { customerTableActions, customerTableSchema } from "@/schemas/customer.table.schema";
+import { formatCepDisplay, formatPhoneDisplay, formatWhatsappDisplay } from "@/lib/brazil-contact";
 
 export default function AdminClients() {
   const {
@@ -26,9 +29,14 @@ export default function AdminClients() {
 
     fetchCustomers,
     handleInputChange,
+    handlePhoneInputChange,
+    handleWhatsappInputChange,
+    handlePhoneBlur,
+    handleZipBlur,
+    handlePhoneIsWhatsappChange,
     handleOpenDialog,
     handleSave,
-    handleDelete
+    handleDelete,
   } = useCustomer();
 
   return (
@@ -79,35 +87,40 @@ export default function AdminClients() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium mb-1.5">Celular *</label>
+                  <Label className="block text-sm font-medium mb-1.5">Celular *</Label>
                   <Input
                     name="phone"
-                    placeholder="(85) 99999-9999"
-                    value={form.phone || ""}
-                    onChange={handleInputChange}
+                    placeholder="(00) 0 0000-0000"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    value={formatPhoneDisplay(form.phone || "")}
+                    onChange={handlePhoneInputChange}
+                    onBlur={handlePhoneBlur}
                     className="h-10"
                   />
                 </div>
 
-                <div className="flex items-center gap-2 mt-6">
-                  <input
-                    type="checkbox"
-                    name="phoneIsWhatsapp"
+                <div className="flex items-end gap-2 pb-2">
+                  <Checkbox
+                    id="adm-phone-wa"
                     checked={form.phoneIsWhatsapp || false}
-                    onChange={handleInputChange}
+                    onCheckedChange={(v) => handlePhoneIsWhatsappChange(v === true)}
                   />
-                  <label className="text-sm">É WhatsApp</label>
+                  <Label htmlFor="adm-phone-wa" className="text-sm font-normal cursor-pointer">
+                    É WhatsApp
+                  </Label>
                 </div>
               </div>
 
               {!form.phoneIsWhatsapp && (
                 <div>
-                  <label className="block text-sm font-medium mb-1.5">WhatsApp</label>
+                  <Label className="block text-sm font-medium mb-1.5">WhatsApp</Label>
                   <Input
                     name="whatsapp"
-                    placeholder="(85) 99999-9999"
-                    value={form.whatsapp || ""}
-                    onChange={handleInputChange}
+                    placeholder="(00) 0000-0000"
+                    inputMode="numeric"
+                    value={formatWhatsappDisplay(form.whatsapp || "")}
+                    onChange={handleWhatsappInputChange}
                     className="h-10"
                   />
                 </div>
@@ -142,8 +155,10 @@ export default function AdminClients() {
                   <Input
                     name="zipCode"
                     placeholder="00000-000"
-                    value={form.zipCode || ""}
+                    inputMode="numeric"
+                    value={formatCepDisplay(form.zipCode || "")}
                     onChange={handleInputChange}
+                    onBlur={handleZipBlur}
                     className="h-10"
                   />
                 </div>

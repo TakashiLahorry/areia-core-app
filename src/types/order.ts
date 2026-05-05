@@ -1,4 +1,4 @@
-import { Customer } from "./customer";
+import { CreateCustomerDto, Customer } from "./customer";
 import { OrderItem } from "./order-item";
 import { Store } from "./store";
 
@@ -32,7 +32,8 @@ export interface Order {
 }
 
 export interface CreateOrderDto extends Partial<Omit<Order, 'id' | 'code' | 'store' | "items" | 'customer' | 'createdAt' | 'updatedAt'>> {
-    customer: string;
+    customer?: string;
+    customerPayload?: Partial<CreateCustomerDto>,
     items: {
         product: string;
         variant?: string;

@@ -25,6 +25,8 @@ const statusToneClass: Record<OrderStatus, string> = {
     [OrderStatus.CANCELLED]: "border-destructive/40 text-destructive",
 };
 
+const FINAL_STATUSES: OrderStatus[] = [OrderStatus.DELIVERED, OrderStatus.CANCELLED];
+
 export const buildOrderTableSchema = (
     onChangeStatus: (id: string, status: OrderStatus) => void,
 ): CrudColumnSchema<Order>[] => [
@@ -55,26 +57,38 @@ export const buildOrderTableSchema = (
         sortable: true,
         format: "custom",
         access: (o) => orderStatusLabel[o.status] ?? o.status,
-        render: (o) => (
-            <Select
-                value={o.status}
-                onValueChange={(v) => onChangeStatus(o.id, v as OrderStatus)}
-            >
-                <SelectTrigger
-                    className={`h-8 w-[150px] text-xs ${statusToneClass[o.status] ?? ""}`}
-                    onClick={(e) => e.stopPropagation()}
+        render: (o) => {
+            if (FINAL_STATUSES.includes(o.status)) {
+                return (
+                    <div
+                        className={`inline-flex h-8 w-[150px] items-center rounded-md border bg-muted/40 px-2.5 text-xs tabular-nums select-none ${statusToneClass[o.status] ?? ""}`}
+                        title="Pedido finalizado — o status não pode ser alterado"
+                    >
+                        {orderStatusLabel[o.status] ?? o.status}
+                    </div>
+                );
+            }
+            return (
+                <Select
+                    value={o.status}
+                    onValueChange={(v) => onChangeStatus(o.id, v as OrderStatus)}
                 >
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {Object.values(OrderStatus).map((status) => (
-                        <SelectItem key={status} value={status}>
-                            {orderStatusLabel[status] ?? status}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        ),
+                    <SelectTrigger
+                        className={`h-8 w-[150px] text-xs ${statusToneClass[o.status] ?? ""}`}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {Object.values(OrderStatus).map((status) => (
+                            <SelectItem key={status} value={status}>
+                                {orderStatusLabel[status] ?? status}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            );
+        },
     },
     {
         id: "createdAt",
@@ -106,8 +120,12 @@ export function orderTableActions(
     onEdit: (id: string) => void,
     onReceive: (id: string) => void,
     onDelete: (id: string) => void,
+    onDownloadPdf?: (order: Order) => void,
 ): (row: Order) => CrudTableAction<Order>[] {
     return (row) => [
+        ...(onDownloadPdf
+            ? ([{ label: "PDF da nota", onClick: () => onDownloadPdf(row) }] as const)
+            : []),
         { label: "Editar pedido", onClick: () => onEdit(row.id) },
         { label: "Receber", onClick: () => onReceive(row.id) },
         {

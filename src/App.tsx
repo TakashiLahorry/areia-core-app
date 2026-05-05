@@ -21,11 +21,13 @@ import AdminPayment from "./pages/admin/AdminPayment";
 import AdminRecebimentos from "./pages/admin/AdminRecebimentos";
 import AdminSettings from "./pages/admin/AdminSettings";
 
+import { PublicStoreProvider } from "./contexts/PublicStoreContext";
 import StoreLayout from "./pages/store/StoreLayout";
 import StoreHome from "./pages/store/StoreHome";
 import StoreProduct from "./pages/store/StoreProduct";
 import StoreCart from "./pages/store/StoreCart";
 import StoreCheckout from "./pages/store/StoreCheckout";
+import StoreOrderLookup from "./pages/store/StoreOrderLookup";
 import StoreOrder from "./pages/store/StoreOrder";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { StoreProvider } from "./contexts/StoreContext";
@@ -90,12 +92,20 @@ const App = () => (
               <Route path="configuracoes" element={<AdminSettings />} />
             </Route>
 
-            {/* Storefront público por tenant (slug) */}
-            <Route path="/loja/:slug" element={<StoreLayout />}>
+            {/* Storefront público (slug da loja) */}
+            <Route
+              path="/loja/:slug"
+              element={
+                <PublicStoreProvider>
+                  <StoreLayout />
+                </PublicStoreProvider>
+              }
+            >
               <Route index element={<StoreHome />} />
               <Route path="produto/:id" element={<StoreProduct />} />
               <Route path="carrinho" element={<StoreCart />} />
               <Route path="checkout" element={<StoreCheckout />} />
+              <Route path="consultar-pedido" element={<StoreOrderLookup />} />
               <Route path="pedido/:code" element={<StoreOrder />} />
             </Route>
 

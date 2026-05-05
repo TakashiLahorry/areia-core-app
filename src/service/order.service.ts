@@ -17,6 +17,10 @@ export class OrderService extends CRUDService<Order> {
         return this.client.get<Order>(`${this.endpoint}/${id}`);
     }
 
+    async findOrderByCode(code: string): Promise<ApiResponse<Order>> {
+        return this.client.get<Order>(`${this.endpoint}/check/${code}`);
+    }
+
     async findOrders(id: string): Promise<ApiResponse<Order[]>> {
         return this.client.get<Order[]>(`${this.endpoint}/all/${id}`);
     }

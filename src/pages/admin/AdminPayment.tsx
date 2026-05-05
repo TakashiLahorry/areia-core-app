@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatBRL } from "@/lib/format";
+import { downloadPaymentReceiptPdf } from "@/lib/pdf/downloadPaymentReceipt";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus } from "lucide-react";
+import { FileDown, Loader2, Plus } from "lucide-react";
+import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -21,177 +21,65 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { toast } from "sonner";
-import type { Order } from "@/types/order";
-import type { PaymentForm } from "@/types/payment-form";
-import { orderService, paymentFormService, paymentService } from "@/service";
-import { useStore } from "@/contexts/StoreContext";
-
-interface SplitLine {
-  id: string;
-  paymentFormId: string;
-  amount: number;
-}
+import { useAdminPayment } from "@/hooks/use-admin-payment";
 
 export default function AdminPayment() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { store } = useStore();
-  const orderId = searchParams.get("orderId");
+  const {
+    orderId,
+    store,
+    resolvedOrder,
+    loading,
+    activeForms,
+    discountType,
+    discountValue,
+    setDiscountValue,
+    paymentSplits,
+    newFormId,
+    setNewFormId,
+    newAmount,
+    setNewAmount,
+    showConfirmDialog,
+    setShowConfirmDialog,
+    submitting,
+    baseTotal,
+    discountAmount,
+    finalAmount,
+    totalReceived,
+    isBalanced,
+    difference,
+    handleDiscountTypeChange,
+    handleAddSplit,
+    handleRemoveSplit,
+    handleFinalizeClick,
+    handleConfirmPayment,
+    backToOrders,
+    pfLabel,
+  } = useAdminPayment();
 
-  const [resolvedOrder, setResolvedOrder] = useState<Order | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [paymentForms, setPaymentForms] = useState<PaymentForm[]>([]);
-  const [discountType, setDiscountType] = useState<"percent" | "fixed">(
-    "percent",
-  );
-  const [discountValue, setDiscountValue] = useState(0);
-  const [paymentSplits, setPaymentSplits] = useState<SplitLine[]>([]);
-  const [newFormId, setNewFormId] = useState<string>("");
-  const [newAmount, setNewAmount] = useState("");
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!store?.id || !orderId) {
-      setLoading(false);
-      setResolvedOrder(null);
+  const handleReceiptPdf = async () => {
+    if (!resolvedOrder || !store?.name || paymentSplits.length === 0) {
+      toast.error("Adicione ao menos uma linha de recebimento para gerar o comprovante.");
       return;
     }
-
-    void (async () => {
-      setLoading(true);
-      try {
-        const [oRes, pfRes] = await Promise.all([
-          orderService.findOrder(orderId),
-          paymentFormService.findPaymentForms(store.id),
-        ]);
-        if (cancelled) return;
-        const orderData = oRes.data;
-        setResolvedOrder(orderData);
-        const forms = pfRes.data ?? [];
-        setPaymentForms(forms);
-        setDiscountType(
-          orderData.discountType === "percentage" ? "percent" : "fixed",
-        );
-        setDiscountValue(Number(orderData.discount) || 0);
-        const firstActive =
-          forms.find((f) => f.isActive)?.id ??
-          forms[0]?.id ??
-          "";
-        setNewFormId(firstActive);
-      } catch (e) {
-        console.error(e);
-        toast.error("Erro ao carregar pedido ou formas de pagamento.");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [store?.id, orderId]);
-
-  const activeForms = useMemo(
-    () => paymentForms.filter((f) => f.isActive),
-    [paymentForms],
-  );
-
-  const baseTotal = resolvedOrder?.subtotal ?? resolvedOrder?.total ?? 0;
-  const discountAmount =
-    discountType === "percent"
-      ? Math.round(baseTotal * (discountValue / 100) * 100) / 100
-      : Math.min(baseTotal, Math.max(0, discountValue));
-  const finalAmount = Math.max(0, Number((baseTotal - discountAmount).toFixed(2)));
-
-  const totalReceived = useMemo(
-    () =>
-      paymentSplits.reduce(
-        (s, row) =>
-          Number((s + row.amount).toFixed(4)),
-        0,
-      ),
-    [paymentSplits],
-  );
-
-  const isBalanced =
-    paymentSplits.length > 0 &&
-    Math.abs(totalReceived - finalAmount) < 0.005;
-
-  const difference = finalAmount - totalReceived;
-
-  const handleDiscountTypeChange = (next: "percent" | "fixed") => {
-    setDiscountType(next);
-    setDiscountValue(0);
-  };
-
-  const handleAddSplit = () => {
-    const amountParsed = Number(newAmount.replace(",", "."));
-    if (!newFormId) {
-      toast.error("Cadastre e selecione uma forma de pagamento.");
-      return;
-    }
-    if (!Number.isFinite(amountParsed) || amountParsed <= 0) {
-      toast.error("Informe um valor válido");
-      return;
-    }
-    setPaymentSplits((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        paymentFormId: newFormId,
-        amount: Number(amountParsed.toFixed(2)),
-      },
-    ]);
-    setNewAmount("");
-  };
-
-  const handleRemoveSplit = (id: string) => {
-    setPaymentSplits((prev) => prev.filter((row) => row.id !== id));
-  };
-
-  const handleFinalizeClick = () => {
-    if (!isBalanced) {
-      toast.error("O valor recebido deve corresponder ao total");
-      return;
-    }
-    setShowConfirmDialog(true);
-  };
-
-  const handleConfirmPayment = async () => {
-    if (!resolvedOrder) return;
-    setSubmitting(true);
     try {
-      const dt = discountType === "percent" ? "percentage" : "fixed";
-      const discountPayload =
-        discountType === "percent"
-          ? Math.round(Number(discountValue) || 0)
-          : Number(Number(discountValue).toFixed(2));
-      await paymentService.createPayment(resolvedOrder.id, {
-        discountType: dt,
-        discount: discountPayload,
-        totalPayable: finalAmount,
-        totalPaid: totalReceived,
-        change: Number(Math.max(0, totalReceived - finalAmount).toFixed(2)),
-        paymentInfos: paymentSplits.map((row) => ({
-          paymentForm: row.paymentFormId,
+      await downloadPaymentReceiptPdf({
+        storeName: store.name,
+        orderCode: resolvedOrder.code,
+        customerName: resolvedOrder.customer?.name ?? "—",
+        finalAmount,
+        totalReceived,
+        discountAmount,
+        lines: paymentSplits.map((row) => ({
+          label: pfLabel(row.paymentFormId),
           amount: row.amount,
         })),
+        isPreview: !isBalanced,
       });
-      toast.success("Recebimento registrado!");
-      setShowConfirmDialog(false);
-      setTimeout(() => navigate("/admin/pedidos"), 400);
-    } catch (e) {
-      console.error(e);
-      toast.error("Não foi possível registrar o recebimento.");
-    } finally {
-      setSubmitting(false);
+      toast.success("PDF gerado.");
+    } catch {
+      toast.error("Não foi possível gerar o PDF.");
     }
   };
-
-  const backToOrders = () => navigate("/admin/pedidos");
 
   if (!orderId) {
     return (
@@ -222,8 +110,6 @@ export default function AdminPayment() {
   }
 
   const order = resolvedOrder;
-  const pfLabel = (id: string) =>
-    paymentForms.find((f) => f.id === id)?.name ?? "—";
 
   return (
     <div className="space-y-5 max-w-[1400px]">
@@ -341,7 +227,7 @@ export default function AdminPayment() {
               ) : (
                 paymentSplits.map((row) => (
                   <div
-                    key={row.id}
+                    key={row.key}
                     className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/30 gap-2"
                   >
                     <div>
@@ -354,7 +240,7 @@ export default function AdminPayment() {
                       variant="ghost"
                       size="sm"
                       className="text-destructive shrink-0"
-                      onClick={() => handleRemoveSplit(row.id)}
+                      onClick={() => handleRemoveSplit(row.key)}
                     >
                       Remover
                     </Button>
@@ -459,6 +345,15 @@ export default function AdminPayment() {
           <div className="space-y-2 pt-4 border-t border-border">
             <Button variant="outline" className="w-full" onClick={backToOrders}>
               Cancelar
+            </Button>
+            <Button
+              variant="secondary"
+              className="w-full gap-2"
+              type="button"
+              disabled={!paymentSplits.length}
+              onClick={() => void handleReceiptPdf()}
+            >
+              <FileDown className="h-4 w-4" /> Baixar comprovante PDF
             </Button>
             <Button
               className="w-full"
