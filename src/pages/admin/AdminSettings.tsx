@@ -836,6 +836,9 @@ export default function AdminSettings() {
             />
           </div>
         </TabsContent>
+        <TabsContent value="whatsapp" className="space-y-5 max-w-3xl">
+          <WhatsAppSection />
+        </TabsContent>
       </Tabs>
     </div>
   );
