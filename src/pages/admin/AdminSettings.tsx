@@ -26,6 +26,7 @@ import {
   paymentFormTableSchema,
 } from "@/schemas/payment-form.table.schema";
 import { usePaymentForm } from "@/hooks/use-payment-form";
+import WhatsAppSection from "./whatsapp/WhatsAppSection";
 
 const generateSlug = (text: string): string => {
   return text
