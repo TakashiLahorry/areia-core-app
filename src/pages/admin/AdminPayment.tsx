@@ -403,6 +403,18 @@ export default function AdminPayment() {
             >
               <FileDown className="h-4 w-4" /> Baixar comprovante PDF
             </Button>
+            {ev.isConfigured && (
+              <Button
+                variant="outline"
+                className="w-full gap-2"
+                type="button"
+                disabled={!paymentSplits.length || ev.isSending}
+                onClick={() => void handleSendReceiptWhatsapp()}
+              >
+                <Send className="h-4 w-4" />
+                {ev.isSending ? "Enviando…" : "Enviar comprovante no WhatsApp"}
+              </Button>
+            )}
             <Button
               className="w-full"
               disabled={!isBalanced || !activeForms.length}
