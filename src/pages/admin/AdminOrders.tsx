@@ -14,6 +14,10 @@ import { OrderStatus } from "@/types/order";
 import { useStore } from "@/contexts/StoreContext";
 import { orderService } from "@/service";
 import { downloadOrderReceiptPdf } from "@/lib/pdf/downloadOrderReceipt";
+import { htmlToPdfBase64 } from "@/lib/pdf/htmlToPdf";
+import { buildOrderReceiptHtml } from "@/lib/pdf/orderReceiptTemplate";
+import { useEvolution } from "@/hooks/use-evolution";
+import { buildOrderConfirmationMessage } from "@/lib/whatsapp-templates";
 import type { Order } from "@/types/order";
 
 type Tab = "all" | "active" | "done";
