@@ -35,3 +35,10 @@ export interface InstanceDeleteResponse {
         message: string;
     }
 }
+
+export interface ConnectionStateResponse {
+    instance: {
+        instanceName: string;
+        state: string;
+    };
+}

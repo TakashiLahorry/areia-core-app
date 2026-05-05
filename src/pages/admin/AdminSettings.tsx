@@ -27,6 +27,15 @@ import {
 } from "@/schemas/payment-form.table.schema";
 import { usePaymentForm } from "@/hooks/use-payment-form";
 import WhatsAppSection from "./whatsapp/WhatsAppSection";
+import {
+  formatPhoneStoreInput,
+  formatWhatsappStoreInput,
+  phoneStoreInputToPayload,
+  whatsappStoreInputToPayload,
+  phonePayloadToDigitsOnly,
+  whatsappPayloadToDigitsOnly,
+  digitsOnly,
+} from "@/lib/brazil-contact";
 
 const generateSlug = (text: string): string => {
   return text
@@ -52,10 +61,10 @@ function hydrateGeneralFromStore(
     slug: store.slug,
     hours: store.openingHours || "",
     description: store.description || "",
-    whatsAppNumber: store.whatsAppNumber || "",
+    whatsAppNumber: whatsappPayloadToDigitsOnly(store.whatsAppNumber),
     instagramLink: store.instagramLink || "",
     email: store.email || "",
-    cellphone: store.cellphone || "",
+    cellphone: phonePayloadToDigitsOnly(store.cellphone),
     zipCode: store.zipCode || "",
     address: store.address || "",
     city: store.city || "",
@@ -202,6 +211,14 @@ export default function AdminSettings() {
         slug: newSlug,
         subdomain: newSlug,
       }));
+    } else if (name === "cellphone") {
+      // Store only digits, formatting will be applied on display
+      const digitsValue = digitsOnly(value).slice(0, 11);
+      setFormData((prev) => ({ ...prev, [name]: digitsValue }));
+    } else if (name === "whatsAppNumber") {
+      // Store only digits, formatting will be applied on display
+      const digitsValue = digitsOnly(value).slice(0, 10);
+      setFormData((prev) => ({ ...prev, [name]: digitsValue }));
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
     }
@@ -282,10 +299,10 @@ export default function AdminSettings() {
       const optionalFields = {
         openingHours: normalizeOptionalText(formData.hours),
         description: normalizeOptionalText(formData.description),
-        whatsAppNumber: normalizeOptionalText(formData.whatsAppNumber),
+        whatsAppNumber: formData.whatsAppNumber ? whatsappStoreInputToPayload(formData.whatsAppNumber) : undefined,
         instagramLink: normalizeOptionalText(formData.instagramLink),
         email: normalizeOptionalText(formData.email),
-        cellphone: normalizeOptionalText(formData.cellphone),
+        cellphone: formData.cellphone ? phoneStoreInputToPayload(formData.cellphone) : undefined,
         zipCode: normalizeOptionalText(formData.zipCode),
         address: normalizeOptionalText(formData.address),
         city: normalizeOptionalText(formData.city),
@@ -495,11 +512,23 @@ export default function AdminSettings() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cellphone">Celular</Label>
-                <Input id="cellphone" name="cellphone" value={formData.cellphone} onChange={handleInputChange} />
+                <Input 
+                  id="cellphone" 
+                  name="cellphone" 
+                  placeholder="(DD) 9 8176-0298" 
+                  value={formatPhoneStoreInput(formData.cellphone)} 
+                  onChange={handleInputChange}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="whatsAppNumber">WhatsApp</Label>
-                <Input id="whatsAppNumber" name="whatsAppNumber" value={formData.whatsAppNumber} onChange={handleInputChange} />
+                <Input 
+                  id="whatsAppNumber" 
+                  name="whatsAppNumber" 
+                  placeholder="(DD) 8176-0298" 
+                  value={formatWhatsappStoreInput(formData.whatsAppNumber)} 
+                  onChange={handleInputChange}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="instagramLink">Instagram</Label>

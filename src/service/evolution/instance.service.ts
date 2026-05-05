@@ -1,4 +1,4 @@
-import { CreateInstancePayload, CreateInstanceResponse, EvolutionInstance, EvolutionQrCode, InstanceDeleteResponse, InstanceRestartResponse } from "@/types/evolution/instance";
+import { CreateInstancePayload, CreateInstanceResponse, EvolutionInstance, EvolutionQrCode, InstanceDeleteResponse, InstanceRestartResponse, ConnectionStateResponse } from "@/types/evolution/instance";
 import { CRUDEvoService, EvolutionClient } from "./evo-api";
 
 export class EvolutionInstanceService extends CRUDEvoService<CreateInstancePayload> {
@@ -13,7 +13,7 @@ export class EvolutionInstanceService extends CRUDEvoService<CreateInstancePaylo
     }
 
     async restartInstance(instanceName: string): Promise<InstanceRestartResponse> {
-        return this.client.put<InstanceRestartResponse>(`${this.endpoint}/restart/${instanceName}`);
+        return this.client.post<InstanceRestartResponse>(`${this.endpoint}/restart/${instanceName}`);
     }
 
     async connectInstance(instanceName: string): Promise<EvolutionQrCode> {
@@ -22,5 +22,9 @@ export class EvolutionInstanceService extends CRUDEvoService<CreateInstancePaylo
 
     async deleteInstance(instanceName: string) {
         return this.client.delete<InstanceDeleteResponse>(`${this.endpoint}/delete/${instanceName}`);
+    }
+
+    async getConnectionState(instanceName: string): Promise<ConnectionStateResponse> {
+        return this.client.get<ConnectionStateResponse>(`${this.endpoint}/connectionState/${instanceName}`);
     }
 }

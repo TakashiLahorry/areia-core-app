@@ -37,6 +37,7 @@ export const useEvolution = () => {
     const [isConnecting, setIsConnecting] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [isSending, setIsSending] = useState(false);
+    const [isCheckingStatus, setIsCheckingStatus] = useState(false);
     const [qrCode, setQrCode] = useState<EvolutionQrCode | null>(null);
     const [qrOpen, setQrOpen] = useState(false);
 
@@ -214,6 +215,30 @@ export const useEvolution = () => {
         [instanceName],
     );
 
+    const checkConnectionStatus = useCallback(async () => {
+        if (!instanceName || !config?.evolutionInstanceId) {
+            toast.error("Nenhuma instância configurada.");
+            return;
+        }
+        setIsCheckingStatus(true);
+        try {
+            const res = await evolutionInstanceService.getConnectionState(instanceName);
+            const newStatus = res.instance.state;
+            await persistInstance({
+                name: instanceName,
+                id: config.evolutionInstanceId,
+                status: newStatus,
+            });
+            const statusLabel = newStatus === "open" ? "Conectado" : newStatus;
+            toast.success(`Status atualizado: ${statusLabel}`);
+        } catch (e) {
+            console.error(e);
+            toast.error("Falha ao verificar status da conexão.");
+        } finally {
+            setIsCheckingStatus(false);
+        }
+    }, [instanceName, config?.evolutionInstanceId, persistInstance]);
+
     return useMemo(
         () => ({
             instanceName,
@@ -224,6 +249,7 @@ export const useEvolution = () => {
             isConnecting,
             isDeleting,
             isSending,
+            isCheckingStatus,
             qrCode,
             qrOpen,
             setQrOpen,
@@ -233,6 +259,7 @@ export const useEvolution = () => {
             removeInstance,
             sendText,
             sendMedia,
+            checkConnectionStatus,
         }),
         [
             instanceName,
@@ -243,6 +270,7 @@ export const useEvolution = () => {
             isConnecting,
             isDeleting,
             isSending,
+            isCheckingStatus,
             qrCode,
             qrOpen,
             createInstance,
@@ -251,6 +279,7 @@ export const useEvolution = () => {
             removeInstance,
             sendText,
             sendMedia,
+            checkConnectionStatus,
         ],
     );
 };

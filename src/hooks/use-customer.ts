@@ -10,8 +10,9 @@ import {
   normalizePhoneFromApi,
   normalizeWhatsappFromApi,
   phoneToNationalPayload,
-  whatsappPayloadFromMobileDigits,
-  whatsappPayloadFromTenDigits,
+  phoneDigitsToPayload,
+  whatsappFromMobileToPayload,
+  whatsappFromTenToPayload,
   mobileDigitsToWhatsappDisplayDigits,
 } from "@/lib/brazil-contact";
 import { fetchViaCep } from "@/lib/viacep";
@@ -213,24 +214,23 @@ export const useCustomer = () => {
 
     let whatsappOut = "";
     if (form.phoneIsWhatsapp) {
-      const w = whatsappPayloadFromMobileDigits(phoneDigits);
-      if (!w) {
+      if (phoneDigits.length !== 11 || phoneDigits[2] !== "9") {
         toast.warning("Para «É WhatsApp», use celular com 11 dígitos (com o 9).");
         return;
       }
-      whatsappOut = w;
+      whatsappOut = whatsappFromMobileToPayload(phoneDigits);
     } else {
       const w10 = digitsOnly(form.whatsapp || "").slice(0, 10);
       if (!isValidWhatsappTenDigits(w10)) {
         toast.warning("WhatsApp inválido: (DD) + 8 dígitos sem o 9 inicial do celular.");
         return;
       }
-      whatsappOut = whatsappPayloadFromTenDigits(w10) ?? "";
+      whatsappOut = whatsappFromTenToPayload(w10);
     }
 
     const payload: CreateCustomerDto = {
       ...form,
-      phone: phoneDigits,
+      phone: phoneDigitsToPayload(phoneDigits),
       whatsapp: whatsappOut,
       zipCode: digitsOnly(form.zipCode || "").slice(0, 8),
     };
