@@ -73,7 +73,8 @@ export default function AdminPDV() {
     customersLoading,
     handleDiscountTypeChange,
     handleProductClick,
-    addLine,
+    commitSearchToCart,
+    addLineFromVariantPicker,
     lineKey,
     setQty,
     removeLine,
@@ -139,51 +140,74 @@ export default function AdminPDV() {
           </div>
         </div>
 
-        <div ref={searchWrapperRef} className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            autoFocus
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setShowSuggestions(true);
-            }}
-            onFocus={() => setShowSuggestions(true)}
-            placeholder="Bipar código ou buscar produto"
-            className="pl-9 h-11 text-base"
-          />
-          {showSuggestions && suggestions.length > 0 && (
-            <div className="absolute z-20 mt-2  left-0 right-0 rounded-lg border border-border bg-popover shadow-lg max-h-72 overflow-y-auto">
-              {suggestions.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => {
-                    handleProductClick(p);
-                    setQ("");
-                    setShowSuggestions(false);
-                  }}
-                  className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-muted/40 border-b border-border last:border-0"
-                >
-                  <div className="h-9 w-9 rounded bg-muted overflow-hidden shrink-0">
-                    {(p.imageUrl || p.images?.[0]) && (
-                      <img
-                        src={p.imageUrl || p.images?.[0]}
-                        alt={p.name}
-                        className="h-full w-full object-cover"
-                      />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium truncate">{p.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {formatBRL(p.price)}
-                      {p.variants?.length ? ` · ${p.variants.length} variantes` : ""}
+        <div ref={searchWrapperRef} className="relative mb-4 flex gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              autoFocus
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setShowSuggestions(true);
+              }}
+              onFocus={() => setShowSuggestions(true)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                if (commitSearchToCart()) {
+                  setQ("");
+                  setShowSuggestions(false);
+                }
+              }}
+              placeholder="<Quantidade>* nome ou código • Enter para adicionar"
+              className="pl-9 h-11 text-base"
+            />
+            {showSuggestions && suggestions.length > 0 && (
+              <div className="absolute z-20 mt-2 left-0 right-0 rounded-lg border border-border bg-popover shadow-lg max-h-72 overflow-y-auto">
+                {suggestions.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => {
+                      handleProductClick(p);
+                      setQ("");
+                      setShowSuggestions(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-muted/40 border-b border-border last:border-0"
+                  >
+                    <div className="h-9 w-9 rounded bg-muted overflow-hidden shrink-0">
+                      {(p.imageUrl || p.images?.[0]) && (
+                        <img
+                          src={p.imageUrl || p.images?.[0]}
+                          alt={p.name}
+                          className="h-full w-full object-cover"
+                        />
+                      )}
                     </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium truncate">{p.name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {formatBRL(p.price)}
+                        {p.variants?.length ? ` · ${p.variants.length} variantes` : ""}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-11 shrink-0 px-4"
+            onClick={() => {
+              if (commitSearchToCart()) {
+                setQ("");
+                setShowSuggestions(false);
+              }
+            }}
+          >
+            Adicionar
+          </Button>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-4 mb-4 space-y-3">
@@ -466,7 +490,7 @@ export default function AdminPDV() {
           <div className="space-y-2 max-h-80 overflow-y-auto">
             <button
               onClick={() => {
-                if (variantPickerProduct) addLine(variantPickerProduct);
+                if (variantPickerProduct) addLineFromVariantPicker(variantPickerProduct);
                 setVariantPickerProduct(null);
               }}
               className="w-full flex items-center justify-between rounded-md border border-border p-3 hover:bg-muted/30"
@@ -480,7 +504,7 @@ export default function AdminPDV() {
               <button
                 key={v.id}
                 onClick={() => {
-                  addLine(variantPickerProduct, v);
+                  addLineFromVariantPicker(variantPickerProduct, v);
                   setVariantPickerProduct(null);
                 }}
                 className="w-full flex items-center justify-between rounded-md border border-border p-3 hover:bg-muted/30"

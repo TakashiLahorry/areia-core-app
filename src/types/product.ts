@@ -8,6 +8,7 @@ export interface Product {
     category: Category;
     name: string;
     description: string;
+    barCode: string;
     price: number;
     stock: number;
     minimumStock: number;

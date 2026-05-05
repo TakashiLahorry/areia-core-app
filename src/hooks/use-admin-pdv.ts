@@ -8,6 +8,11 @@ import { OrderChannel, OrderStatus } from "@/types/order";
 import type { Product } from "@/types/product";
 import type { ProductVariant } from "@/types/product-variant";
 import type { ManageOrderItemsDto } from "@/types/manage-order-items";
+import {
+  parsePdvQuantityPrefix,
+  findProductOrVariantByBarCode,
+  pdvProductsMatchingSearch,
+} from "@/lib/pdv-search";
 
 export interface PdvLine {
   itemId?: string;
@@ -53,6 +58,7 @@ export function useAdminPdv() {
   const [view, setView] = useState<"grid" | "list">("grid");
   const [page, setPage] = useState(1);
   const [variantPickerProduct, setVariantPickerProduct] = useState<Product | null>(null);
+  const pendingPdvQtyRef = useRef(1);
   const [lines, setLines] = useState<PdvLine[]>([]);
   const [originalLines, setOriginalLines] = useState<PdvLine[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<string>("");
@@ -125,10 +131,12 @@ export function useAdminPdv() {
     return () => window.removeEventListener("keydown", onKey);
   }, [navigate]);
 
-  const filteredProducts = useMemo(
-    () => activeProducts.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())),
-    [activeProducts, q],
-  );
+  const { term: qSearchTerm } = useMemo(() => parsePdvQuantityPrefix(q), [q]);
+
+  const filteredProducts = useMemo(() => {
+    if (!qSearchTerm.trim()) return activeProducts;
+    return pdvProductsMatchingSearch(activeProducts, qSearchTerm);
+  }, [activeProducts, qSearchTerm]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PDV_PAGE_SIZE));
   const visibleProducts = useMemo(() => {
@@ -137,9 +145,9 @@ export function useAdminPdv() {
   }, [filteredProducts, page]);
 
   const suggestions = useMemo(() => {
-    if (!q.trim()) return [];
+    if (!qSearchTerm.trim()) return [];
     return filteredProducts.slice(0, 8);
-  }, [filteredProducts, q]);
+  }, [filteredProducts, qSearchTerm]);
 
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const discountAmount =
@@ -169,13 +177,14 @@ export function useAdminPdv() {
     [discountType, subtotal, discountValue],
   );
 
-  const addLine = useCallback((p: Product, variant?: ProductVariant) => {
+  const addLine = useCallback((p: Product, variant?: ProductVariant, addQty = 1) => {
     const variantId = variant?.id;
+    const n = Math.max(1, addQty);
     setLines((prev) => {
       const i = prev.findIndex((l) => l.productId === p.id && l.variantId === variantId);
       if (i >= 0) {
         const next = [...prev];
-        next[i] = { ...next[i], qty: next[i].qty + 1 };
+        next[i] = { ...next[i], qty: next[i].qty + n };
         return next;
       }
       return [
@@ -185,7 +194,7 @@ export function useAdminPdv() {
           variantId,
           name: variant ? `${p.name} · ${variant.name}` : p.name,
           price: variant?.price ?? p.price,
-          qty: 1,
+          qty: n,
         },
       ];
     });
@@ -193,12 +202,72 @@ export function useAdminPdv() {
 
   const handleProductClick = useCallback(
     (p: Product) => {
+      const { qty } = parsePdvQuantityPrefix(q);
+      pendingPdvQtyRef.current = qty;
+
+      const byBarcode = findProductOrVariantByBarCode(activeProducts, qSearchTerm.trim());
+      if (
+        byBarcode &&
+        byBarcode.product.id === p.id &&
+        byBarcode.variant
+      ) {
+        addLine(byBarcode.product, byBarcode.variant, qty);
+        return;
+      }
+
       if (p.variants && p.variants.length > 0) {
         setVariantPickerProduct(p);
         return;
       }
-      addLine(p);
+      addLine(p, undefined, qty);
     },
+    [addLine, activeProducts, q, qSearchTerm],
+  );
+
+  const commitSearchToCart = useCallback((): boolean => {
+    const { qty, term } = parsePdvQuantityPrefix(q);
+    pendingPdvQtyRef.current = qty;
+    const t = term.trim();
+    if (!t) {
+      toast.warning("Informe código, nome ou use quantidade* seguido do produto.");
+      return false;
+    }
+
+    const barcodeHit = findProductOrVariantByBarCode(activeProducts, t);
+    if (barcodeHit) {
+      if (barcodeHit.variant) {
+        addLine(barcodeHit.product, barcodeHit.variant, qty);
+      } else if (barcodeHit.product.variants && barcodeHit.product.variants.length > 0) {
+        setVariantPickerProduct(barcodeHit.product);
+      } else {
+        addLine(barcodeHit.product, undefined, qty);
+      }
+      return true;
+    }
+
+    const list = pdvProductsMatchingSearch(activeProducts, t);
+    if (list.length === 1) {
+      const sole = list[0];
+      if (sole.variants && sole.variants.length > 0) {
+        setVariantPickerProduct(sole);
+      } else {
+        addLine(sole, undefined, qty);
+      }
+      return true;
+    }
+
+    const firstSuggestion = filteredProducts.slice(0, 8)[0];
+    if (firstSuggestion) {
+      handleProductClick(firstSuggestion);
+      return true;
+    }
+
+    toast.error("Nenhum produto encontrado para adicionar.");
+    return false;
+  }, [activeProducts, addLine, filteredProducts, handleProductClick, q]);
+
+  const addLineFromVariantPicker = useCallback(
+    (p: Product, variant?: ProductVariant) => addLine(p, variant, pendingPdvQtyRef.current),
     [addLine],
   );
 
@@ -369,7 +438,9 @@ export function useAdminPdv() {
     customersLoading,
     handleDiscountTypeChange,
     handleProductClick,
+    commitSearchToCart,
     addLine,
+    addLineFromVariantPicker,
     lineKey,
     setQty,
     removeLine,

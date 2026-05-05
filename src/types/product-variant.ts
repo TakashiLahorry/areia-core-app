@@ -4,6 +4,7 @@ export interface ProductVariant {
     id: string;
     product: Product;
     name: string;
+    barCode: string;
     price: number;
     stock: number;
     imageUrl: string;

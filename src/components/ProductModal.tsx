@@ -18,6 +18,7 @@ import { productVariantService, productService } from "@/service";
 import { CreateProductVariantDto } from "@/types/product-variant";
 import { toast } from "sonner";
 import { useProductVariant } from "@/hooks/use-product-variant";
+import { generateInternalBarCode } from "@/lib/barcode";
 
 interface ProductModalProps {
   open: boolean;
@@ -33,6 +34,7 @@ interface ProductModalProps {
 interface ProductFormData {
   name: string;
   description: string;
+  barCode: string;
   price: number;
   category: string;
   stock: number;
@@ -51,6 +53,7 @@ export function ProductModal({
     product ? {
       name: product.name,
       description: product.description,
+      barCode: product.barCode ?? "",
       price: product.price,
       category: product.category?.id || "",
       stock: product.stock,
@@ -61,6 +64,7 @@ export function ProductModal({
     } : {
       name: "",
       description: "",
+      barCode: "",
       price: 0,
       category: "",
       stock: 0,
@@ -85,6 +89,7 @@ export function ProductModal({
       setForm({
         name: product.name,
         description: product.description,
+        barCode: product.barCode ?? "",
         price: product.price,
         category: product.category?.id || "",
         stock: product.stock,
@@ -98,6 +103,7 @@ export function ProductModal({
       setForm({
         name: "",
         description: "",
+        barCode: "",
         price: 0,
         category: "",
         stock: 0,
@@ -112,9 +118,13 @@ export function ProductModal({
   const handleSave = () => {
     if (!form.name.trim() || !form.category) return;
 
+    const trimmedBar = form.barCode.trim();
+    const barCode = trimmedBar || currentProduct?.barCode?.trim() || generateInternalBarCode();
+
     onSave({
       name: form.name,
       description: form.description,
+      barCode,
       price: Number(form.price),
       category: form.category,
       stock: form.stock,
@@ -147,6 +157,7 @@ export function ProductModal({
       setForm({
         name: updatedProduct.name,
         description: updatedProduct.description,
+        barCode: updatedProduct.barCode ?? "",
         price: updatedProduct.price,
         category: updatedProduct.category?.id || "",
         stock: updatedProduct.stock,
@@ -161,7 +172,10 @@ export function ProductModal({
   };
 
   const handleAdd = async () => {
-    const success = await handleAddVariant(newVariant);
+    const success = await handleAddVariant({
+      ...newVariant,
+      barCode: generateInternalBarCode(),
+    });
 
     if (success) {
       setNewVariant({ name: "", price: 0, stock: 0, imageUrl: "" });
@@ -218,6 +232,20 @@ export function ProductModal({
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 className="h-10"
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Código de barras</label>
+              <Input
+                placeholder="Deixe em branco para gerar automaticamente"
+                value={form.barCode}
+                onChange={(e) => setForm({ ...form, barCode: e.target.value })}
+                className="h-10"
+                autoComplete="off"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Se vazio, um código EAN-13 interno é criado ao salvar.
+              </p>
             </div>
 
             <div>
@@ -437,6 +465,7 @@ export function ProductModal({
                             <div className="font-medium text-sm">{v.name}</div>
                             <div className="text-xs text-muted-foreground">
                               {formatBRL(v.price)} • Estoque: {v.stock}
+                              {v.barCode ? ` • EAN: ${v.barCode}` : ""}
                             </div>
                           </div>
                           <Button
