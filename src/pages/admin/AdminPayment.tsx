@@ -1,7 +1,8 @@
 import { formatBRL } from "@/lib/format";
+import { useState } from "react";
 import { downloadPaymentReceiptPdf } from "@/lib/pdf/downloadPaymentReceipt";
-import { htmlToPdfBase64 } from "@/lib/pdf/htmlToPdf";
-import { buildPaymentReceiptHtml } from "@/lib/pdf/paymentReceiptTemplate";
+import { documentsService } from "@/service";
+import { arrayBufferToBase64Pdf } from "@/lib/pdf/pdfBinary";
 import { useEvolution } from "@/hooks/use-evolution";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,52 +60,68 @@ export default function AdminPayment() {
     handleConfirmPayment,
     backToOrders,
     finishPaymentFlow,
-    receiptPayload,
+    pfLabel,
   } = useAdminPayment();
+  const [isGeneratingReceiptPdf, setIsGeneratingReceiptPdf] = useState(false);
+  const [isSendingReceiptWhatsapp, setIsSendingReceiptWhatsapp] = useState(false);
 
-  const handleReceiptPdf = async () => {
-    if (!receiptPayload) {
+  const handleReceiptPdf = async (): Promise<boolean> => {
+    if (!resolvedOrder?.id) {
       toast.error("Finalize o recebimento para emitir o comprovante.");
-      return;
+      return false;
+    }
+    if (isGeneratingReceiptPdf) {
+      return false;
     }
     try {
-      await downloadPaymentReceiptPdf(receiptPayload);
-      toast.success("PDF gerado.");
+      setIsGeneratingReceiptPdf(true);
+      await downloadPaymentReceiptPdf(resolvedOrder.id);
+      toast.success("PDF baixado.");
+      return true;
     } catch {
-      toast.error("Não foi possível gerar o PDF.");
+      toast.error("Não foi possível baixar o PDF.");
+      return false;
+    } finally {
+      setIsGeneratingReceiptPdf(false);
     }
   };
 
   const ev = useEvolution();
-  const handleSendReceiptWhatsapp = async () => {
-    if (!receiptPayload || !resolvedOrder) {
+  const handleSendReceiptWhatsapp = async (): Promise<boolean> => {
+    if (!resolvedOrder?.id) {
       toast.error("Finalize o recebimento para enviar o comprovante.");
-      return;
+      return false;
     }
     if (!ev.isConfigured) {
       toast.error("WhatsApp da loja não conectado.");
-      return;
+      return false;
     }
     if (!resolvedOrder.customer?.whatsapp) {
       toast.error("Cliente sem WhatsApp cadastrado.");
-      return;
+      return false;
+    }
+    if (isSendingReceiptWhatsapp) {
+      return false;
     }
     try {
-      const html = buildPaymentReceiptHtml(receiptPayload);
-      const base64 = await htmlToPdfBase64(html, {
-        filename: `comprovante-${resolvedOrder.code}.pdf`,
-      });
+      setIsSendingReceiptWhatsapp(true);
+      const { buffer, filename } = await documentsService.getRecebimentoPdf(resolvedOrder.id);
+      const base64 = await arrayBufferToBase64Pdf(buffer);
       const ok = await ev.sendMedia(resolvedOrder.customer.whatsapp, {
         mediatype: "document",
         mimetype: "application/pdf",
         media: base64,
-        fileName: `comprovante-${resolvedOrder.code}.pdf`,
+        fileName: filename,
         caption: `Comprovante de pagamento — pedido #${resolvedOrder.code}`,
       });
       if (ok) toast.success("Comprovante enviado pelo WhatsApp.");
+      return ok;
     } catch (e) {
       console.error(e);
       toast.error("Erro ao enviar comprovante.");
+      return false;
+    } finally {
+      setIsSendingReceiptWhatsapp(false);
     }
   };
 
@@ -429,26 +446,32 @@ export default function AdminPayment() {
               variant="secondary"
               className="w-full gap-2"
               type="button"
+              disabled={isGeneratingReceiptPdf || isSendingReceiptWhatsapp}
               onClick={async () => {
-                await handleReceiptPdf();
-                finishPaymentFlow();
+                const ok = await handleReceiptPdf();
+                if (ok) finishPaymentFlow();
               }}
             >
-              <FileDown className="h-4 w-4" /> Imprimir / Baixar comprovante
+              {isGeneratingReceiptPdf ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileDown className="h-4 w-4" />
+              )}{" "}
+              {isGeneratingReceiptPdf ? "Gerando comprovante..." : "Imprimir / Baixar comprovante"}
             </Button>
             {ev.isConfigured && (
               <Button
                 variant="outline"
                 className="w-full gap-2"
                 type="button"
-                disabled={ev.isSending}
+                disabled={ev.isSending || isSendingReceiptWhatsapp || isGeneratingReceiptPdf}
                 onClick={async () => {
-                  await handleSendReceiptWhatsapp();
-                  finishPaymentFlow();
+                  const ok = await handleSendReceiptWhatsapp();
+                  if (ok) finishPaymentFlow();
                 }}
               >
                 <Send className="h-4 w-4" />
-                {ev.isSending ? "Enviando…" : "Enviar via WhatsApp"}
+                {ev.isSending || isSendingReceiptWhatsapp ? "Enviando..." : "Enviar via WhatsApp"}
               </Button>
             )}
             <Button variant="ghost" className="w-full" type="button" onClick={finishPaymentFlow}>

@@ -5,8 +5,6 @@ import type { Order } from "@/types/order";
 import type { PaymentForm } from "@/types/payment-form";
 import { orderService, paymentFormService, paymentService } from "@/service";
 import { useStore } from "@/contexts/StoreContext";
-import type { PaymentReceiptInput } from "@/lib/pdf/paymentReceiptTemplate";
-
 export interface PaymentSplitLine {
   /** Chave apenas para lista React / remoção local; o backend define ids ao registrar o pagamento. */
   key: string;
@@ -178,31 +176,6 @@ export function useAdminPayment() {
     [paymentForms],
   );
 
-  const receiptPayload = useMemo<PaymentReceiptInput | null>(() => {
-    if (!resolvedOrder || !store?.name || paymentSplits.length === 0) return null;
-    return {
-      storeName: store.name,
-      orderCode: resolvedOrder.code,
-      customerName: resolvedOrder.customer?.name ?? "—",
-      finalAmount,
-      totalReceived,
-      discountAmount,
-      lines: paymentSplits.map((row) => ({
-        label: pfLabel(row.paymentFormId),
-        amount: row.amount,
-      })),
-      isPreview: false,
-    };
-  }, [
-    resolvedOrder,
-    store?.name,
-    paymentSplits,
-    finalAmount,
-    totalReceived,
-    discountAmount,
-    pfLabel,
-  ]);
-
   return {
     orderId,
     store,
@@ -238,6 +211,5 @@ export function useAdminPayment() {
     backToOrders,
     finishPaymentFlow,
     pfLabel,
-    receiptPayload,
   };
 }

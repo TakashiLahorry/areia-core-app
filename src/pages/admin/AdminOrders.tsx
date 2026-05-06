@@ -7,15 +7,13 @@ import { Download, Search } from "lucide-react";
 import { CrudDataTable } from "@/components/crud/CrudDataTable";
 import {
   buildOrderTableSchema,
-  orderTableActions,
 } from "@/schemas/order.table.schema";
 import { useOrder } from "@/hooks/use-order";
 import { OrderStatus } from "@/types/order";
 import { useStore } from "@/contexts/StoreContext";
-import { orderService } from "@/service";
+import { documentsService, orderService } from "@/service";
 import { downloadOrderReceiptPdf } from "@/lib/pdf/downloadOrderReceipt";
-import { htmlToPdfBase64 } from "@/lib/pdf/htmlToPdf";
-import { buildOrderReceiptHtml } from "@/lib/pdf/orderReceiptTemplate";
+import { arrayBufferToBase64Pdf } from "@/lib/pdf/pdfBinary";
 import { useEvolution } from "@/hooks/use-evolution";
 import { buildOrderConfirmationMessage } from "@/lib/whatsapp-templates";
 import type { Order } from "@/types/order";
@@ -45,6 +43,8 @@ export default function AdminOrders() {
     handleDelete,
   } = useOrder();
   const [tab, setTab] = useState<Tab>("all");
+  const [busyDownloadOrderIds, setBusyDownloadOrderIds] = useState<Record<string, boolean>>({});
+  const [busyWhatsappOrderIds, setBusyWhatsappOrderIds] = useState<Record<string, boolean>>({});
 
   const filtered = orders.filter((o) => {
     if (tab === "active") return ACTIVE_STATUS.includes(o.status);
@@ -81,6 +81,7 @@ export default function AdminOrders() {
   };
 
   const handleSendOrderPdf = async (order: Order) => {
+    if (busyWhatsappOrderIds[order.id]) return;
     if (!ev.isConfigured) {
       toast.error("WhatsApp da loja não conectado.");
       return;
@@ -90,39 +91,46 @@ export default function AdminOrders() {
       return;
     }
     try {
-      const res = await orderService.findOrder(order.id);
-      const full = res.data ?? order;
-      const html = buildOrderReceiptHtml(full, store?.name ?? "Loja");
-      const base64 = await htmlToPdfBase64(html, {
-        filename: `nota-pedido-${full.code}.pdf`,
-      });
+      setBusyWhatsappOrderIds((prev) => ({ ...prev, [order.id]: true }));
+      const { buffer, filename } = await documentsService.getPedidoPdf(order.id);
+      const base64 = await arrayBufferToBase64Pdf(buffer);
       const ok = await ev.sendMedia(order.customer.whatsapp, {
         mediatype: "document",
         mimetype: "application/pdf",
         media: base64,
-        fileName: `nota-pedido-${full.code}.pdf`,
-        caption: `Recibo do pedido #${full.code}`,
+        fileName: filename,
+        caption: `Recibo do pedido #${order.code}`,
       });
       if (ok) toast.success("Recibo enviado pelo WhatsApp.");
     } catch (e) {
       console.error(e);
       toast.error("Erro ao enviar recibo.");
+    } finally {
+      setBusyWhatsappOrderIds((prev) => ({ ...prev, [order.id]: false }));
     }
   };
 
   const handleDownloadPdf = async (order: Order) => {
+    if (busyDownloadOrderIds[order.id]) return;
     try {
-      const res = await orderService.findOrder(order.id);
-      const full = res.data;
-      if (!full?.id) {
-        toast.error("Não foi possível carregar o pedido.");
-        return;
-      }
-      await downloadOrderReceiptPdf(full, store?.name ?? "Loja");
-      toast.success("PDF gerado.");
+      setBusyDownloadOrderIds((prev) => ({ ...prev, [order.id]: true }));
+      await downloadOrderReceiptPdf(order.id);
+      toast.success("PDF baixado.");
     } catch {
-      toast.error("Erro ao gerar PDF.");
+      toast.error("Erro ao baixar PDF.");
+    } finally {
+      setBusyDownloadOrderIds((prev) => ({ ...prev, [order.id]: false }));
     }
+  };
+
+  const handleOrderActionDownload = (order: Order) => {
+    if (busyDownloadOrderIds[order.id]) return;
+    void handleDownloadPdf(order);
+  };
+
+  const handleOrderActionWhatsapp = (order: Order) => {
+    if (busyWhatsappOrderIds[order.id]) return;
+    void handleSendOrderPdf(order);
   };
 
   return (
@@ -176,13 +184,27 @@ export default function AdminOrders() {
           data={filtered}
           schema={buildOrderTableSchema(onChangeStatus)}
           getRowId={(o) => o.id}
-          getActions={orderTableActions(
-            handleEditOrder,
-            handlePayment,
-            handleDelete,
-            handleDownloadPdf,
-            ev.isConfigured ? handleSendOrderPdf : undefined,
-          )}
+          getActions={(row) => [
+            {
+              label: busyDownloadOrderIds[row.id] ? "Gerando PDF..." : "PDF da nota",
+              onClick: () => handleOrderActionDownload(row),
+            },
+            ...(ev.isConfigured
+              ? [{
+                label: busyWhatsappOrderIds[row.id]
+                  ? "Enviando recibo no WhatsApp..."
+                  : "Enviar recibo no WhatsApp",
+                onClick: () => handleOrderActionWhatsapp(row),
+              }]
+              : []),
+            { label: "Editar pedido", onClick: () => handleEditOrder(row.id) },
+            { label: "Receber", onClick: () => handlePayment(row.id) },
+            {
+              label: "Excluir",
+              destructive: true,
+              onClick: () => handleDelete(row.id),
+            },
+          ]}
           emptyMessage="Nenhum pedido encontrado"
           isLoading={isLoading}
         />

@@ -81,6 +81,56 @@ export class ApiClient {
         }
     }
 
+    /**
+     * GET binário (ex.: PDF) com mesmo auth e tratamento de erros JSON do Nest.
+     */
+    async getBinary(
+        endpoint: string,
+        config?: Pick<ApiRequestConfig, "params" | "headers">,
+    ): Promise<{
+        data: ArrayBuffer;
+        contentDisposition?: string;
+        status: number;
+    }> {
+        try {
+            const response = await this.instance.request<ArrayBuffer>({
+                url: endpoint,
+                method: "GET",
+                params: config?.params,
+                headers: config?.headers,
+                responseType: "arraybuffer",
+            });
+
+            const cd = response.headers["content-disposition"];
+            return {
+                data: response.data,
+                contentDisposition: typeof cd === "string" ? cd : undefined,
+                status: response.status,
+            };
+        } catch (error: any) {
+            let message =
+                error.response?.data?.message ||
+                error.message ||
+                "Erro desconhecido no servidor";
+
+            if (error.response?.data instanceof ArrayBuffer) {
+                try {
+                    const text = new TextDecoder().decode(error.response.data);
+                    const parsed = JSON.parse(text);
+                    message = parsed.message || message;
+                } catch {
+                    /* ignorar parse */
+                }
+            }
+
+            throw {
+                message,
+                status: error.response?.status || 0,
+                error: error.response?.data?.error || message,
+            } as ApiErrorResponse;
+        }
+    }
+
     async request<T>(
         method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
         endpoint: string,

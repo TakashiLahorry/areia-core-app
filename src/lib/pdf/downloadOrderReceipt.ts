@@ -1,9 +1,7 @@
-import type { Order } from "@/types/order";
-import { buildOrderReceiptHtml } from "./orderReceiptTemplate";
-import { downloadHtmlAsPdf } from "./htmlToPdf";
+import { documentsService } from "@/service";
+import { downloadPdfBuffer } from "./pdfBinary";
 
-export async function downloadOrderReceiptPdf(order: Order, storeName: string): Promise<void> {
-  const html = buildOrderReceiptHtml(order, storeName);
-  const safeCode = (order.code ?? "pedido").replace(/[^\w.-]+/g, "_");
-  await downloadHtmlAsPdf(html, { filename: `nota-pedido-${safeCode}.pdf` });
+export async function downloadOrderReceiptPdf(orderId: string): Promise<void> {
+  const { buffer, filename } = await documentsService.getPedidoPdf(orderId);
+  downloadPdfBuffer(buffer, filename);
 }

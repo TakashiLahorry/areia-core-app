@@ -28,16 +28,16 @@ const Landing = () => {
           <div className="mx-auto max-w-3xl text-center">
             <Badge variant="outline" className="mb-6 gap-1.5 rounded-full border-border bg-background/60 backdrop-blur animate-in-fade">
               <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
-              <span className="text-xs">Multi-tenant · Pronto para SaaS</span>
+              <span className="text-xs">Catalogo + pedidos + recebimentos</span>
             </Badge>
             <h1 className="font-display text-5xl md:text-7xl font-bold tracking-tight text-balance animate-in-up">
-              Catálogos digitais para{" "}
+              Sua loja online com{" "}
               <span className="bg-gradient-to-br from-foreground to-foreground/50 bg-clip-text text-transparent">
-                cada estabelecimento
+                gestão completa
               </span>
             </h1>
             <p className="mt-6 text-lg md:text-xl text-muted-foreground text-balance max-w-2xl mx-auto animate-in-up" style={{ animationDelay: "80ms" }}>
-              Uma plataforma. Múltiplas lojas. Cada uma com seu próprio espaço, design leve e dados isolados.
+              Publique seu catálogo, receba pedidos e controle recebimentos em um único painel. Simples para operar no dia a dia, robusto para escalar.
             </p>
             <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3 animate-in-up" style={{ animationDelay: "160ms" }}>
               <Link to="/signup">
@@ -45,13 +45,17 @@ const Landing = () => {
                   Criar minha loja <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
-              <Link to="/loja/norte-store">
+              <Link to="#features">
                 <Button size="lg" variant="outline" className="h-12 px-7 text-base">
-                  Ver loja demo
+                  Ver funcionalidades
                 </Button>
               </Link>
             </div>
-            <p className="mt-4 text-xs text-muted-foreground">Sem cartão. Sua primeira loja em menos de 2 minutos.</p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" /> Sem cartão de crédito</span>
+              <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" /> Setup em poucos minutos</span>
+              <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" /> Painel web responsivo</span>
+            </div>
           </div>
 
           <div className="mt-16 mx-auto max-w-5xl animate-in-up" style={{ animationDelay: "240ms" }}>
@@ -61,12 +65,12 @@ const Landing = () => {
                 <span className="h-2.5 w-2.5 rounded-full bg-warning/50" />
                 <span className="h-2.5 w-2.5 rounded-full bg-success/50" />
                 <div className="ml-3 flex-1 max-w-md mx-auto rounded-md border border-border bg-background px-3 py-1 text-xs text-muted-foreground font-mono text-center">
-                  areia.app/loja/norte-store
+                  areia.app/loja/sua-loja
                 </div>
               </div>
               <div className="grid sm:grid-cols-3 gap-px bg-border">
                 {tenants.slice(0, 3).map((t) => (
-                  <Link key={t.id} to={`/loja/${t.slug}`} className="group bg-card p-6 hover-lift">
+                  <div key={t.id} className="group bg-card p-6 hover-lift">
                     <div className="flex items-center gap-3">
                       <div className="grid h-10 w-10 place-items-center rounded-lg bg-secondary text-lg">{t.logo}</div>
                       <div>
@@ -78,10 +82,10 @@ const Landing = () => {
                     <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
                       <span>{t.stats.products} produtos</span>
                       <span className="inline-flex items-center gap-1 group-hover:text-foreground transition-colors">
-                        Visitar <ArrowRight className="h-3 w-3" />
+                        Catalogo publicado
                       </span>
                     </div>
-                  </Link>
+                  </div>
                 ))}
               </div>
             </div>
@@ -119,14 +123,14 @@ const Landing = () => {
         <div className="container">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium">Lojas reais</p>
-              <h2 className="mt-2 font-display text-3xl md:text-4xl font-bold tracking-tight">Construídas na Catalogo</h2>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium">Modelos de vitrine</p>
+              <h2 className="mt-2 font-display text-3xl md:text-4xl font-bold tracking-tight">Visual profissional para qualquer nicho</h2>
             </div>
-            <p className="text-muted-foreground max-w-md">Layouts consistentes com identidade leve por loja — logo, cor e banner.</p>
+            <p className="text-muted-foreground max-w-md">Layouts consistentes com identidade leve por loja: logo, cor e banner em poucos cliques.</p>
           </div>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {tenants.map((t) => (
-              <Link key={t.id} to={`/loja/${t.slug}`} className="group block rounded-xl overflow-hidden border border-border bg-card hover-lift">
+              <article key={t.id} className="group block rounded-xl overflow-hidden border border-border bg-card hover-lift">
                 <div className="aspect-[4/3] overflow-hidden bg-muted relative">
                   <img src={t.banner} alt={t.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   <div
@@ -141,7 +145,7 @@ const Landing = () => {
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground line-clamp-1">{t.description}</p>
                 </div>
-              </Link>
+              </article>
             ))}
           </div>
         </div>
@@ -175,9 +179,9 @@ const Landing = () => {
                   <ShoppingBag className="h-4 w-4" /> Criar minha loja
                 </Button>
               </Link>
-              <Link to="/loja/atelier-luma">
+              <Link to="#contact">
                 <Button size="lg" variant="outline" className="h-12 px-7 border-background/30 text-background hover:bg-background/10 hover:text-background">
-                  Ver outra demo
+                  Falar com o time
                 </Button>
               </Link>
             </div>

@@ -1,4 +1,5 @@
 import { apiClient } from "./api";
+import { DocumentsService } from "./documents.service";
 import { CategoryService } from "./category.service";
 import { CustomerService } from "./customer.service";
 import { OrderService } from "./order.service";
@@ -20,6 +21,7 @@ const uploadService = new UploadService(apiClient);
 const storeConfigService = new StoreConfigService(apiClient);
 const paymentFormService = new PaymentFormService(apiClient);
 const paymentService = new PaymentService(apiClient);
+const documentsService = new DocumentsService(apiClient);
 
 export {
     storeService,
@@ -32,4 +34,5 @@ export {
     paymentFormService,
     paymentService,
     uploadService,
+    documentsService,
 };

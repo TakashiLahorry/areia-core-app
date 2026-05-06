@@ -1,8 +1,7 @@
-import { buildPaymentReceiptHtml, type PaymentReceiptInput } from "./paymentReceiptTemplate";
-import { downloadHtmlAsPdf } from "./htmlToPdf";
+import { documentsService } from "@/service";
+import { downloadPdfBuffer } from "./pdfBinary";
 
-export async function downloadPaymentReceiptPdf(input: PaymentReceiptInput): Promise<void> {
-  const html = buildPaymentReceiptHtml(input);
-  const safeCode = (input.orderCode ?? "recebimento").replace(/[^\w.-]+/g, "_");
-  await downloadHtmlAsPdf(html, { filename: `comprovante-${safeCode}.pdf` });
+export async function downloadPaymentReceiptPdf(orderId: string): Promise<void> {
+  const { buffer, filename } = await documentsService.getRecebimentoPdf(orderId);
+  downloadPdfBuffer(buffer, filename);
 }
