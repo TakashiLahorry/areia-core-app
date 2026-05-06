@@ -19,7 +19,7 @@ export function MarketingNav() {
           <a href="#features" onClick={(e) => handleSmoothScroll(e, "features")} className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer">Recursos</a>
           <a href="#showcase" onClick={(e) => handleSmoothScroll(e, "showcase")} className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer">Lojas</a>
           <a href="#contact" onClick={(e) => handleSmoothScroll(e, "contact")} className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer">Solicitar plataforma</a>
-          <Link to="/loja/norte-store" className="text-muted-foreground hover:text-foreground transition-colors">Demo</Link>
+          <a href="#contact" onClick={(e) => handleSmoothScroll(e, "contact")} className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer">Contato</a>
         </nav>
         <div className="flex items-center gap-2">
           <Link to="/login" className="hidden sm:inline-flex"><Button size="sm">Entrar</Button></Link>

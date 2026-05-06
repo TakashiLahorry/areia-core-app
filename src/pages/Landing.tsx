@@ -25,68 +25,84 @@ const Landing = () => {
         <div className="absolute inset-0 bg-mesh pointer-events-none" />
         <div className="absolute inset-0 grid-pattern opacity-40 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_70%)] pointer-events-none" />
         <div className="container relative pt-20 pb-24 md:pt-28 md:pb-32">
-          <div className="mx-auto max-w-3xl text-center">
-            <Badge variant="outline" className="mb-6 gap-1.5 rounded-full border-border bg-background/60 backdrop-blur animate-in-fade">
-              <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
-              <span className="text-xs">Catalogo + pedidos + recebimentos</span>
-            </Badge>
-            <h1 className="font-display text-5xl md:text-7xl font-bold tracking-tight text-balance animate-in-up">
-              Sua loja online com{" "}
-              <span className="bg-gradient-to-br from-foreground to-foreground/50 bg-clip-text text-transparent">
-                gestão completa
-              </span>
-            </h1>
-            <p className="mt-6 text-lg md:text-xl text-muted-foreground text-balance max-w-2xl mx-auto animate-in-up" style={{ animationDelay: "80ms" }}>
-              Publique seu catálogo, receba pedidos e controle recebimentos em um único painel. Simples para operar no dia a dia, robusto para escalar.
-            </p>
-            <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3 animate-in-up" style={{ animationDelay: "160ms" }}>
-              <Link to="/signup">
-                <Button size="lg" className="gap-2 h-12 px-7 text-base">
-                  Criar minha loja <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link to="#features">
-                <Button size="lg" variant="outline" className="h-12 px-7 text-base">
-                  Ver funcionalidades
-                </Button>
-              </Link>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" /> Sem cartão de crédito</span>
-              <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" /> Setup em poucos minutos</span>
-              <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" /> Painel web responsivo</span>
-            </div>
-          </div>
-
-          <div className="mt-16 mx-auto max-w-5xl animate-in-up" style={{ animationDelay: "240ms" }}>
-            <div className="rounded-2xl border border-border bg-card shadow-elevated overflow-hidden">
-              <div className="flex items-center gap-1.5 border-b border-border bg-muted/40 px-4 py-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-destructive/40" />
-                <span className="h-2.5 w-2.5 rounded-full bg-warning/50" />
-                <span className="h-2.5 w-2.5 rounded-full bg-success/50" />
-                <div className="ml-3 flex-1 max-w-md mx-auto rounded-md border border-border bg-background px-3 py-1 text-xs text-muted-foreground font-mono text-center">
-                  areia.app/loja/sua-loja
-                </div>
+          <div className="grid gap-10 lg:grid-cols-[1.1fr,0.9fr] lg:items-center">
+            <div>
+              <Badge variant="outline" className="mb-6 gap-1.5 rounded-full border-border bg-background/60 backdrop-blur animate-in-fade">
+                <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+                <span className="text-xs">Catalogo + pedidos + recebimentos</span>
+              </Badge>
+              <h1 className="font-display text-5xl md:text-6xl xl:text-7xl font-bold tracking-tight text-balance animate-in-up">
+                Venda online com
+                {" "}
+                <span className="bg-gradient-to-br from-foreground to-foreground/50 bg-clip-text text-transparent">
+                  cara de marca
+                </span>
+                {" "}
+                e gestão de verdade.
+              </h1>
+              <p className="mt-6 text-lg md:text-xl text-muted-foreground text-balance max-w-2xl animate-in-up" style={{ animationDelay: "80ms" }}>
+                Crie sua vitrine, receba pedidos no WhatsApp e controle recebimentos no mesmo painel. Tudo pensado para quem precisa vender mais, sem complicação.
+              </p>
+              <div className="mt-9 flex flex-col sm:flex-row items-start sm:items-center gap-3 animate-in-up" style={{ animationDelay: "160ms" }}>
+                <Link to="/signup">
+                  <Button size="lg" className="gap-2 h-12 px-7 text-base">
+                    Criar minha loja <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <Link to="#features">
+                  <Button size="lg" variant="outline" className="h-12 px-7 text-base">
+                    Ver funcionalidades
+                  </Button>
+                </Link>
               </div>
-              <div className="grid sm:grid-cols-3 gap-px bg-border">
-                {tenants.slice(0, 3).map((t) => (
-                  <div key={t.id} className="group bg-card p-6 hover-lift">
-                    <div className="flex items-center gap-3">
-                      <div className="grid h-10 w-10 place-items-center rounded-lg bg-secondary text-lg">{t.logo}</div>
-                      <div>
-                        <div className="font-semibold text-sm">{t.name}</div>
-                        <div className="text-xs text-muted-foreground">/loja/{t.slug}</div>
-                      </div>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" /> Sem cartão de crédito</span>
+                <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" /> Setup em poucos minutos</span>
+                <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" /> Painel web responsivo</span>
+              </div>
+            </div>
+
+            <div className="animate-in-up" style={{ animationDelay: "240ms" }}>
+              <div className="rounded-2xl border border-border bg-card shadow-elevated overflow-hidden">
+                <div className="flex items-center gap-1.5 border-b border-border bg-muted/40 px-4 py-3">
+                  <span className="h-2.5 w-2.5 rounded-full bg-destructive/40" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-warning/50" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-success/50" />
+                  <div className="ml-3 flex-1 rounded-md border border-border bg-background px-3 py-1 text-xs text-muted-foreground font-mono text-center">
+                    painel.areia.app/admin
+                  </div>
+                </div>
+                <div className="space-y-3 p-4">
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-lg border border-border bg-background p-3">
+                      <p className="text-[11px] text-muted-foreground">Pedidos hoje</p>
+                      <p className="mt-1 text-lg font-semibold">24</p>
                     </div>
-                    <p className="mt-3 text-sm text-muted-foreground line-clamp-2">{t.description}</p>
-                    <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{t.stats.products} produtos</span>
-                      <span className="inline-flex items-center gap-1 group-hover:text-foreground transition-colors">
-                        Catalogo publicado
-                      </span>
+                    <div className="rounded-lg border border-border bg-background p-3">
+                      <p className="text-[11px] text-muted-foreground">Receita dia</p>
+                      <p className="mt-1 text-lg font-semibold">R$ 2.180</p>
+                    </div>
+                    <div className="rounded-lg border border-border bg-background p-3">
+                      <p className="text-[11px] text-muted-foreground">Ticket médio</p>
+                      <p className="mt-1 text-lg font-semibold">R$ 90</p>
                     </div>
                   </div>
-                ))}
+                  <div className="rounded-xl border border-border bg-background p-3">
+                    <p className="text-xs text-muted-foreground">Ultimo pedido</p>
+                    <div className="mt-2 flex items-center justify-between text-sm">
+                      <span className="font-medium">#2048 · Julia Martins</span>
+                      <span className="text-success">Confirmado</span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">Pix + retirada em loja</p>
+                  </div>
+                  <div className="rounded-xl border border-border bg-background p-3">
+                    <p className="text-xs text-muted-foreground">Recebimento</p>
+                    <div className="mt-2 flex items-center justify-between text-sm">
+                      <span className="font-medium">Cartão + Dinheiro</span>
+                      <span>R$ 132,00</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
