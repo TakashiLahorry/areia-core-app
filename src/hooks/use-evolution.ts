@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
+import { useLicense } from "@/contexts/LicenseContext";
 import {
     evolutionInstanceService,
     evolutionMessageService,
@@ -29,6 +30,7 @@ const normalizeNumber = (raw?: string): string | null => {
 
 export const useEvolution = () => {
     const { store, setStore, refreshStore } = useStore();
+    const { hasFeature } = useLicense();
 
     const config = store?.config;
     const instanceName = config?.evolutionInstanceName ?? store?.slug ?? null;
@@ -44,6 +46,13 @@ export const useEvolution = () => {
 
     const isConfigured = !!config?.evolutionInstanceId;
     const status = config?.evolutionInstanceStatus ?? null;
+    const canUseWhatsapp = hasFeature("whatsapp");
+
+    const blockByFeature = useCallback(() => {
+        if (canUseWhatsapp) return false;
+        toast.error("Seu plano atual não inclui integração com WhatsApp.");
+        return true;
+    }, [canUseWhatsapp]);
 
     const persistInstance = useCallback(
         async (data: { name: string; id: string; status: string }) => {
@@ -69,6 +78,7 @@ export const useEvolution = () => {
     );
 
     const createInstance = useCallback(async () => {
+        if (blockByFeature()) return;
         if (!store) return;
         const number = normalizeNumber(store.whatsAppNumber);
         if (!number) {
@@ -99,9 +109,10 @@ export const useEvolution = () => {
         } finally {
             setIsCreating(false);
         }
-    }, [store, persistInstance]);
+    }, [store, persistInstance, blockByFeature]);
 
     const reconnect = useCallback(async () => {
+        if (blockByFeature()) return;
         if (!instanceName) {
             toast.error("Nenhuma instância configurada.");
             return;
@@ -117,9 +128,10 @@ export const useEvolution = () => {
         } finally {
             setIsConnecting(false);
         }
-    }, [instanceName]);
+    }, [instanceName, blockByFeature]);
 
     const restart = useCallback(async () => {
+        if (blockByFeature()) return;
         if (!instanceName) {
             toast.error("Nenhuma instância configurada.");
             return;
@@ -140,9 +152,10 @@ export const useEvolution = () => {
         } finally {
             setIsRestarting(false);
         }
-    }, [instanceName, config?.evolutionInstanceId, persistInstance]);
+    }, [instanceName, config?.evolutionInstanceId, persistInstance, blockByFeature]);
 
     const removeInstance = useCallback(async () => {
+        if (blockByFeature()) return;
         if (!instanceName || !store?.id) return;
         setIsDeleting(true);
         try {
@@ -162,10 +175,11 @@ export const useEvolution = () => {
         } finally {
             setIsDeleting(false);
         }
-    }, [instanceName, store?.id, refreshStore]);
+    }, [instanceName, store?.id, refreshStore, blockByFeature]);
 
     const sendText = useCallback(
         async (rawNumber: string, text: string) => {
+            if (blockByFeature()) return false;
             if (!instanceName) {
                 toast.error("WhatsApp da loja não está conectado.");
                 return false;
@@ -188,7 +202,7 @@ export const useEvolution = () => {
                 setIsSending(false);
             }
         },
-        [instanceName],
+        [instanceName, blockByFeature],
     );
 
     const sendMedia = useCallback(
@@ -196,6 +210,7 @@ export const useEvolution = () => {
             rawNumber: string,
             payload: Omit<EvolutionMediaMessageRequest, "number">,
         ) => {
+            if (blockByFeature()) return false;
             if (!instanceName) {
                 toast.error("WhatsApp da loja não está conectado.");
                 return false;
@@ -220,10 +235,11 @@ export const useEvolution = () => {
                 setIsSending(false);
             }
         },
-        [instanceName],
+        [instanceName, blockByFeature],
     );
 
     const checkConnectionStatus = useCallback(async () => {
+        if (blockByFeature()) return;
         if (!instanceName || !config?.evolutionInstanceId) {
             toast.error("Nenhuma instância configurada.");
             return;
@@ -245,7 +261,7 @@ export const useEvolution = () => {
         } finally {
             setIsCheckingStatus(false);
         }
-    }, [instanceName, config?.evolutionInstanceId, persistInstance]);
+    }, [instanceName, config?.evolutionInstanceId, persistInstance, blockByFeature]);
 
     return useMemo(
         () => ({

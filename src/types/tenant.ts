@@ -1,3 +1,5 @@
+import type { License } from "./license";
+
 export interface Tenant {
     id: string;
     name: string;
@@ -6,6 +8,7 @@ export interface Tenant {
     email: string;
     phone: string;
     active: boolean;
+    license?: License | null;
     createdAt: Date;
     updatedAt: Date;
 }

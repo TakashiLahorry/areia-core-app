@@ -5,8 +5,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Check } from "lucide-react";
+import { whatsappHrefWithMessage } from "@/lib/storefrontInfo";
 
 export function RequestPlatformForm() {
+  const salesWhatsapp = import.meta.env.VITE_SALES_WHATSAPP_NUMBER;
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -33,28 +35,32 @@ export function RequestPlatformForm() {
       return;
     }
 
-    // Formatar mensagem para WhatsApp
-    const message = `
-*Solicitação de Plataforma - Catalogo*
+    if (!salesWhatsapp?.trim()) {
+      alert("Configuração de contato indisponível no momento.");
+      setIsLoading(false);
+      return;
+    }
 
-Nome: ${formData.name}
-Email: ${formData.email}
-Telefone: ${formData.phone}
-Nome da Loja: ${formData.storeName || "Não informado"}
-${formData.message ? `Mensagem: ${formData.message}` : ""}
+    const message = [
+      "Olá! Gostaria de adquirir/saber mais sobre a plataforma Areia.",
+      "",
+      "📌 *Dados do solicitante*",
+      `- Nome: ${formData.name}`,
+      `- E-mail: ${formData.email}`,
+      `- WhatsApp: ${formData.phone}`,
+      `- Loja/Empresa: ${formData.storeName || "Não informado"}`,
+      formData.message ? `- Mensagem: ${formData.message}` : "- Mensagem: Não informada",
+      "",
+      "Aguardo o retorno. Obrigado!",
+    ].join("\n");
 
-Gostaria de conhecer mais sobre a plataforma!
-    `.trim();
+    const whatsappURL = whatsappHrefWithMessage(salesWhatsapp, message);
+    if (!whatsappURL) {
+      alert("Não foi possível montar o link de contato.");
+      setIsLoading(false);
+      return;
+    }
 
-    // Número do WhatsApp (substitua pelo número real)
-    // Formato internacional: 55 (código país) + DDD + número
-    // Exemplo: "5585987654321" para (85) 98765-4321
-    const whatsappNumber = "5585987654321"; // TODO: Substituir com número real
-
-    // Criar URL do WhatsApp
-    const whatsappURL = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
-
-    // Abrir WhatsApp
     window.open(whatsappURL, "_blank");
 
     // Mostrar mensagem de sucesso
@@ -159,7 +165,7 @@ Gostaria de conhecer mais sobre a plataforma!
         </Button>
 
         <p className="text-center text-sm text-muted-foreground">
-          Após clicar em enviar, você será redirecionado para o WhatsApp. Copie sua mensagem e envie!
+          Após clicar em enviar, você será redirecionado para o WhatsApp com a mensagem pronta.
         </p>
       </form>
     </div>

@@ -28,6 +28,7 @@ import {
 } from "@/lib/storefrontInfo";
 import { formatBRL } from "@/lib/format";
 import StoreNotFound from "./StoreNotFound";
+import { TenantBlockedGate } from "@/components/access/TenantBlockedGate";
 
 function StoreLogoMark({ logo, name }: { logo: string; name: string }) {
   if (isLogoImageUrl(logo)) {
@@ -225,6 +226,10 @@ export default function StoreLayout() {
 
   if (error || !store) {
     return <StoreNotFound />;
+  }
+
+  if (!store.tenant?.active) {
+    return <TenantBlockedGate storeName={store.name} />;
   }
 
   const tenant = storeToStorefrontTenant(store);

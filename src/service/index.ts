@@ -10,6 +10,7 @@ import { ProductService } from "./product.service";
 import { StoreConfigService } from "./store-config.service";
 import { StoreService } from "./store.service";
 import { UploadService } from "./upload.service";
+import { LicenseService } from "./license.service";
 
 const storeService = new StoreService(apiClient);
 const categoryService = new CategoryService(apiClient);
@@ -22,6 +23,7 @@ const storeConfigService = new StoreConfigService(apiClient);
 const paymentFormService = new PaymentFormService(apiClient);
 const paymentService = new PaymentService(apiClient);
 const documentsService = new DocumentsService(apiClient);
+const licenseService = new LicenseService(apiClient);
 
 export {
     storeService,
@@ -35,4 +37,5 @@ export {
     paymentService,
     uploadService,
     documentsService,
+    licenseService,
 };

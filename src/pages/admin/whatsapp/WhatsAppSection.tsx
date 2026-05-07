@@ -1,5 +1,6 @@
 import { useEvolution } from "@/hooks/use-evolution";
 import { useStore } from "@/contexts/StoreContext";
+import { useLicense } from "@/contexts/LicenseContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -25,8 +26,10 @@ const statusLabel: Record<string, string> = {
 
 export default function WhatsAppSection() {
   const { store } = useStore();
+  const { hasFeature } = useLicense();
   const ev = useEvolution();
   const hasWhats = !!store?.whatsAppNumber;
+  const whatsappEnabled = hasFeature("whatsapp");
   const tone =
     (ev.status && statusTone[ev.status]) ?? "bg-muted text-muted-foreground border-border";
   const label = (ev.status && statusLabel[ev.status]) ?? ev.status ?? "Não conectado";
@@ -68,10 +71,18 @@ export default function WhatsAppSection() {
           Preencha o número de WhatsApp da loja na aba <strong>Geral</strong> antes de conectar.
         </div>
       )}
+      {!whatsappEnabled && (
+        <div className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+          O seu plano atual não inclui integração com WhatsApp. Faça upgrade para usar este recurso.
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {!ev.isConfigured ? (
-          <Button onClick={() => void ev.createInstance()} disabled={!hasWhats || ev.isCreating}>
+          <Button
+            onClick={() => void ev.createInstance()}
+            disabled={!hasWhats || ev.isCreating || !whatsappEnabled}
+          >
             {ev.isCreating ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -88,7 +99,7 @@ export default function WhatsAppSection() {
             <Button
               variant="outline"
               onClick={() => void ev.checkConnectionStatus()}
-              disabled={ev.isCheckingStatus}
+              disabled={ev.isCheckingStatus || !whatsappEnabled}
             >
               {ev.isCheckingStatus ? (
                 <>
@@ -101,7 +112,10 @@ export default function WhatsAppSection() {
                 </>
               )}
             </Button>
-            <Button onClick={() => void ev.reconnect()} disabled={ev.isConnecting}>
+            <Button
+              onClick={() => void ev.reconnect()}
+              disabled={ev.isConnecting || !whatsappEnabled}
+            >
               {ev.isConnecting ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -116,7 +130,7 @@ export default function WhatsAppSection() {
             <Button
               variant="outline"
               onClick={() => void ev.restart()}
-              disabled={ev.isRestarting}
+              disabled={ev.isRestarting || !whatsappEnabled}
             >
               {ev.isRestarting ? (
                 <>
@@ -133,7 +147,7 @@ export default function WhatsAppSection() {
               variant="outline"
               className="text-destructive"
               onClick={() => void ev.removeInstance()}
-              disabled={ev.isDeleting}
+              disabled={ev.isDeleting || !whatsappEnabled}
             >
               <Trash2 className="h-3.5 w-3.5 mr-1.5" /> Remover instância
             </Button>

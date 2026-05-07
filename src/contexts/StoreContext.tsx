@@ -1,12 +1,9 @@
-import { StoreService } from "@/service/store.service";
 import { Store } from "@/types/store";
-import { apiClient } from "@/service/api";
 import React, {
     createContext,
     useContext,
     useState,
     useCallback,
-    useEffect,
 } from "react";
 import { storeService } from "@/service";
 

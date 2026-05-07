@@ -15,11 +15,12 @@ import {
 import { toast } from "sonner";
 import { useStore } from "@/contexts/StoreContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { storeConfigService, storeService, uploadService } from "@/service";
+import { licenseService, storeConfigService, storeService, uploadService } from "@/service";
 import { Loader2, Plus, Search, Upload } from "lucide-react";
 import { THEME_PALETTES, ThemeColors, ThemePaletteName, themeColorsFromPalette } from "@/types/theme";
 import type { StoreConfig } from "@/types/store-config";
 import type { Store, UpdateStoreDto } from "@/types/store";
+import type { License } from "@/types/license";
 import { CrudDataTable } from "@/components/crud/CrudDataTable";
 import {
   paymentFormTableActions,
@@ -122,10 +123,8 @@ export default function AdminSettings() {
   const [cfgPaletteOverride, setCfgPaletteOverride] = useState<
     ThemePaletteName | ""
   >("");
-  const [licenseKeyDisp, setLicenseKeyDisp] = useState<string>("—");
-  const [licenseValidDisp, setLicenseValidDisp] = useState<string>("—");
-  const [licenseExpiryDisp, setLicenseExpiryDisp] = useState<string>("—");
-  const [remainingDaysDisp, setRemainingDaysDisp] = useState<string>("—");
+  const [licenseInfo, setLicenseInfo] = useState<License | null>(null);
+  const [licenseInfoLoading, setLicenseInfoLoading] = useState(false);
   const [interest, setInterest] = useState<string>("0");
   const [fine, setFine] = useState<string>("0");
 
@@ -164,27 +163,6 @@ export default function AdminSettings() {
         setPreferStoreDefaultCustomer(!!cfg.preferStoreDefaultCustomer);
         setOnlyStoreCustomers(!!cfg.onlyStoreCustomers);
         setCfgPaletteOverride(cfg.themePalette ?? "");
-        setLicenseKeyDisp(cfg.licenseKey ? "············" : "—");
-        setLicenseValidDisp(
-          cfg.licenseValid === undefined
-            ? "—"
-            : cfg.licenseValid
-              ? "Válida"
-              : "Inválida",
-        );
-        const exp = cfg.licenceExpiryDate
-          ? new Date(
-            typeof cfg.licenceExpiryDate === "string"
-              ? cfg.licenceExpiryDate
-              : cfg.licenceExpiryDate,
-          ).toLocaleDateString()
-          : "—";
-        setLicenseExpiryDisp(exp);
-        setRemainingDaysDisp(
-          cfg.remainingLicenseDays != null
-            ? String(cfg.remainingLicenseDays)
-            : "—",
-        );
         setInterest(String(cfg.interest ?? 0));
         setFine(String(cfg.fine ?? 0));
         if (!cancelled) {
@@ -204,6 +182,42 @@ export default function AdminSettings() {
     };
   }, [store?.id]);
 
+  useEffect(() => {
+    let cancelled = false;
+    if (!store?.tenant?.id) {
+      setLicenseInfo(null);
+      return;
+    }
+
+    const tenantLicense = store.tenant.license ?? null;
+    if (tenantLicense) {
+      setLicenseInfo(tenantLicense);
+      return;
+    }
+
+    setLicenseInfoLoading(true);
+    void (async () => {
+      try {
+        const res = await licenseService.findLicense(store.tenant.id);
+        if (!cancelled) {
+          setLicenseInfo(res.data ?? null);
+        }
+      } catch {
+        if (!cancelled) {
+          setLicenseInfo(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setLicenseInfoLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [store?.tenant?.id, store?.tenant?.license]);
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!store) return;
     const { name, value } = e.target;
@@ -217,11 +231,9 @@ export default function AdminSettings() {
         subdomain: newSlug,
       }));
     } else if (name === "cellphone") {
-      // Store only digits, formatting will be applied on display
       const digitsValue = digitsOnly(value).slice(0, 11);
       setFormData((prev) => ({ ...prev, [name]: digitsValue }));
     } else if (name === "whatsAppNumber") {
-      // Store only digits, formatting will be applied on display
       const digitsValue = digitsOnly(value).slice(0, 10);
       setFormData((prev) => ({ ...prev, [name]: digitsValue }));
     } else {
@@ -519,21 +531,21 @@ export default function AdminSettings() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cellphone">Celular</Label>
-                <Input 
-                  id="cellphone" 
-                  name="cellphone" 
-                  placeholder="(DD) 9 8176-0298" 
-                  value={formatPhoneStoreInput(formData.cellphone)} 
+                <Input
+                  id="cellphone"
+                  name="cellphone"
+                  placeholder="(DD) 9 8176-0298"
+                  value={formatPhoneStoreInput(formData.cellphone)}
                   onChange={handleInputChange}
                 />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="whatsAppNumber">WhatsApp</Label>
-                <Input 
-                  id="whatsAppNumber" 
-                  name="whatsAppNumber" 
-                  placeholder="(DD) 8176-0298" 
-                  value={formatWhatsappStoreInput(formData.whatsAppNumber)} 
+                <Input
+                  id="whatsAppNumber"
+                  name="whatsAppNumber"
+                  placeholder="(DD) 8176-0298"
+                  value={formatWhatsappStoreInput(formData.whatsAppNumber)}
                   onChange={handleInputChange}
                 />
               </div>
@@ -664,26 +676,66 @@ export default function AdminSettings() {
               <section className="rounded-xl border border-border bg-card p-6 space-y-4">
                 <h3 className="font-semibold">Licenciamento</h3>
                 <p className="text-sm text-muted-foreground">
-                  Informação de referência; alterações ficam por fora deste formulário quando aplicável ao provedor da licença.
+                  Informações da licença da loja.
                 </p>
-                <div className="grid sm:grid-cols-2 gap-3 text-sm">
-                  <div>
-                    <div className="text-xs text-muted-foreground">Chave</div>
-                    <div className="font-mono">{licenseKeyDisp}</div>
+                {licenseInfoLoading ? (
+                  <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Carregando licença...
                   </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">Status</div>
-                    <div>{licenseValidDisp}</div>
+                ) : (
+                  <div className="grid sm:grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <div className="text-xs text-muted-foreground">Status</div>
+                      <div>{licenseInfo?.active ? "Ativa" : "Inativa"}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">Tipo</div>
+                      <div className="uppercase">{licenseInfo?.licenseType ?? "—"}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">Início</div>
+                      <div>
+                        {licenseInfo?.startDate
+                          ? new Date(licenseInfo.startDate).toLocaleDateString("pt-BR")
+                          : "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">Expiração</div>
+                      <div>
+                        {licenseInfo?.expirationDate
+                          ? new Date(licenseInfo.expirationDate).toLocaleDateString("pt-BR")
+                          : "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">Dias restantes</div>
+                      <div>
+                        {licenseInfo?.expirationDate
+                          ? Math.max(
+                            0,
+                            Math.ceil(
+                              (new Date(licenseInfo.expirationDate).getTime() - Date.now()) /
+                              (1000 * 60 * 60 * 24),
+                            ),
+                          )
+                          : "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">Código de ativação usado</div>
+                      <div>{licenseInfo?.activationUsed ? "Sim" : "Não"}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">Feature WhatsApp</div>
+                      <div>{licenseInfo?.features?.whatsapp ? "Habilitada" : "Bloqueada"}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">Feature Financeiro</div>
+                      <div>{licenseInfo?.features?.financial ? "Habilitada" : "Bloqueada"}</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">Expiração</div>
-                    <div>{licenseExpiryDisp}</div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">Dias restantes</div>
-                    <div>{remainingDaysDisp}</div>
-                  </div>
-                </div>
+                )}
               </section>
 
               <section className="rounded-xl border border-border bg-card p-6 space-y-5">

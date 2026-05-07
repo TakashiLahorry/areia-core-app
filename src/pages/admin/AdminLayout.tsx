@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users, Command,
+  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users, Command, MessageCircle, Minimize2, Send,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -20,10 +20,15 @@ import {
 import { applyThemeVariables, resolveThemeForStore } from "@/lib/tenantTheme";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStore } from "@/contexts/StoreContext";
+import { useLicense } from "@/contexts/LicenseContext";
 import { customerService, orderService, productService, storeConfigService } from "@/service";
 import { THEME_PALETTES, isPersistedThemeColors, themeColorsFromPalette, type ThemePaletteName } from "@/types/theme";
 import type { StoreConfig } from "@/types/store-config";
 import { toast } from "sonner";
+import { LicenseActivationGate } from "@/components/license/LicenseActivationGate";
+import { TenantBlockedGate } from "@/components/access/TenantBlockedGate";
+import { Textarea } from "@/components/ui/textarea";
+import { whatsappHrefWithMessage } from "@/lib/storefrontInfo";
 
 const nav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -35,7 +40,9 @@ const nav = [
 ];
 
 export default function AdminLayout() {
+  const supportWhatsapp = import.meta.env.VITE_SUPPORT_WHATSAPP_NUMBER;
   const { user, isLoading: authIsLoading, logout } = useAuth();
+  const { isLoading: licenseLoading, isValid: isLicenseValid } = useLicense();
   const {
     store,
     isLoading: storeLoading,
@@ -53,6 +60,8 @@ export default function AdminLayout() {
   const [allProducts, setAllProducts] = useState<Array<{ id: string; name: string }>>([]);
   const [allCustomers, setAllCustomers] = useState<Array<{ id: string; name: string }>>([]);
   const [searchLoaded, setSearchLoaded] = useState(false);
+  const [supportMinimized, setSupportMinimized] = useState(true);
+  const [supportMessage, setSupportMessage] = useState("");
 
   useEffect(() => {
     if (!authIsLoading && user?.tenant) {
@@ -169,12 +178,63 @@ export default function AdminLayout() {
     navigate(to);
   };
 
+  const handleContactSupport = () => {
+    const trimmedMessage = supportMessage.trim();
+    if (!trimmedMessage) {
+      toast.error("Digite uma mensagem curta para o suporte.");
+      return;
+    }
+    if (!supportWhatsapp?.trim()) {
+      toast.error("Número de suporte não configurado.");
+      return;
+    }
+
+    const message = [
+      "Olá, suporte Areia! Preciso de ajuda.",
+      "",
+      "📌 *Dados do cliente*",
+      `- Loja: ${store?.name ?? "Não identificada"}`,
+      `- Usuário: ${user?.name ?? "Não informado"}`,
+      `- E-mail: ${user?.email ?? "Não informado"}`,
+      "",
+      "🛠️ *Resumo do problema*",
+      trimmedMessage,
+    ].join("\n");
+
+    const url = whatsappHrefWithMessage(supportWhatsapp, message);
+    if (!url) {
+      toast.error("Não foi possível montar o link de suporte.");
+      return;
+    }
+
+    window.open(url, "_blank");
+    setSupportMessage("");
+    setSupportMinimized(true);
+    toast.success("Redirecionando para o WhatsApp do suporte.");
+  };
+
   if (authIsLoading || storeLoading || !store) {
     return (
       <div className="flex h-screen items-center justify-center">
         <span>{storeError ? `Erro: ${storeError}` : authIsLoading ? "Restaurando sessão..." : "Carregando loja..."}</span>
       </div>
     );
+  }
+
+  if (!store.tenant?.active) {
+    return <TenantBlockedGate storeName={store.name} />;
+  }
+
+  if (licenseLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <span>Validando licença da loja...</span>
+      </div>
+    );
+  }
+
+  if (!isLicenseValid) {
+    return <LicenseActivationGate />;
   }
 
   return (
@@ -359,6 +419,52 @@ export default function AdminLayout() {
           </CommandGroup>
         </CommandList>
       </CommandDialog>
+      <div className="fixed bottom-4 right-4 z-50">
+        {supportMinimized ? (
+          <Button
+            type="button"
+            className="rounded-full h-12 px-4 shadow-lg gap-2"
+            onClick={() => setSupportMinimized(false)}
+          >
+            <MessageCircle className="h-4 w-4" />
+            Suporte
+          </Button>
+        ) : (
+          <div className="w-[320px] rounded-xl border border-border bg-card shadow-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-semibold">Falar com suporte</p>
+                <p className="text-xs text-muted-foreground">Envio rápido via WhatsApp</p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setSupportMinimized(true)}
+              >
+                <Minimize2 className="h-4 w-4" />
+              </Button>
+            </div>
+            <Textarea
+              value={supportMessage}
+              onChange={(e) => setSupportMessage(e.target.value)}
+              placeholder="Descreva rapidamente seu problema..."
+              className="min-h-24 resize-none"
+              maxLength={300}
+            />
+            <Button
+              type="button"
+              className="w-full gap-2"
+              disabled={!supportWhatsapp?.trim()}
+              onClick={handleContactSupport}
+            >
+              <Send className="h-4 w-4" />
+              Enviar para suporte
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

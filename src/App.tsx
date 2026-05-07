@@ -32,6 +32,7 @@ import StoreOrderLookup from "./pages/store/StoreOrderLookup";
 import StoreOrder from "./pages/store/StoreOrder";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { StoreProvider } from "./contexts/StoreContext";
+import { LicenseProvider } from "./contexts/LicenseContext";
 import { AdminSplashScreen } from "./components/AdminSplashScreen";
 
 const queryClient = new QueryClient();
@@ -78,7 +79,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function AdminLayoutWithStore() {
   return (
     <StoreProvider>
-      <AdminLayout />
+      <LicenseProvider>
+        <AdminLayout />
+      </LicenseProvider>
     </StoreProvider>
   );
 }

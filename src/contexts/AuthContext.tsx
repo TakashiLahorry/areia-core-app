@@ -40,8 +40,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     "/auth/me",
                 );
 
-                console.log(response.data);
-
                 if (response.data.valid) {
                     setUser(response.data.user);
                 } else {
