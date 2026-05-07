@@ -4,6 +4,7 @@
 interface ImportMetaEnv {
   readonly VITE_SALES_WHATSAPP_NUMBER: string;
   readonly VITE_SUPPORT_WHATSAPP_NUMBER: string;
+  readonly VITE_SUPPORT_EVOLUTION_INSTANCE_ID: string;
 }
 
 interface ImportMeta {

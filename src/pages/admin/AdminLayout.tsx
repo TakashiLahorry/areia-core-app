@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users, Command, MessageCircle, Minimize2, Send,
+  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users, Command, MessageCircle, Minimize2, Send, Loader2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,8 @@ import { toast } from "sonner";
 import { LicenseActivationGate } from "@/components/license/LicenseActivationGate";
 import { TenantBlockedGate } from "@/components/access/TenantBlockedGate";
 import { Textarea } from "@/components/ui/textarea";
-import { whatsappHrefWithMessage } from "@/lib/storefrontInfo";
+import { evolutionMessageService } from "@/service/evolution";
+import { digitsOnly } from "@/lib/brazil-contact";
 
 const nav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -40,6 +41,7 @@ const nav = [
 ];
 
 export default function AdminLayout() {
+  const supportInstanceId = import.meta.env.VITE_SUPPORT_EVOLUTION_INSTANCE_ID;
   const supportWhatsapp = import.meta.env.VITE_SUPPORT_WHATSAPP_NUMBER;
   const { user, isLoading: authIsLoading, logout } = useAuth();
   const { isLoading: licenseLoading, isValid: isLicenseValid } = useLicense();
@@ -62,6 +64,7 @@ export default function AdminLayout() {
   const [searchLoaded, setSearchLoaded] = useState(false);
   const [supportMinimized, setSupportMinimized] = useState(true);
   const [supportMessage, setSupportMessage] = useState("");
+  const [supportSending, setSupportSending] = useState(false);
 
   useEffect(() => {
     if (!authIsLoading && user?.tenant) {
@@ -178,7 +181,7 @@ export default function AdminLayout() {
     navigate(to);
   };
 
-  const handleContactSupport = () => {
+  const handleContactSupport = async () => {
     const trimmedMessage = supportMessage.trim();
     if (!trimmedMessage) {
       toast.error("Digite uma mensagem curta para o suporte.");
@@ -186,6 +189,10 @@ export default function AdminLayout() {
     }
     if (!supportWhatsapp?.trim()) {
       toast.error("Número de suporte não configurado.");
+      return;
+    }
+    if (!supportInstanceId?.trim()) {
+      toast.error("Instância Evolution de suporte não configurada.");
       return;
     }
 
@@ -201,16 +208,26 @@ export default function AdminLayout() {
       trimmedMessage,
     ].join("\n");
 
-    const url = whatsappHrefWithMessage(supportWhatsapp, message);
-    if (!url) {
-      toast.error("Não foi possível montar o link de suporte.");
+    const targetNumber = digitsOnly(supportWhatsapp);
+    if (!targetNumber) {
+      toast.error("Número de suporte inválido.");
       return;
     }
-
-    window.open(url, "_blank");
-    setSupportMessage("");
-    setSupportMinimized(true);
-    toast.success("Redirecionando para o WhatsApp do suporte.");
+    try {
+      setSupportSending(true);
+      await evolutionMessageService.sendText(supportInstanceId, {
+        number: targetNumber,
+        text: message,
+      });
+      setSupportMessage("");
+      setSupportMinimized(true);
+      toast.success("Mensagem enviada ao suporte.");
+    } catch (error) {
+      console.error(error);
+      toast.error("Falha ao enviar mensagem para o suporte.");
+    } finally {
+      setSupportSending(false);
+    }
   };
 
   if (authIsLoading || storeLoading || !store) {
@@ -441,6 +458,7 @@ export default function AdminLayout() {
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8"
+                disabled={supportSending}
                 onClick={() => setSupportMinimized(true)}
               >
                 <Minimize2 className="h-4 w-4" />
@@ -452,15 +470,25 @@ export default function AdminLayout() {
               placeholder="Descreva rapidamente seu problema..."
               className="min-h-24 resize-none"
               maxLength={300}
+              disabled={supportSending}
             />
             <Button
               type="button"
               className="w-full gap-2"
-              disabled={!supportWhatsapp?.trim()}
+              disabled={!supportWhatsapp?.trim() || !supportInstanceId?.trim() || supportSending}
               onClick={handleContactSupport}
             >
-              <Send className="h-4 w-4" />
-              Enviar para suporte
+              {supportSending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Enviando...
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" />
+                  Enviar para suporte
+                </>
+              )}
             </Button>
           </div>
         )}

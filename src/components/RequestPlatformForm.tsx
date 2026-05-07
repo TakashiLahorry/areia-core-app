@@ -5,10 +5,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Check } from "lucide-react";
-import { whatsappHrefWithMessage } from "@/lib/storefrontInfo";
+import { digitsOnly } from "@/lib/brazil-contact";
+import { evolutionMessageService } from "@/service/evolution";
 
 export function RequestPlatformForm() {
-  const salesWhatsapp = import.meta.env.VITE_SALES_WHATSAPP_NUMBER;
+  const supportInstanceId = import.meta.env.VITE_SUPPORT_EVOLUTION_INSTANCE_ID;
+  const supportWhatsapp = import.meta.env.VITE_SUPPORT_WHATSAPP_NUMBER;
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -35,7 +37,7 @@ export function RequestPlatformForm() {
       return;
     }
 
-    if (!salesWhatsapp?.trim()) {
+    if (!supportInstanceId?.trim() || !supportWhatsapp?.trim()) {
       alert("Configuração de contato indisponível no momento.");
       setIsLoading(false);
       return;
@@ -54,22 +56,26 @@ export function RequestPlatformForm() {
       "Aguardo o retorno. Obrigado!",
     ].join("\n");
 
-    const whatsappURL = whatsappHrefWithMessage(salesWhatsapp, message);
-    if (!whatsappURL) {
-      alert("Não foi possível montar o link de contato.");
+    const targetNumber = digitsOnly(supportWhatsapp);
+    if (!targetNumber) {
+      alert("Número de contato inválido.");
       setIsLoading(false);
       return;
     }
-
-    window.open(whatsappURL, "_blank");
-
-    // Mostrar mensagem de sucesso
-    setShowSuccess(true);
-    setFormData({ name: "", email: "", phone: "", storeName: "", message: "" });
-
-    // Limpar mensagem de sucesso após 5 segundos
-    setTimeout(() => setShowSuccess(false), 5000);
-    setIsLoading(false);
+    try {
+      await evolutionMessageService.sendText(supportInstanceId, {
+        number: targetNumber,
+        text: message,
+      });
+      setShowSuccess(true);
+      setFormData({ name: "", email: "", phone: "", storeName: "", message: "" });
+      setTimeout(() => setShowSuccess(false), 5000);
+    } catch (error) {
+      console.error(error);
+      alert("Não foi possível enviar sua solicitação agora.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -165,7 +171,7 @@ export function RequestPlatformForm() {
         </Button>
 
         <p className="text-center text-sm text-muted-foreground">
-          Após clicar em enviar, você será redirecionado para o WhatsApp com a mensagem pronta.
+          Sua solicitação será enviada diretamente para nosso WhatsApp de atendimento.
         </p>
       </form>
     </div>
