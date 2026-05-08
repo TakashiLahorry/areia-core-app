@@ -1,5 +1,10 @@
 
-import { Auth, AuthResponse } from "@/types/auth";
+import {
+    Auth,
+    AuthResponse,
+    PasswordResetConfirmPayload,
+    PasswordResetRequestPayload,
+} from "@/types/auth";
 import { ApiClient, ApiResponse, clearToken, setToken } from "./api";
 
 
@@ -20,6 +25,22 @@ export class AuthService {
         }
 
         return response;
+    }
+
+    async requestPasswordReset(
+        payload: PasswordResetRequestPayload,
+    ): Promise<ApiResponse<{ message?: string }>> {
+        return this.client.post<{ message?: string }>("/auth/password-reset/request", {
+            body: payload,
+        });
+    }
+
+    async confirmPasswordReset(
+        payload: PasswordResetConfirmPayload,
+    ): Promise<ApiResponse<{ message?: string }>> {
+        return this.client.post<{ message?: string }>("/auth/password-reset/confirm", {
+            body: payload,
+        });
     }
 
     logout(): void {

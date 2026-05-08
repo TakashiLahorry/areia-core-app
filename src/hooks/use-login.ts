@@ -26,8 +26,6 @@ export const useLogin = () => {
         e.preventDefault();
         setIsLoading(true);
 
-        console.log(formData.accessCode, formData.password)
-
         try {
             const success = await login(formData.accessCode, formData.password);
             if (!success) {
@@ -35,6 +33,7 @@ export const useLogin = () => {
                 return;
             }
 
+            localStorage.setItem("last_access_code", formData.accessCode.trim());
             sessionStorage.setItem("admin_splash_after_login", "1");
             navigate('/admin');
         } catch {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,14 @@ import { buildOrderConfirmationMessage } from "@/lib/whatsapp-templates";
 import type { Order } from "@/types/order";
 
 type Tab = "all" | "active" | "done";
+type PeriodPreset = "7d" | "15d" | "30d" | "90d" | "custom";
+
+const PRESET_DAYS: Record<Exclude<PeriodPreset, "custom">, number> = {
+  "7d": 7,
+  "15d": 15,
+  "30d": 30,
+  "90d": 90,
+};
 
 const ACTIVE_STATUS: OrderStatus[] = [
   OrderStatus.PENDING,
@@ -49,13 +57,39 @@ export default function AdminOrders() {
     handleDelete,
   } = useOrder();
   const [tab, setTab] = useState<Tab>("all");
+  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>("30d");
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
   const [busyDownloadOrderIds, setBusyDownloadOrderIds] = useState<Record<string, boolean>>({});
   const [busyWhatsappOrderIds, setBusyWhatsappOrderIds] = useState<Record<string, boolean>>({});
 
-  const filtered = orders.filter((o) => {
-    if (tab === "active") return ACTIVE_STATUS.includes(o.status);
-    if (tab === "done") return DONE_STATUS.includes(o.status);
+  const now = new Date();
+  const periodRange = useMemo(() => {
+    if (periodPreset === "custom") {
+      const start = customStartDate ? new Date(`${customStartDate}T00:00:00`) : null;
+      const end = customEndDate ? new Date(`${customEndDate}T23:59:59.999`) : null;
+      return { start, end };
+    }
+
+    const days = PRESET_DAYS[periodPreset];
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - (days - 1));
+    return { start, end: now };
+  }, [periodPreset, customStartDate, customEndDate, now]);
+
+  const inRange = (value: Date | string) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return false;
+    if (periodRange.start && date < periodRange.start) return false;
+    if (periodRange.end && date > periodRange.end) return false;
     return true;
+  };
+
+  const filtered = orders.filter((o) => {
+    if (tab === "active" && !ACTIVE_STATUS.includes(o.status)) return false;
+    if (tab === "done" && !DONE_STATUS.includes(o.status)) return false;
+    return inRange(o.createdAt);
   });
 
   const handleEditOrder = (orderId: string) => {
@@ -147,7 +181,7 @@ export default function AdminOrders() {
             Pedidos
           </h2>
           <p className="text-sm text-muted-foreground">
-            {orders.length} pedidos cadastrados.
+            {filtered.length} pedidos no período ({orders.length} no total).
           </p>
         </div>
         <Button variant="outline" className="gap-1.5">
@@ -183,6 +217,33 @@ export default function AdminOrders() {
             className="pl-8 h-9"
           />
         </div>
+        <select
+          value={periodPreset}
+          onChange={(event) => setPeriodPreset(event.target.value as PeriodPreset)}
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+        >
+          <option value="7d">Últimos 7 dias</option>
+          <option value="15d">Últimos 15 dias</option>
+          <option value="30d">Últimos 30 dias</option>
+          <option value="90d">Últimos 90 dias</option>
+          <option value="custom">Período manual</option>
+        </select>
+        {periodPreset === "custom" && (
+          <>
+            <Input
+              type="date"
+              value={customStartDate}
+              onChange={(event) => setCustomStartDate(event.target.value)}
+              className="h-9 w-[150px]"
+            />
+            <Input
+              type="date"
+              value={customEndDate}
+              onChange={(event) => setCustomEndDate(event.target.value)}
+              className="h-9 w-[150px]"
+            />
+          </>
+        )}
       </div>
 
       <div className="rounded-xl border border-border bg-card overflow-hidden">

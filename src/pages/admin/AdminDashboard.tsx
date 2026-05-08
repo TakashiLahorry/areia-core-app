@@ -2,22 +2,40 @@ import { ArrowUpRight, ShoppingCart, Package, DollarSign, Users, TrendingUp } fr
 import { formatBRL, formatRelative, orderStatusLabel, orderStatusTone } from "@/lib/format";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { useStore } from "@/contexts/StoreContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLicense } from "@/contexts/LicenseContext";
 import { useEffect, useMemo, useState } from "react";
-import { customerService, orderService, productService } from "@/service";
+import { accountsReceivableInfoService, customerService, orderService, productService } from "@/service";
 import type { Order, OrderStatus } from "@/types/order";
 import type { Product } from "@/types/product";
 import type { Customer } from "@/types/customer";
+import type { AccountsReceivableInfo } from "@/types/accounts-receivable-info";
 import { Loader2 } from "lucide-react";
+
+type PeriodPreset = "7d" | "15d" | "30d" | "90d" | "custom";
+
+const PRESET_DAYS: Record<Exclude<PeriodPreset, "custom">, number> = {
+  "7d": 7,
+  "15d": 15,
+  "30d": 30,
+  "90d": 90,
+};
 
 export default function AdminDashboard() {
   const { store } = useStore();
   const { user } = useAuth();
+  const { hasFeature } = useLicense();
+  const financialEnabled = hasFeature("financial");
   const [isLoading, setIsLoading] = useState(true);
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [receivableInstallments, setReceivableInstallments] = useState<AccountsReceivableInfo[]>([]);
+  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>("30d");
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -25,20 +43,25 @@ export default function AdminDashboard() {
     void (async () => {
       setIsLoading(true);
       try {
-        const [ordersRes, productsRes, customersRes] = await Promise.all([
+        const [ordersRes, productsRes, customersRes, receivablesRes] = await Promise.all([
           orderService.findOrders(store.id),
           productService.findProducts(store.id),
           customerService.findCustomers(store.id),
+          financialEnabled
+            ? accountsReceivableInfoService.findAccountsReceivableInfos(store.id)
+            : Promise.resolve({ data: [] as AccountsReceivableInfo[] }),
         ]);
         if (cancelled) return;
         setOrders(ordersRes.data ?? []);
         setProducts(productsRes.data ?? []);
         setCustomers(customersRes.data ?? []);
+        setReceivableInstallments(receivablesRes.data ?? []);
       } catch {
         if (cancelled) return;
         setOrders([]);
         setProducts([]);
         setCustomers([]);
+        setReceivableInstallments([]);
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -47,21 +70,59 @@ export default function AdminDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [store?.id]);
+  }, [store?.id, financialEnabled]);
 
   const now = new Date();
-  const { revenue30d, orders30d, bars } = useMemo(() => {
-    const revenue = orders
-      .filter((o) => {
-        const d = new Date(o.createdAt);
-        return !Number.isNaN(d.getTime()) && now.getTime() - d.getTime() <= 30 * 24 * 60 * 60 * 1000;
-      })
-      .reduce((sum, o) => sum + Number(o.total || 0), 0);
+  const periodRange = useMemo(() => {
+    if (periodPreset === "custom") {
+      const start = customStartDate ? new Date(`${customStartDate}T00:00:00`) : null;
+      const end = customEndDate ? new Date(`${customEndDate}T23:59:59.999`) : null;
+      return { start, end };
+    }
 
-    const recentOrders = orders.filter((o) => {
-      const d = new Date(o.createdAt);
-      return !Number.isNaN(d.getTime()) && now.getTime() - d.getTime() <= 30 * 24 * 60 * 60 * 1000;
-    }).length;
+    const days = PRESET_DAYS[periodPreset];
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - (days - 1));
+    return { start, end: now };
+  }, [periodPreset, customStartDate, customEndDate, now]);
+
+  const inRange = (value: Date | string | null | undefined) => {
+    if (!value) return false;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return false;
+    if (periodRange.start && date < periodRange.start) return false;
+    if (periodRange.end && date > periodRange.end) return false;
+    return true;
+  };
+  const {
+    salesReceived30d,
+    receivablesCreated30d,
+    receivablesOverdueTotal,
+    receivablesReceived30d,
+    orders30d,
+    bars,
+  } = useMemo(() => {
+    const salesRevenue = orders
+      .filter((o) => inRange(o.createdAt))
+      .reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const receivablesCreated = receivableInstallments
+      .filter((i) => inRange(i.createdAt))
+      .reduce((sum, i) => sum + Number(i.totalAmount ?? i.amount ?? 0), 0);
+
+    const receivablesOverdue = receivableInstallments
+      .filter((i) => i.status === "overdue")
+      .reduce((sum, i) => sum + Number(i.totalAmount ?? i.amount ?? 0), 0);
+
+    const receivablesReceived = receivableInstallments
+      .filter((i) => {
+        if (i.status !== "paid") return false;
+        return inRange(i.paymentDate);
+      })
+      .reduce((sum, i) => sum + Number(i.totalAmount ?? i.amount ?? 0), 0);
+
+
+    const recentOrders = orders.filter((o) => inRange(o.createdAt)).length;
 
     const dayBuckets = Array.from({ length: 14 }, (_, i) => {
       const d = new Date(now);
@@ -73,24 +134,66 @@ export default function AdminDashboard() {
     const daily = dayBuckets.map((day) => {
       const start = day.getTime();
       const end = start + 24 * 60 * 60 * 1000;
-      const value = orders.reduce((sum, o) => {
+      const salesDay = orders.reduce((sum, o) => {
         const created = new Date(o.createdAt).getTime();
         if (Number.isNaN(created)) return sum;
         return created >= start && created < end ? sum + Number(o.total || 0) : sum;
       }, 0);
-      return value;
+
+      if (!financialEnabled) {
+        return salesDay;
+      }
+
+      const receivablesDay = receivableInstallments.reduce((sum, i) => {
+        if (i.status !== "paid" || !i.paymentDate) return sum;
+        const paidAt = new Date(i.paymentDate).getTime();
+        if (Number.isNaN(paidAt)) return sum;
+        return paidAt >= start && paidAt < end ? sum + Number(i.totalAmount ?? i.amount ?? 0) : sum;
+      }, 0);
+
+      return salesDay + receivablesDay;
     });
 
     return {
-      revenue30d: revenue,
+      salesReceived30d: salesRevenue,
+      receivablesCreated30d: receivablesCreated,
+      receivablesOverdueTotal: receivablesOverdue,
+      receivablesReceived30d: receivablesReceived,
       orders30d: recentOrders,
       bars: daily,
     };
-  }, [orders]);
+  }, [orders, receivableInstallments, financialEnabled, periodRange.start, periodRange.end]);
+
+  const periodLabel = useMemo(() => {
+    if (periodPreset === "custom") return "período personalizado";
+    return `últimos ${PRESET_DAYS[periodPreset]} dias`;
+  }, [periodPreset]);
 
   const stats = [
-    { label: "Receita 30d", value: formatBRL(revenue30d), delta: `${orders30d} pedidos`, icon: DollarSign },
-    { label: "Pedidos 30d", value: orders30d, delta: `${orders.length} total`, icon: ShoppingCart },
+    { label: `Vendas (${periodLabel})`, value: formatBRL(salesReceived30d), delta: `${orders30d} pedidos`, icon: DollarSign },
+    { label: `Pedidos (${periodLabel})`, value: orders30d, delta: `${orders.length} total`, icon: ShoppingCart },
+    ...(financialEnabled
+      ? [
+        {
+          label: `Contas a receber (${periodLabel})`,
+          value: formatBRL(receivablesCreated30d),
+          delta: "Parcelas geradas",
+          icon: TrendingUp,
+        },
+        {
+          label: `Recebido no financeiro (${periodLabel})`,
+          value: formatBRL(receivablesReceived30d),
+          delta: "Parcelas recebidas",
+          icon: DollarSign,
+        },
+        {
+          label: "Vencidos (financeiro)",
+          value: formatBRL(receivablesOverdueTotal),
+          delta: "Em atraso",
+          icon: TrendingUp,
+        },
+      ]
+      : []),
     { label: "Produtos ativos", value: products.filter((p) => p.active).length, delta: `${products.length} total`, icon: Package },
     { label: "Clientes", value: customers.length, delta: `${customers.filter((c) => c.isActive).length} ativos`, icon: Users },
   ];
@@ -108,12 +211,43 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6 max-w-[1400px]">
-      <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight">Bom dia, {user?.name} 👋</h2>
-        <p className="text-sm text-muted-foreground">Aqui está o resumo da {store?.name} hoje.</p>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h2 className="font-display text-2xl font-bold tracking-tight">Bom dia, {user?.name} 👋</h2>
+          <p className="text-sm text-muted-foreground">Aqui está o resumo da {store?.name} em {periodLabel}.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={periodPreset}
+            onChange={(event) => setPeriodPreset(event.target.value as PeriodPreset)}
+            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          >
+            <option value="7d">Últimos 7 dias</option>
+            <option value="15d">Últimos 15 dias</option>
+            <option value="30d">Últimos 30 dias</option>
+            <option value="90d">Últimos 90 dias</option>
+            <option value="custom">Período manual</option>
+          </select>
+          {periodPreset === "custom" && (
+            <>
+              <Input
+                type="date"
+                value={customStartDate}
+                onChange={(event) => setCustomStartDate(event.target.value)}
+                className="h-9 w-[150px]"
+              />
+              <Input
+                type="date"
+                value={customEndDate}
+                onChange={(event) => setCustomEndDate(event.target.value)}
+                className="h-9 w-[150px]"
+              />
+            </>
+          )}
+        </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="rounded-xl border border-border bg-card p-5 hover-lift">
             <div className="flex items-center justify-between text-muted-foreground">
@@ -133,8 +267,10 @@ export default function AdminDashboard() {
         <div className="lg:col-span-2 rounded-xl border border-border bg-card p-5">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="font-semibold">Receita nos últimos 14 dias</h3>
-              <p className="text-xs text-muted-foreground">Pedidos online + PDV</p>
+              <h3 className="font-semibold">Entradas nos últimos 14 dias</h3>
+              <p className="text-xs text-muted-foreground">
+                {financialEnabled ? "Vendas + recebimentos do financeiro" : "Pedidos online + PDV"}
+              </p>
             </div>
             <Badge variant="outline" className="text-xs">14 dias</Badge>
           </div>

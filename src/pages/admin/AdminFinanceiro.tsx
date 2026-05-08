@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/contexts/StoreContext";
 import { useNavigate } from "react-router-dom";
+import { useLicense } from "@/contexts/LicenseContext";
 import { accountsReceivableInfoService, accountsReceivableService } from "@/service";
 import { AccountsReceivable } from "@/types/accounts-receivable";
 import { AccountsReceivableInfo } from "@/types/accounts-receivable-info";
@@ -12,6 +13,8 @@ import { toast } from "sonner";
 export default function AdminFinanceiro() {
   const navigate = useNavigate();
   const { store } = useStore();
+  const { hasFeature } = useLicense();
+  const financialEnabled = hasFeature("financial");
   const [loading, setLoading] = useState(false);
   const [bookletLoadingId, setBookletLoadingId] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<AccountsReceivable[]>([]);
@@ -35,13 +38,14 @@ export default function AdminFinanceiro() {
   };
 
   useEffect(() => {
+    if (!financialEnabled) return;
     if (!store?.id) return;
     let cancelled = false;
     void loadFinanceData(store.id, () => cancelled);
     return () => {
       cancelled = true;
     };
-  }, [store?.id]);
+  }, [store?.id, financialEnabled]);
 
   const handleOpenInstallmentReceive = (item: AccountsReceivableInfo) => {
     navigate(`/admin/pedidos/recebimento?accountsReceivableInfoId=${item.id}`);
@@ -84,6 +88,26 @@ export default function AdminFinanceiro() {
   const toggleAccountExpanded = (accountId: string) => {
     setExpandedAccounts((prev) => ({ ...prev, [accountId]: !prev[accountId] }));
   };
+
+  if (!financialEnabled) {
+    return (
+      <div className="space-y-5 w-full max-w-3xl">
+        <div>
+          <h2 className="font-display text-2xl font-bold tracking-tight">Financeiro</h2>
+          <p className="text-sm text-muted-foreground">Módulo bloqueado no plano atual.</p>
+        </div>
+        <div className="rounded-xl border border-warning/30 bg-warning/10 p-5 space-y-2">
+          <h3 className="font-semibold text-warning">Recurso indisponível no seu plano</h3>
+          <p className="text-sm text-warning/90">
+            Para gerir contas a receber, parcelas e carnês, faça upgrade para um plano com a feature financeira habilitada.
+          </p>
+          <Button type="button" variant="outline" onClick={() => navigate("/admin/configuracoes")}>
+            Ver opções de melhoria de plano
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5 w-full">

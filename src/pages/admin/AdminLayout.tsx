@@ -6,6 +6,15 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -31,6 +40,8 @@ import { TenantBlockedGate } from "@/components/access/TenantBlockedGate";
 import { Textarea } from "@/components/ui/textarea";
 import { evolutionMessageService } from "@/service/evolution";
 import { digitsOnly } from "@/lib/brazil-contact";
+import { AuthService } from "@/service/auth.service";
+import { apiClient } from "@/service/api";
 
 const nav = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -39,14 +50,14 @@ const nav = [
   { to: "/admin/clientes", label: "Clientes", icon: Users },
   { to: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart },
   { to: "/admin/pdv", label: "PDV", icon: ScanLine },
-  { to: "/admin/financeiro", label: "Financeiro", icon: Landmark },
+  { to: "/admin/financeiro", label: "Financeiro", icon: Landmark, feature: "financial" as const },
 ];
 
 export default function AdminLayout() {
   const supportInstanceId = import.meta.env.VITE_SUPPORT_EVOLUTION_INSTANCE_ID;
   const supportWhatsapp = import.meta.env.VITE_SUPPORT_WHATSAPP_NUMBER;
   const { user, isLoading: authIsLoading, logout } = useAuth();
-  const { isLoading: licenseLoading, isValid: isLicenseValid } = useLicense();
+  const { isLoading: licenseLoading, isValid: isLicenseValid, hasFeature } = useLicense();
   const {
     store,
     isLoading: storeLoading,
@@ -56,7 +67,17 @@ export default function AdminLayout() {
   } = useStore();
   const navigate = useNavigate();
   const loc = useLocation();
-  const current = nav.find((n) => (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)));
+  const navItems = useMemo(
+    () =>
+      nav.filter((item) => {
+        if (item.feature === "financial" && !hasFeature("financial")) {
+          return false;
+        }
+        return true;
+      }),
+    [hasFeature],
+  );
+  const current = navItems.find((n) => (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)));
   const [globalSearch, setGlobalSearch] = useState("");
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
@@ -67,6 +88,14 @@ export default function AdminLayout() {
   const [supportMinimized, setSupportMinimized] = useState(true);
   const [supportMessage, setSupportMessage] = useState("");
   const [supportSending, setSupportSending] = useState(false);
+  const authService = useMemo(() => new AuthService(apiClient), []);
+  const [showForcePasswordModal, setShowForcePasswordModal] = useState(false);
+  const [resetAccessCode, setResetAccessCode] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [recoverySent, setRecoverySent] = useState(false);
+  const [isRequestingResetCode, setIsRequestingResetCode] = useState(false);
+  const [isConfirmingPasswordReset, setIsConfirmingPasswordReset] = useState(false);
 
   useEffect(() => {
     if (!authIsLoading && user?.tenant) {
@@ -79,6 +108,16 @@ export default function AdminLayout() {
       applyThemeVariables(resolveThemeForStore(store));
     }
   }, [store]);
+
+  useEffect(() => {
+    if (!authIsLoading && !licenseLoading && isLicenseValid && user && !user.changedPassword) {
+      setShowForcePasswordModal(true);
+      setResetAccessCode(localStorage.getItem("last_access_code") || "");
+      return;
+    }
+
+    setShowForcePasswordModal(false);
+  }, [authIsLoading, isLicenseValid, licenseLoading, user]);
 
   /** Se `themeColors` ainda não estiver persistido no banco, grava paleta + objeto de cores (ex.: login com config vazia). */
   useEffect(() => {
@@ -232,6 +271,58 @@ export default function AdminLayout() {
     }
   };
 
+  const handleRequestResetCode = async () => {
+    const normalizedAccessCode = resetAccessCode.trim();
+    if (!normalizedAccessCode) {
+      toast.error("Informe o codigo de acesso para receber o codigo de recuperacao.");
+      return;
+    }
+
+    setIsRequestingResetCode(true);
+    try {
+      await authService.requestPasswordReset({
+        accessCode: normalizedAccessCode,
+      });
+      setRecoverySent(true);
+      toast.success("Codigo de recuperacao enviado para o email cadastrado.");
+    } catch (error) {
+      console.error(error);
+      toast.error("Nao foi possivel enviar o codigo de recuperacao.");
+    } finally {
+      setIsRequestingResetCode(false);
+    }
+  };
+
+  const handleConfirmForcedPasswordReset = async () => {
+    const normalizedAccessCode = resetAccessCode.trim();
+    const normalizedRecoveryCode = recoveryCode.trim();
+    const normalizedPassword = newPassword.trim();
+
+    if (!normalizedAccessCode || !normalizedRecoveryCode || !normalizedPassword) {
+      toast.error("Preencha codigo de acesso, codigo de recuperacao e nova senha.");
+      return;
+    }
+
+    setIsConfirmingPasswordReset(true);
+    try {
+      await authService.confirmPasswordReset({
+        accessCode: normalizedAccessCode,
+        recoveryCode: normalizedRecoveryCode,
+        newPassword: normalizedPassword,
+      });
+      toast.success("Senha atualizada com sucesso. Voce sera deslogado para entrar novamente.");
+      localStorage.setItem("last_access_code", normalizedAccessCode);
+      setShowForcePasswordModal(false);
+      logout();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error(error);
+      toast.error("Nao foi possivel atualizar sua senha agora.");
+    } finally {
+      setIsConfirmingPasswordReset(false);
+    }
+  };
+
   if (authIsLoading || storeLoading || !store) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -273,7 +364,7 @@ export default function AdminLayout() {
         </div>
 
         <nav className="px-3 pb-3 p-3  space-y-0.5 flex-1">
-          {nav.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -495,6 +586,68 @@ export default function AdminLayout() {
           </div>
         )}
       </div>
+      <Dialog open={showForcePasswordModal} onOpenChange={() => {}}>
+        <DialogContent className="sm:max-w-md [&>button]:hidden">
+          <DialogHeader>
+            <DialogTitle>Atualizacao obrigatoria de senha</DialogTitle>
+            <DialogDescription>
+              Identificamos que voce ainda esta usando a senha padrao gerada pela plataforma. Para continuar, atualize sua senha agora.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="forced-reset-access-code">Codigo de acesso</Label>
+              <Input
+                id="forced-reset-access-code"
+                value={resetAccessCode}
+                onChange={(event) => setResetAccessCode(event.target.value)}
+                placeholder="FG8TTV"
+              />
+            </div>
+
+            {recoverySent && (
+              <>
+                <div className="space-y-1.5">
+                  <Label htmlFor="forced-reset-recovery-code">Codigo de recuperacao</Label>
+                  <Input
+                    id="forced-reset-recovery-code"
+                    value={recoveryCode}
+                    onChange={(event) => setRecoveryCode(event.target.value)}
+                    placeholder="123456"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="forced-reset-new-password">Nova senha</Label>
+                  <Input
+                    id="forced-reset-new-password"
+                    type="password"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    placeholder="NovaSenha@123"
+                  />
+                </div>
+              </>
+            )}
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            Apos confirmar a nova senha, a plataforma vai deslogar voce para que faca login novamente.
+          </p>
+
+          <DialogFooter>
+            {!recoverySent ? (
+              <Button type="button" onClick={() => void handleRequestResetCode()} disabled={isRequestingResetCode}>
+                {isRequestingResetCode ? "Enviando..." : "Enviar codigo por email"}
+              </Button>
+            ) : (
+              <Button type="button" onClick={() => void handleConfirmForcedPasswordReset()} disabled={isConfirmingPasswordReset}>
+                {isConfirmingPasswordReset ? "Atualizando..." : "Atualizar senha e sair"}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
