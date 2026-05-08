@@ -1,5 +1,5 @@
-import { Link, Outlet } from "react-router-dom";
-import { useEffect, type ReactNode } from "react";
+import { Link, Outlet, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ShoppingBag,
   Search,
@@ -46,6 +46,45 @@ function StoreLogoMark({ logo, name }: { logo: string; name: string }) {
 function StoreHeader() {
   const tenant = useTenant();
   const { count } = useCart();
+  const { store } = usePublicStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const searchWrapperRef = useRef<HTMLDivElement>(null);
+  const query = searchParams.get("q") ?? "";
+  const suggestions = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    const source = (store?.products ?? []).filter((p) => p.active);
+    if (!normalized) return source.slice(0, 8);
+    return source
+      .filter((p) => p.name.toLowerCase().includes(normalized))
+      .slice(0, 8);
+  }, [store?.products, query]);
+
+  useEffect(() => {
+    const handler = (event: MouseEvent) => {
+      if (!searchWrapperRef.current) return;
+      if (!searchWrapperRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const handleQueryChange = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    const normalized = value.trim();
+    if (normalized) {
+      next.set("q", value);
+    } else {
+      next.delete("q");
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const productImageUrl = (product: { images?: string[]; imageUrl?: string }) =>
+    (product.images && product.images[0]) || product.imageUrl || "";
+
   return (
     <header className="sticky top-0 z-30 bg-background/85 backdrop-blur border-b border-border">
       <div className="container h-16 flex items-center gap-4">
@@ -55,9 +94,46 @@ function StoreHeader() {
           </div>
           <span className="font-display font-bold tracking-tight truncate">{tenant.name}</span>
         </Link>
-        <div className="hidden md:flex relative flex-1 max-w-md mx-auto">
+        <div ref={searchWrapperRef} className="hidden md:flex relative flex-1 max-w-md mx-auto">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input placeholder="Buscar produtos…" className="pl-9 h-9 bg-secondary/50 border-transparent focus-visible:bg-background" />
+          <Input
+            value={query}
+            onChange={(e) => handleQueryChange(e.target.value)}
+            onFocus={() => setShowSuggestions(true)}
+            placeholder="Buscar produtos..."
+            className="pl-9 h-9 bg-secondary/50 border-transparent focus-visible:bg-background"
+          />
+          {showSuggestions && suggestions.length > 0 && (
+            <div className="absolute z-40 top-[calc(100%+8px)] left-0 right-0 rounded-xl border border-border bg-popover shadow-lg overflow-hidden max-h-80 overflow-y-auto">
+              {suggestions.map((product) => {
+                const image = productImageUrl(product);
+                return (
+                  <Link
+                    key={product.id}
+                    to={`/loja/${tenant.slug}/produto/${product.id}`}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/40 border-b border-border last:border-0"
+                    onClick={() => setShowSuggestions(false)}
+                  >
+                    <div className="h-10 w-10 rounded-md bg-muted overflow-hidden shrink-0">
+                      {image ? (
+                        <img
+                          src={image}
+                          alt={product.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : null}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium line-clamp-1">{product.name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {formatBRL(Number(product.price ?? 0))}
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </div>
         <div className="ml-auto flex items-center gap-2 shrink-0">
           <Link
@@ -68,15 +144,15 @@ function StoreHeader() {
             <PackageSearch className="h-4 w-4 shrink-0" />
             <span className="hidden sm:inline">Meu pedido</span>
           </Link>
-        <Link to={`/loja/${tenant.slug}/carrinho`} className="relative inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm hover:bg-secondary/60 transition-colors">
-          <ShoppingBag className="h-4 w-4" />
-          <span className="hidden sm:inline">Carrinho</span>
-          {count > 0 && (
-            <span className="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[10px] font-semibold tabular-nums">
-              {count}
-            </span>
-          )}
-        </Link>
+          <Link to={`/loja/${tenant.slug}/carrinho`} className="relative inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm hover:bg-secondary/60 transition-colors">
+            <ShoppingBag className="h-4 w-4" />
+            <span className="hidden sm:inline">Carrinho</span>
+            {count > 0 && (
+              <span className="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[10px] font-semibold tabular-nums">
+                {count}
+              </span>
+            )}
+          </Link>
         </div>
       </div>
     </header>
@@ -228,7 +304,7 @@ export default function StoreLayout() {
     return <StoreNotFound />;
   }
 
-  if (!store.tenant?.active) {
+  if (store.tenant?.active === false) {
     return <TenantBlockedGate storeName={store.name} />;
   }
 

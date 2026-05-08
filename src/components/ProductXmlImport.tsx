@@ -140,10 +140,18 @@ export function ProductXmlImport({ onCreateMany, isLocked = false }: ProductXmlI
                   const isLowStock = item.quantity <= minimumStock || item.quantity <= 0;
 
                   return (
-                  <tr key={`${item.index}-${item.code}-${item.name}`} className="border-t border-border">
+                  <tr key={`${item.index}-${item.code}`} className="border-t border-border">
                     <td className="px-3 py-2">{item.index}</td>
-                    <td className="px-3 py-2">
-                      <div className="max-w-[300px] truncate">{item.name}</div>
+                    <td className="px-3 py-2 min-w-[260px]">
+                      <Input
+                        value={item.dto.name ?? item.name}
+                        onChange={(e) =>
+                          xmlImport.updatePreviewName(item.index, e.target.value)
+                        }
+                        className="h-8 text-xs"
+                        placeholder="Nome do produto"
+                        disabled={isBusy}
+                      />
                       <div className="text-[11px] text-muted-foreground">
                         GTIN: {item.barcode || "—"}
                       </div>

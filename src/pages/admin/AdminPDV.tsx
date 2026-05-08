@@ -1,6 +1,8 @@
+import { useRef } from "react";
 import { formatBRL } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Search,
   Plus,
@@ -38,6 +40,7 @@ import { PDV_PAGE_SIZE, useAdminPdv } from "@/hooks/use-admin-pdv";
 import { cn } from "@/lib/utils";
 
 export default function AdminPDV() {
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const {
     navigate,
     searchWrapperRef,
@@ -58,6 +61,11 @@ export default function AdminPDV() {
     selectedPaymentPlanId,
     setSelectedPaymentPlanId,
     selectedPaymentPlan,
+    isCrediarioPlan,
+    canReceiveOnFinalize,
+    canOfferBookletGeneration,
+    generateBookletOnFinalize,
+    setGenerateBookletOnFinalize,
     blockedCrediarioForConsumer,
     paymentPlans,
     discountType,
@@ -149,6 +157,7 @@ export default function AdminPDV() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
+              ref={searchInputRef}
               autoFocus
               value={q}
               onChange={(e) => {
@@ -162,6 +171,9 @@ export default function AdminPDV() {
                 if (commitSearchToCart()) {
                   setQ("");
                   setShowSuggestions(false);
+                  window.requestAnimationFrame(() => {
+                    searchInputRef.current?.focus();
+                  });
                 }
               }}
               placeholder="<Quantidade>* nome ou código • Enter para adicionar"
@@ -176,6 +188,9 @@ export default function AdminPDV() {
                       handleProductClick(p);
                       setQ("");
                       setShowSuggestions(false);
+                      window.requestAnimationFrame(() => {
+                        searchInputRef.current?.focus();
+                      });
                     }}
                     className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-muted/40 border-b border-border last:border-0"
                   >
@@ -208,6 +223,9 @@ export default function AdminPDV() {
               if (commitSearchToCart()) {
                 setQ("");
                 setShowSuggestions(false);
+                window.requestAnimationFrame(() => {
+                  searchInputRef.current?.focus();
+                });
               }
             }}
           >
@@ -539,6 +557,9 @@ export default function AdminPDV() {
               onClick={() => {
                 if (variantPickerProduct) addLineFromVariantPicker(variantPickerProduct);
                 setVariantPickerProduct(null);
+                window.requestAnimationFrame(() => {
+                  searchInputRef.current?.focus();
+                });
               }}
               className="w-full flex items-center justify-between rounded-md border border-border p-3 hover:bg-muted/30"
             >
@@ -553,6 +574,9 @@ export default function AdminPDV() {
                 onClick={() => {
                   addLineFromVariantPicker(variantPickerProduct, v);
                   setVariantPickerProduct(null);
+                  window.requestAnimationFrame(() => {
+                    searchInputRef.current?.focus();
+                  });
                 }}
                 className="w-full flex items-center justify-between rounded-md border border-border p-3 hover:bg-muted/30"
               >
@@ -586,8 +610,9 @@ export default function AdminPDV() {
           <AlertDialogHeader>
             <AlertDialogTitle>Como finalizar o pedido?</AlertDialogTitle>
             <AlertDialogDescription>
-              Escolha se deseja deixar como pendente para edições posteriores ou
-              finalizar para recebimento.
+              {canReceiveOnFinalize
+                ? "Escolha se deseja deixar como pendente para edições posteriores ou finalizar para recebimento."
+                : "Plano de crediário selecionado: confirme o pedido para gerar o contas a receber."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-3">
@@ -599,13 +624,45 @@ export default function AdminPDV() {
             >
               Deixar como pendente
             </Button>
-            <Button
-              className="w-full"
-              onClick={handleFinalizeOrder}
-              disabled={isSaving}
-            >
-              Confirmar e receber
-            </Button>
+            {canOfferBookletGeneration && (
+              <label className="flex items-start gap-2 rounded-md border border-border p-3 text-sm">
+                <Checkbox
+                  checked={generateBookletOnFinalize}
+                  onCheckedChange={(checked) => setGenerateBookletOnFinalize(checked === true)}
+                  className="mt-0.5"
+                />
+                <span>
+                  Gerar carnê automaticamente após confirmar o pedido.
+                </span>
+              </label>
+            )}
+            {canReceiveOnFinalize ? (
+              <Button
+                className="w-full"
+                onClick={() => void handleFinalizeOrder()}
+                disabled={isSaving}
+              >
+                Confirmar e receber
+              </Button>
+            ) : (
+              <Button
+                className="w-full"
+                onClick={() =>
+                  void handleFinalizeOrder({
+                    redirectToPayment: false,
+                    generateBooklet: generateBookletOnFinalize,
+                  })
+                }
+                disabled={isSaving}
+              >
+                Confirmar pedido (crediário)
+              </Button>
+            )}
+            {isCrediarioPlan && (
+              <p className="text-xs text-muted-foreground">
+                Pedidos em crediário não passam por recebimento imediato no checkout.
+              </p>
+            )}
           </div>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
         </AlertDialogContent>

@@ -37,6 +37,7 @@ export function PublicStoreProvider({ children }: { children: ReactNode }) {
     setError(null);
     try {
       const res = await storeService.findStoreBySlug(slug);
+      console.log(res.data);
       const data = res.data;
       if (data?.id) {
         setStore(data);

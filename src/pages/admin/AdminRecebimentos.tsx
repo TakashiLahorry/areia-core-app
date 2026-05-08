@@ -10,7 +10,7 @@ import { orderService, paymentService } from "@/service";
 import type { Payment } from "@/types/payment";
 import { toast } from "sonner";
 import { useEvolution } from "@/hooks/use-evolution";
-import { downloadPaymentReceiptPdf } from "@/lib/pdf/downloadPaymentReceipt";
+import { downloadPaymentInstallmentReceiptPdf, downloadPaymentReceiptPdf } from "@/lib/pdf/downloadPaymentReceipt";
 import { documentsService } from "@/service";
 import { arrayBufferToBase64Pdf } from "@/lib/pdf/pdfBinary";
 
@@ -46,22 +46,26 @@ export default function AdminRecebimentos() {
     const q = searchParam.trim().toLowerCase();
     if (!q) return payments;
     return payments.filter((p) => {
+      const orderData = p.order ?? p.accountsReceivable?.order;
       const code =
-        typeof p.order === "object" && p.order && "code" in p.order
-          ? String((p.order as { code: string }).code)
+        typeof orderData === "object" && orderData && "code" in orderData
+          ? String((orderData as { code: string }).code)
           : "";
       const customer =
-        typeof p.order === "object" && p.order && "customer" in p.order
-          ? String((p.order as { customer?: { name?: string } }).customer?.name ?? "")
+        p.order?.customer?.name ??
+        p.accountsReceivable?.customer?.name ??
+        "";
+      const installmentLabel = p.accountsReceivableInfo?.installment
+        ? `parcela ${p.accountsReceivableInfo.installment}`
           : "";
-      const haystack = `${code} ${customer}`.toLowerCase();
+      const haystack = `${code} ${customer} ${installmentLabel}`.toLowerCase();
       return haystack.includes(q);
     });
   }, [payments, searchParam]);
 
   const getOrderData = useCallback(
     async (payment: Payment) => {
-      const order = payment.order;
+      const order = payment.order ?? payment.accountsReceivable?.order;
       if (!order?.id) return null;
       const res = await orderService.findOrder(order.id);
       return res.data ?? order;
@@ -74,13 +78,18 @@ export default function AdminRecebimentos() {
       if (busyDownloadPaymentIds[payment.id]) return;
       try {
         setBusyDownloadPaymentIds((prev) => ({ ...prev, [payment.id]: true }));
-        const orderId =
-          payment.order?.id ?? (await getOrderData(payment))?.id;
-        if (!orderId) {
-          toast.error("Pedido não encontrado para este recebimento.");
-          return;
+        const installmentId = payment.accountsReceivableInfo?.id;
+        if (installmentId) {
+          await downloadPaymentInstallmentReceiptPdf(installmentId);
+        } else {
+          const orderId =
+            payment.order?.id ?? (await getOrderData(payment))?.id;
+          if (!orderId) {
+            toast.error("Pedido não encontrado para este recebimento.");
+            return;
+          }
+          await downloadPaymentReceiptPdf(orderId);
         }
-        await downloadPaymentReceiptPdf(orderId);
       } catch (e) {
         console.error(e);
         toast.error("Erro ao baixar comprovante.");
@@ -101,18 +110,30 @@ export default function AdminRecebimentos() {
       try {
         setBusyWhatsappPaymentIds((prev) => ({ ...prev, [payment.id]: true }));
         const order = await getOrderData(payment);
-        if (!order?.customer?.whatsapp) {
+        const customerWhatsapp =
+          order?.customer?.whatsapp ??
+          payment.accountsReceivableInfo?.accounts_receivable?.customer?.whatsapp;
+        if (!customerWhatsapp) {
           toast.error("Cliente sem WhatsApp cadastrado.");
           return;
         }
-        const { buffer, filename } = await documentsService.getRecebimentoPdf(order.id);
+        const installmentId = payment.accountsReceivableInfo?.id;
+        if (!installmentId && !order?.id) {
+          toast.error("Não foi possível identificar os dados deste recebimento.");
+          return;
+        }
+        const { buffer, filename } = installmentId
+          ? await documentsService.getRecebimentoIntallmentPdf(installmentId)
+          : await documentsService.getRecebimentoPdf(order.id);
         const base64 = await arrayBufferToBase64Pdf(buffer);
-        const ok = await ev.sendMedia(order.customer.whatsapp, {
+        const ok = await ev.sendMedia(customerWhatsapp, {
           mediatype: "document",
           mimetype: "application/pdf",
           media: base64,
           fileName: filename,
-          caption: `Comprovante de pagamento — pedido #${order.code}`,
+          caption: installmentId
+            ? `Comprovante de pagamento — parcela ${payment.accountsReceivableInfo?.installment ?? ""}`.trim()
+            : `Comprovante de pagamento — pedido #${order?.code ?? ""}`.trim(),
         });
         if (ok) toast.success("Comprovante enviado pelo WhatsApp.");
       } catch (e) {

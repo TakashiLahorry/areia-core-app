@@ -1,7 +1,7 @@
 import { formatBRL } from "@/lib/format";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { downloadPaymentReceiptPdf } from "@/lib/pdf/downloadPaymentReceipt";
+import { downloadPaymentInstallmentReceiptPdf, downloadPaymentReceiptPdf } from "@/lib/pdf/downloadPaymentReceipt";
 import { documentsService } from "@/service";
 import { arrayBufferToBase64Pdf } from "@/lib/pdf/pdfBinary";
 import { useEvolution } from "@/hooks/use-evolution";
@@ -70,7 +70,7 @@ export default function AdminPayment() {
   const [isSendingReceiptWhatsapp, setIsSendingReceiptWhatsapp] = useState(false);
 
   const handleReceiptPdf = async (): Promise<boolean> => {
-    if (!resolvedOrder?.id) {
+    if (!resolvedOrder?.id && !resolvedInstallment?.id) {
       toast.error("Finalize o recebimento para emitir o comprovante.");
       return false;
     }
@@ -79,7 +79,12 @@ export default function AdminPayment() {
     }
     try {
       setIsGeneratingReceiptPdf(true);
-      await downloadPaymentReceiptPdf(resolvedOrder.id);
+      if (resolvedInstallment?.id) {
+        await downloadPaymentInstallmentReceiptPdf(resolvedInstallment.id);
+      } else {
+        await downloadPaymentReceiptPdf(resolvedOrder!.id);
+      }
+
       toast.success("PDF baixado.");
       return true;
     } catch {
@@ -92,7 +97,7 @@ export default function AdminPayment() {
 
   const ev = useEvolution();
   const handleSendReceiptWhatsapp = async (): Promise<boolean> => {
-    if (!resolvedOrder?.id) {
+    if (!resolvedOrder?.id && !resolvedInstallment?.id) {
       toast.error("Finalize o recebimento para enviar o comprovante.");
       return false;
     }
@@ -109,7 +114,9 @@ export default function AdminPayment() {
     }
     try {
       setIsSendingReceiptWhatsapp(true);
-      const { buffer, filename } = await documentsService.getRecebimentoPdf(resolvedOrder.id);
+      const { buffer, filename } = resolvedInstallment?.id
+        ? await documentsService.getRecebimentoIntallmentPdf(resolvedInstallment.id)
+        : await documentsService.getRecebimentoPdf(resolvedOrder!.id);
       const base64 = await arrayBufferToBase64Pdf(buffer);
       const ok = await ev.sendMedia(resolvedOrder.customer.whatsapp, {
         mediatype: "document",
@@ -392,15 +399,14 @@ export default function AdminPayment() {
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Total recebido</span>
                 <span
-                  className={`tabular-nums font-medium ${
-                    totalReceived === 0
-                      ? "text-muted-foreground"
-                      : totalReceived < finalAmount - 0.005
-                        ? "text-warning"
-                        : totalReceived > finalAmount + 0.005
-                          ? "text-destructive"
-                          : "text-success"
-                  }`}
+                  className={`tabular-nums font-medium ${totalReceived === 0
+                    ? "text-muted-foreground"
+                    : totalReceived < finalAmount - 0.005
+                      ? "text-warning"
+                      : totalReceived > finalAmount + 0.005
+                        ? "text-destructive"
+                        : "text-success"
+                    }`}
                 >
                   {formatBRL(totalReceived)}
                 </span>
@@ -409,9 +415,8 @@ export default function AdminPayment() {
               {Math.abs(difference) >= 0.005 && (
                 <div className="flex justify-between items-center pt-2 border-t border-border">
                   <span
-                    className={`text-sm ${
-                      difference > 0 ? "text-warning" : "text-success"
-                    }`}
+                    className={`text-sm ${difference > 0 ? "text-warning" : "text-success"
+                      }`}
                   >
                     {difference > 0 ? "Faltam" : "Sobram"}{" "}
                     {formatBRL(Math.abs(difference))}

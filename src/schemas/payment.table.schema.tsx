@@ -1,6 +1,7 @@
 import type { CrudColumnSchema } from "@/components/crud/crud-table.types";
 import type { Payment } from "@/types/payment";
 import { formatBRL } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
 
 function formatDt(value: Date | string | undefined) {
   if (!value) return "—";
@@ -10,6 +11,12 @@ function formatDt(value: Date | string | undefined) {
 }
 
 export function buildPaymentTableSchema(): CrudColumnSchema<Payment>[] {
+  const getOrder = (payment: Payment) => payment.order ?? payment.accountsReceivable?.order ?? null;
+  const getCustomerName = (payment: Payment) =>
+    payment.order?.customer?.name ??
+    payment.accountsReceivable?.customer?.name ??
+    "—";
+
   return [
     {
       id: "createdAt",
@@ -19,18 +26,35 @@ export function buildPaymentTableSchema(): CrudColumnSchema<Payment>[] {
       access: (p) => formatDt(p.createdAt),
     },
     {
+      id: "type",
+      header: "Tipo",
+      sortable: false,
+      format: "custom",
+      access: () => "",
+      render: (p) =>
+        p.accountsReceivableInfo ? (
+          <Badge variant="secondary" className="text-xs">
+            Parcela {p.accountsReceivableInfo.installment}
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="text-xs">
+            Pedido
+          </Badge>
+        ),
+    },
+    {
       id: "order",
       header: "Pedido",
       sortable: true,
       format: "mutedId",
-      access: (p) => (p.order as { code?: string })?.code ?? "—",
+      access: (p) => getOrder(p)?.code ?? "—",
     },
     {
       id: "customer",
       header: "Cliente",
       sortable: true,
       format: "strong",
-      access: (p) => p.order?.customer?.name ?? "—",
+      access: (p) => getCustomerName(p),
     },
     {
       id: "discount",

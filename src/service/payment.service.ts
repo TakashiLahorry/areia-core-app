@@ -19,6 +19,10 @@ export class PaymentService extends CRUDService<Payment> {
         });
     }
 
+    async generateInstallmentReceipt(installmentId: string): Promise<ApiResponse<any>> {
+        return this.client.get<any>(`installments/${installmentId}/recebimento`);
+    }
+
     async findPayment(id: string): Promise<ApiResponse<Payment>> {
         return this.client.get<Payment>(`${this.endpoint}/${id}`);
     }

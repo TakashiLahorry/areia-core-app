@@ -8,20 +8,16 @@ interface TenantThemeContextValue {
 
 const TenantThemeContext = createContext<TenantThemeContextValue | null>(null);
 
-/**
- * Aplica o tema do tenant sobrescrevendo as variáveis CSS de brand
- * APENAS dentro do escopo do storefront. Não afeta o painel admin nem a landing.
- */
 export function TenantThemeProvider({ tenant, children }: { tenant: Tenant; children: ReactNode }) {
   const resolvedTheme = getTenantTheme(tenant);
   const style = useMemo(
     () =>
       ("h" in resolvedTheme
         ? {
-            "--brand-h": String(resolvedTheme.h),
-            "--brand-s": `${resolvedTheme.s}%`,
-            "--brand-l": `${resolvedTheme.l}%`,
-          }
+          "--brand-h": String(resolvedTheme.h),
+          "--brand-s": `${resolvedTheme.s}%`,
+          "--brand-l": `${resolvedTheme.l}%`,
+        }
         : {}) as React.CSSProperties,
     [resolvedTheme]
   );

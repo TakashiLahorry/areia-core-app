@@ -6,6 +6,7 @@ import { useCustomer } from "@/hooks/use-customer";
 import { useOrder } from "@/hooks/use-order";
 import { usePaymentPlan } from "@/hooks/use-payment-plan";
 import { OrderChannel, OrderStatus } from "@/types/order";
+import { accountsReceivableService } from "@/service";
 import type { Product } from "@/types/product";
 import type { ProductVariant } from "@/types/product-variant";
 import type { ManageOrderItemsDto } from "@/types/manage-order-items";
@@ -14,6 +15,7 @@ import {
   findProductOrVariantByBarCode,
   pdvProductsMatchingSearch,
 } from "@/lib/pdv-search";
+import { useStore } from "@/contexts/StoreContext";
 
 export interface PdvLine {
   itemId?: string;
@@ -27,6 +29,8 @@ export interface PdvLine {
 export const PDV_PAGE_SIZE = 8;
 
 export function useAdminPdv() {
+  const { store } = useStore();
+
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editOrderId = searchParams.get("editOrder");
@@ -68,6 +72,7 @@ export function useAdminPdv() {
   const [discountType, setDiscountType] = useState<"percent" | "fixed">("percent");
   const [discountValue, setDiscountValue] = useState(0);
   const [showFinalizeDialog, setShowFinalizeDialog] = useState(false);
+  const [generateBookletOnFinalize, setGenerateBookletOnFinalize] = useState(false);
   const searchWrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -170,8 +175,19 @@ export function useAdminPdv() {
   const isOnlineOrder = editingOrder?.channel === OrderChannel.ONLINE;
   const selectedCustomer = customers.find((c) => c.id === selectedClientId);
   const selectedPaymentPlan = paymentPlans.find((p) => p.id === selectedPaymentPlanId);
+  const isCrediarioPlan = selectedPaymentPlan?.type === "crediario";
+  const canReceiveOnFinalize = !isCrediarioPlan;
+  const canOfferBookletGeneration = Boolean(
+    isCrediarioPlan &&
+    selectedPaymentPlan?.generateInstallments &&
+    selectedPaymentPlan?.printsPaymentBooklet,
+  );
   const blockedCrediarioForConsumer =
     Boolean(selectedCustomer?.isSystem) && selectedPaymentPlan?.type === "crediario";
+
+  useEffect(() => {
+    setGenerateBookletOnFinalize(canOfferBookletGeneration);
+  }, [canOfferBookletGeneration]);
 
   useEffect(() => {
     if (!blockedCrediarioForConsumer) return;
@@ -404,6 +420,32 @@ export function useAdminPdv() {
     [buildPayload, editingOrder, buildItemsDiff, handleUpdateItems, handleUpdate, handleCreate],
   );
 
+  const tryGenerateBookletForOrder = useCallback(
+    async (orderId: string) => {
+      if (!store?.id) return;
+      try {
+        const accountsRes = await accountsReceivableService.findAccountsReceivables(store.id);
+        const orderAccount = (accountsRes.data ?? []).find(
+          (account) => account.order?.id === orderId,
+        );
+        if (!orderAccount) {
+          toast.warning("Conta a receber não encontrada para gerar o carnê.");
+          return;
+        }
+
+        const { buffer } = await accountsReceivableService.getBookletPdf(orderAccount.id);
+        const blob = new Blob([buffer], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener,noreferrer");
+        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch (error) {
+        console.error(error);
+        toast.error("Não foi possível gerar o carnê automaticamente.");
+      }
+    },
+    [store?.id],
+  );
+
   const handlePendingOrder = useCallback(async () => {
     const result = await persistOrder(OrderStatus.PENDING);
     if (!result) return;
@@ -412,15 +454,28 @@ export function useAdminPdv() {
     setOriginalLines([]);
   }, [persistOrder]);
 
-  const handleFinalizeOrder = useCallback(async () => {
+  const handleFinalizeOrder = useCallback(async (options?: { redirectToPayment?: boolean; generateBooklet?: boolean }) => {
+    const redirectToPayment = options?.redirectToPayment ?? true;
+    const shouldGenerateBooklet = options?.generateBooklet ?? false;
     const result = await persistOrder(OrderStatus.CONFIRMED);
     if (!result) return;
     setShowFinalizeDialog(false);
-    const params = new URLSearchParams({ orderId: result.id });
-    setTimeout(() => {
-      navigate(`/admin/pedidos/recebimento?${params.toString()}`);
-    }, 300);
-  }, [persistOrder, navigate]);
+    if (shouldGenerateBooklet && canOfferBookletGeneration) {
+      await tryGenerateBookletForOrder(result.id);
+    }
+
+    if (redirectToPayment) {
+      const params = new URLSearchParams({ orderId: result.id });
+      setTimeout(() => {
+        navigate(`/admin/pedidos/recebimento?${params.toString()}`);
+      }, 300);
+      return;
+    }
+
+    setLines([]);
+    setOriginalLines([]);
+    toast.success("Pedido confirmado no crediário.");
+  }, [persistOrder, navigate, canOfferBookletGeneration, tryGenerateBookletForOrder]);
 
   const isLoading = productsLoading || customersLoading || paymentPlansLoading;
 
@@ -445,6 +500,11 @@ export function useAdminPdv() {
     selectedPaymentPlanId,
     setSelectedPaymentPlanId,
     selectedPaymentPlan,
+    isCrediarioPlan,
+    canReceiveOnFinalize,
+    canOfferBookletGeneration,
+    generateBookletOnFinalize,
+    setGenerateBookletOnFinalize,
     blockedCrediarioForConsumer,
     paymentPlans,
     discountType,

@@ -10,6 +10,43 @@ import { formatBRL } from "@/lib/format";
 import { ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+function resolveInstallmentAccountId(item: AccountsReceivableInfo): string | undefined {
+  const normalized = item.accounts_receivable?.id;
+  if (normalized) return normalized;
+  const raw = item as unknown as {
+    accountsReceivable?: { id?: string } | string;
+    accounts_receivable?: { id?: string } | string;
+  };
+  if (typeof raw.accountsReceivable === "string") return raw.accountsReceivable;
+  if (raw.accountsReceivable?.id) return raw.accountsReceivable.id;
+  if (typeof raw.accounts_receivable === "string") return raw.accounts_receivable;
+  return raw.accounts_receivable?.id;
+}
+
+function buildInstallmentsFromAccounts(accounts: AccountsReceivable[]): AccountsReceivableInfo[] {
+  return accounts.flatMap((account) => {
+    const rawAccount = account as unknown as {
+      accounts_receivable_info?: Array<Omit<AccountsReceivableInfo, "accounts_receivable">>;
+    };
+    const items = rawAccount.accounts_receivable_info ?? [];
+    return items.map((item) => ({
+      ...item,
+      accounts_receivable: { id: account.id } as AccountsReceivable,
+    }));
+  });
+}
+
+function mergeInstallments(
+  fromInfos: AccountsReceivableInfo[],
+  fromAccounts: AccountsReceivableInfo[],
+): AccountsReceivableInfo[] {
+  const map = new Map<string, AccountsReceivableInfo>();
+  for (const item of [...fromInfos, ...fromAccounts]) {
+    map.set(item.id, item);
+  }
+  return [...map.values()];
+}
+
 export default function AdminFinanceiro() {
   const navigate = useNavigate();
   const { store } = useStore();
@@ -22,19 +59,21 @@ export default function AdminFinanceiro() {
   const [expandedAccounts, setExpandedAccounts] = useState<Record<string, boolean>>({});
 
   const loadFinanceData = async (storeId: string, isCancelled?: () => boolean) => {
-      setLoading(true);
-      try {
-        const [accRes, instRes] = await Promise.all([
-          accountsReceivableService.findAccountsReceivables(storeId),
-          accountsReceivableInfoService.findAccountsReceivableInfos(storeId),
-        ]);
-
-        if (isCancelled?.()) return;
-        setAccounts(accRes.data ?? []);
-        setInstallments(instRes.data ?? []);
-      } finally {
-        if (!isCancelled?.()) setLoading(false);
-      }
+    setLoading(true);
+    try {
+      const [accRes, instRes] = await Promise.all([
+        accountsReceivableService.findAccountsReceivables(storeId),
+        accountsReceivableInfoService.findAccountsReceivableInfos(storeId),
+      ]);
+      if (isCancelled?.()) return;
+      const nextAccounts = accRes.data ?? [];
+      const fromInfos = instRes.data ?? [];
+      const fromAccounts = buildInstallmentsFromAccounts(nextAccounts);
+      setAccounts(nextAccounts);
+      setInstallments(mergeInstallments(fromInfos, fromAccounts));
+    } finally {
+      if (!isCancelled?.()) setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -77,7 +116,7 @@ export default function AdminFinanceiro() {
 
   const installmentsByAccount = useMemo(() => {
     return installments.reduce<Record<string, AccountsReceivableInfo[]>>((acc, item) => {
-      const accountId = item.accounts_receivable?.id;
+      const accountId = resolveInstallmentAccountId(item);
       if (!accountId) return acc;
       if (!acc[accountId]) acc[accountId] = [];
       acc[accountId].push(item);
@@ -143,7 +182,13 @@ export default function AdminFinanceiro() {
         ) : (
           <div className="space-y-1.5">
             {accounts.map((account) => {
-              const accountInstallments = installmentsByAccount[account.id] ?? [];
+              const accountInstallments = [...(installmentsByAccount[account.id] ?? [])].sort((a, b) => {
+                const installmentDiff = Number(a.installment ?? 0) - Number(b.installment ?? 0);
+                if (installmentDiff !== 0) return installmentDiff;
+                const dueA = new Date(a.dueDate).getTime();
+                const dueB = new Date(b.dueDate).getTime();
+                return dueA - dueB;
+              });
               const accountPending = accountInstallments.filter((item) => item.status !== "paid").length;
               const isExpanded = !!expandedAccounts[account.id];
 
