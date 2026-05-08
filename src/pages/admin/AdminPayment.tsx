@@ -1,5 +1,6 @@
 import { formatBRL } from "@/lib/format";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { downloadPaymentReceiptPdf } from "@/lib/pdf/downloadPaymentReceipt";
 import { documentsService } from "@/service";
 import { arrayBufferToBase64Pdf } from "@/lib/pdf/pdfBinary";
@@ -28,10 +29,13 @@ import {
 import { useAdminPayment } from "@/hooks/use-admin-payment";
 
 export default function AdminPayment() {
+  const navigate = useNavigate();
   const {
     orderId,
+    accountsReceivableInfoId,
     store,
     resolvedOrder,
+    resolvedInstallment,
     loading,
     activeForms,
     discountType,
@@ -125,7 +129,7 @@ export default function AdminPayment() {
     }
   };
 
-  if (!orderId) {
+  if (!orderId && !accountsReceivableInfoId) {
     return (
       <div className="space-y-5 max-w-2xl">
         <div className="flex items-center gap-3">
@@ -144,7 +148,7 @@ export default function AdminPayment() {
     );
   }
 
-  if (!store?.id || loading || !resolvedOrder) {
+  if (!store?.id || loading || (!resolvedOrder && !resolvedInstallment)) {
     return (
       <div className="flex items-center gap-3 py-12 text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin" />
@@ -154,6 +158,11 @@ export default function AdminPayment() {
   }
 
   const order = resolvedOrder;
+  const receivingInstallment = resolvedInstallment;
+  const handleOpenOrderShortcut = () => {
+    if (!order?.id) return;
+    navigate(`/admin/pdv?editOrder=${order.id}`);
+  };
 
   return (
     <div className="space-y-5 max-w-[1400px]">
@@ -163,7 +172,13 @@ export default function AdminPayment() {
         </Button>
         <div>
           <h2 className="font-display text-2xl font-bold">Recebimento</h2>
-          <p className="text-sm text-muted-foreground">Pedido {order.code}</p>
+          <p className="text-sm text-muted-foreground">
+            {receivingInstallment
+              ? `Parcela ${receivingInstallment.installment}${order ? ` · Pedido ${order.code}` : ""}`
+              : order
+                ? `Pedido ${order.code}`
+                : "Recebimento"}
+          </p>
         </div>
       </div>
 
@@ -174,33 +189,62 @@ export default function AdminPayment() {
               <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">
                 Cliente
               </div>
-              <div className="font-medium">{order.customer?.name ?? "—"}</div>
+              <div className="font-medium">{order?.customer?.name ?? "—"}</div>
               <div className="text-sm text-muted-foreground">
-                {order.customer?.phone ?? "—"}
+                {order?.customer?.phone ?? "—"}
               </div>
-              {order.customer?.email ? (
-                <div className="text-sm text-muted-foreground">{order.customer.email}</div>
+              {order?.customer?.email ? (
+                <div className="text-sm text-muted-foreground">{order?.customer?.email}</div>
               ) : null}
             </div>
 
-            <div className="border-t border-border pt-4">
-              <div className="text-xs uppercase tracking-widest text-muted-foreground mb-3">
-                Itens do pedido
+            {receivingInstallment && (
+              <div className="border-t border-border pt-4 text-sm space-y-1">
+                <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">
+                  Parcela selecionada
+                </div>
+                <div>Parcela: {receivingInstallment.installment}</div>
+                <div>
+                  Vencimento: {new Date(receivingInstallment.dueDate).toLocaleDateString("pt-BR")}
+                </div>
+                <div>
+                  Status: {receivingInstallment.status === "paid" ? "Paga" : receivingInstallment.status === "overdue" ? "Em atraso" : "Pendente"}
+                </div>
               </div>
-              <ul className="space-y-2">
-                {order.items?.map((item) => (
-                  <li key={item.id} className="flex justify-between text-sm">
-                    <span>
-                      {item.variant
-                        ? `${item.product?.name ?? "Produto"} · ${item.variant.name}`
-                        : item.product?.name ?? "Produto"}{" "}
-                      × {item.quantity}
-                    </span>
-                    <span className="tabular-nums">{formatBRL(item.unitPrice * item.quantity)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            )}
+
+            {receivingInstallment ? (
+              <div className="border-t border-border pt-4">
+                <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">
+                  Atalho do pedido
+                </div>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Para visualizar os itens e detalhes completos, abra o pedido no PDV.
+                </p>
+                <Button type="button" variant="outline" onClick={handleOpenOrderShortcut}>
+                  Abrir pedido
+                </Button>
+              </div>
+            ) : (
+              <div className="border-t border-border pt-4">
+                <div className="text-xs uppercase tracking-widest text-muted-foreground mb-3">
+                  Itens do pedido
+                </div>
+                <ul className="space-y-2">
+                  {order?.items?.map((item) => (
+                    <li key={item.id} className="flex justify-between text-sm">
+                      <span>
+                        {item.variant
+                          ? `${item.product?.name ?? "Produto"} · ${item.variant.name}`
+                          : item.product?.name ?? "Produto"}{" "}
+                        × {item.quantity}
+                      </span>
+                      <span className="tabular-nums">{formatBRL(item.unitPrice * item.quantity)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           <div className="rounded-lg border border-border bg-card p-5 space-y-3">
@@ -304,7 +348,7 @@ export default function AdminPayment() {
                 <SelectContent>
                   {activeForms.map((f) => (
                     <SelectItem key={f.id} value={f.id}>
-                      {f.name} ({f.type})
+                      {f.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -410,7 +454,7 @@ export default function AdminPayment() {
               <div className="space-y-3 text-muted-foreground">
                 <div className="flex justify-between text-sm text-foreground mt-4">
                   <span>Pedido</span>
-                  <span className="font-medium">{order.code}</span>
+                  <span className="font-medium">{order?.code ?? "—"}</span>
                 </div>
                 <div className="flex justify-between text-sm text-foreground">
                   <span>Total com desconto</span>

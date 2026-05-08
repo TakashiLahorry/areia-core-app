@@ -27,6 +27,12 @@ const ACTIVE_STATUS: OrderStatus[] = [
 ];
 const DONE_STATUS: OrderStatus[] = [
   OrderStatus.DELIVERED,
+  OrderStatus.FINALIZED,
+  OrderStatus.CANCELLED,
+];
+const LOCKED_ORDERS: OrderStatus[] = [
+  OrderStatus.DELIVERED,
+  OrderStatus.FINALIZED,
   OrderStatus.CANCELLED,
 ];
 
@@ -198,7 +204,9 @@ export default function AdminOrders() {
               }]
               : []),
             { label: "Editar pedido", onClick: () => handleEditOrder(row.id) },
-            { label: "Receber", onClick: () => handlePayment(row.id) },
+            ...(LOCKED_ORDERS.includes(row.status)
+              ? []
+              : [{ label: "Receber", onClick: () => handlePayment(row.id) }]),
             {
               label: "Excluir",
               destructive: true,

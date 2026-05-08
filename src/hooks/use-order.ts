@@ -134,8 +134,12 @@ export const useOrder = () => {
     const handleStatusChange = async (id: string, status: OrderStatus) => {
         const target = orders.find((o) => o.id === id);
         if (!target) return;
-        if (target.status === OrderStatus.DELIVERED || target.status === OrderStatus.CANCELLED) {
-            toast.error("Não é possível alterar o status de um pedido entregue ou cancelado.");
+        if (
+            target.status === OrderStatus.DELIVERED ||
+            target.status === OrderStatus.FINALIZED ||
+            target.status === OrderStatus.CANCELLED
+        ) {
+            toast.error("Não é possível alterar o status de um pedido finalizado.");
             return;
         }
 
@@ -147,6 +151,7 @@ export const useOrder = () => {
         try {
             await orderService.updateOrder(id, {
                 customer: target.customer?.id,
+                paymentPlan: target.paymentPlan?.id,
                 items: target.items.map((it) => ({
                     product: it.product?.id,
                     variant: it.variant?.id,

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useProduct } from "@/hooks/use-product";
 import { useCustomer } from "@/hooks/use-customer";
 import { useOrder } from "@/hooks/use-order";
+import { usePaymentPlan } from "@/hooks/use-payment-plan";
 import { OrderChannel, OrderStatus } from "@/types/order";
 import type { Product } from "@/types/product";
 import type { ProductVariant } from "@/types/product-variant";
@@ -32,6 +33,7 @@ export function useAdminPdv() {
 
   const { products, isLoading: productsLoading } = useProduct();
   const { customers, isLoading: customersLoading } = useCustomer();
+  const { paymentPlans, isLoading: paymentPlansLoading } = usePaymentPlan();
   const {
     rawOrders,
     findOrder,
@@ -62,6 +64,7 @@ export function useAdminPdv() {
   const [lines, setLines] = useState<PdvLine[]>([]);
   const [originalLines, setOriginalLines] = useState<PdvLine[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<string>("");
+  const [selectedPaymentPlanId, setSelectedPaymentPlanId] = useState<string>("");
   const [discountType, setDiscountType] = useState<"percent" | "fixed">("percent");
   const [discountValue, setDiscountValue] = useState(0);
   const [showFinalizeDialog, setShowFinalizeDialog] = useState(false);
@@ -87,6 +90,14 @@ export function useAdminPdv() {
   }, [defaultClient, selectedClientId, editingOrder]);
 
   useEffect(() => {
+    if (editingOrder || selectedPaymentPlanId) return;
+    const defaultPlan = paymentPlans.find((plan) => plan.isActive && plan.isDefault);
+    if (defaultPlan) {
+      setSelectedPaymentPlanId(defaultPlan.id);
+    }
+  }, [editingOrder, paymentPlans, selectedPaymentPlanId]);
+
+  useEffect(() => {
     if (!editOrderId || editingOrderLoaded) return;
     const apply = (order: typeof editingOrder) => {
       if (!order) return;
@@ -103,6 +114,7 @@ export function useAdminPdv() {
       setLines(loaded);
       setOriginalLines(loaded);
       setSelectedClientId(order.customer?.id ?? "");
+      setSelectedPaymentPlanId(order.paymentPlan?.id ?? "");
       setDiscountType(order.discountType === "percentage" ? "percent" : "fixed");
       setDiscountValue(Number(order.discount) || 0);
       setEditingOrderLoaded(true);
@@ -157,6 +169,15 @@ export function useAdminPdv() {
   const total = Math.max(0, subtotal - discountAmount);
   const isOnlineOrder = editingOrder?.channel === OrderChannel.ONLINE;
   const selectedCustomer = customers.find((c) => c.id === selectedClientId);
+  const selectedPaymentPlan = paymentPlans.find((p) => p.id === selectedPaymentPlanId);
+  const blockedCrediarioForConsumer =
+    Boolean(selectedCustomer?.isSystem) && selectedPaymentPlan?.type === "crediario";
+
+  useEffect(() => {
+    if (!blockedCrediarioForConsumer) return;
+    setSelectedPaymentPlanId("");
+    toast.error("Cliente consumidor não pode comprar com plano de crediário.");
+  }, [blockedCrediarioForConsumer]);
 
   const handleDiscountTypeChange = useCallback(
     (next: "percent" | "fixed") => {
@@ -301,6 +322,7 @@ export function useAdminPdv() {
   const buildPayload = useCallback(
     (status: OrderStatus) => ({
       customer: selectedClientId,
+      paymentPlan: selectedPaymentPlanId || undefined,
       items: lines.map((l) => ({
         product: l.productId,
         variant: l.variantId,
@@ -313,7 +335,7 @@ export function useAdminPdv() {
       discountType: discountType === "percent" ? ("percentage" as const) : ("fixed" as const),
       total,
     }),
-    [selectedClientId, lines, editingOrder?.channel, subtotal, discountValue, discountType, total],
+    [selectedClientId, selectedPaymentPlanId, lines, editingOrder?.channel, subtotal, discountValue, discountType, total],
   );
 
   const buildItemsDiff = useCallback((): ManageOrderItemsDto => {
@@ -400,7 +422,7 @@ export function useAdminPdv() {
     }, 300);
   }, [persistOrder, navigate]);
 
-  const isLoading = productsLoading || customersLoading;
+  const isLoading = productsLoading || customersLoading || paymentPlansLoading;
 
   return {
     navigate,
@@ -420,6 +442,11 @@ export function useAdminPdv() {
     lines,
     selectedClientId,
     setSelectedClientId,
+    selectedPaymentPlanId,
+    setSelectedPaymentPlanId,
+    selectedPaymentPlan,
+    blockedCrediarioForConsumer,
+    paymentPlans,
     discountType,
     discountValue,
     setDiscountValue,

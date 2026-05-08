@@ -1,9 +1,13 @@
 import { Order } from "./order";
 import { PaymentInfo } from "./payment-info";
+import { AccountsReceivable } from "./accounts-receivable";
+import { AccountsReceivableInfo } from "./accounts-receivable-info";
 
 export interface Payment {
     id: string;
-    order: Order;
+    order: Order | null;
+    accountsReceivable?: AccountsReceivable | null;
+    accountsReceivableInfo?: AccountsReceivableInfo | null;
     totalPayable: number;
     discountType: "percentage" | "fixed";
     discount: number;
@@ -14,9 +18,9 @@ export interface Payment {
     updatedAt: Date;
 }
 
-/** Corpo do POST de pagamento: o pedido é passado apenas na URL (`/payments/:orderId`). */
 export interface CreatePaymentDto
-    extends Partial<Omit<Payment, "id" | "order" | "paymentInfos" | "createdAt" | "updatedAt">> {
+    extends Partial<Omit<Payment, "id" | "order" | "paymentInfos" | "accountsReceivableInfo" | "createdAt" | "updatedAt">> {
+    accountsReceivableInfo?: string;
     paymentInfos: {
         paymentForm: string;
         amount: number;

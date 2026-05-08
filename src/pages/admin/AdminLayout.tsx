@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users, Command, MessageCircle, Minimize2, Send, Loader2,
+  Landmark,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ const nav = [
   { to: "/admin/clientes", label: "Clientes", icon: Users },
   { to: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart },
   { to: "/admin/pdv", label: "PDV", icon: ScanLine },
+  { to: "/admin/financeiro", label: "Financeiro", icon: Landmark },
 ];
 
 export default function AdminLayout() {

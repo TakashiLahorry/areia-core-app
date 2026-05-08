@@ -22,10 +22,11 @@ const statusToneClass: Record<OrderStatus, string> = {
     [OrderStatus.CONFIRMED]: "border-primary/40 text-primary",
     [OrderStatus.PREPARING]: "border-primary/40 text-primary",
     [OrderStatus.DELIVERED]: "border-border text-muted-foreground",
+    [OrderStatus.FINALIZED]: "border-border text-muted-foreground",
     [OrderStatus.CANCELLED]: "border-destructive/40 text-destructive",
 };
 
-const FINAL_STATUSES: OrderStatus[] = [OrderStatus.DELIVERED, OrderStatus.CANCELLED];
+const FINAL_STATUSES: OrderStatus[] = [OrderStatus.DELIVERED, OrderStatus.FINALIZED, OrderStatus.CANCELLED];
 
 export const buildOrderTableSchema = (
     onChangeStatus: (id: string, status: OrderStatus) => void,

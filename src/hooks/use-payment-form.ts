@@ -4,17 +4,6 @@ import { CreatePaymentFormDto, PaymentForm } from "@/types/payment-form";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-export const PAYMENT_FORM_TYPE_OPTIONS = [
-  { label: "A vista", value: "a_vista" },
-  { label: "Cartão (crédito e débito)", value: "cartao" },
-  { label: "Pix", value: "pix" },
-  { label: "Dinheiro", value: "dinheiro" },
-  { label: "Transferência", value: "transferencia" },
-  { label: "Boleto", value: "boleto" },
-  { label: "Crediário", value: "crediario" },
-  { label: "Outros", value: "outros" },
-] as const;
-
 export function usePaymentForm() {
   const { store } = useStore();
   const [paymentForms, setPaymentForms] = useState<PaymentForm[]>([]);
@@ -24,9 +13,6 @@ export function usePaymentForm() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<CreatePaymentFormDto>({
     name: "",
-    type: "a_vista",
-    generateInstallments: false,
-    quantityInstallments: 1,
     isActive: true,
   });
 
@@ -71,9 +57,6 @@ export function usePaymentForm() {
       if (existing) {
         setForm({
           name: existing.name,
-          type: existing.type,
-          generateInstallments: Boolean(existing.generateInstallments),
-          quantityInstallments: Number(existing.quantityInstallments) || 1,
           isActive: existing.isActive,
         });
         setEditingId(id);
@@ -81,9 +64,6 @@ export function usePaymentForm() {
     } else {
       setForm({
         name: "",
-        type: "a_vista",
-        generateInstallments: false,
-        quantityInstallments: 1,
         isActive: true,
       });
       setEditingId(null);
@@ -94,10 +74,6 @@ export function usePaymentForm() {
   const handleSave = async () => {
     if (!form.name?.trim()) {
       toast.error("Informe o nome.");
-      return;
-    }
-    if (!form.type?.trim()) {
-      toast.error("Selecione o tipo.");
       return;
     }
     if (!store?.id) {
@@ -116,9 +92,6 @@ export function usePaymentForm() {
       setEditingId(null);
       setForm({
         name: "",
-        type: "a_vista",
-        generateInstallments: false,
-        quantityInstallments: 1,
         isActive: true,
       });
       setIsOpen(false);
@@ -148,9 +121,7 @@ export function usePaymentForm() {
   const filtered = useMemo(
     () =>
       paymentForms.filter(
-        (pf) =>
-          pf.name.toLowerCase().includes(searchParam.toLowerCase()) ||
-          pf.type.toLowerCase().includes(searchParam.toLowerCase()),
+        (pf) => pf.name.toLowerCase().includes(searchParam.toLowerCase()),
       ),
     [paymentForms, searchParam],
   );

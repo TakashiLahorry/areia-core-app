@@ -27,7 +27,11 @@ import {
   paymentFormTableSchema,
 } from "@/schemas/payment-form.table.schema";
 import { usePaymentForm } from "@/hooks/use-payment-form";
-import { PAYMENT_FORM_TYPE_OPTIONS } from "@/hooks/use-payment-form";
+import { usePaymentPlan, PAYMENT_PLAN_TYPE_OPTIONS } from "@/hooks/use-payment-plan";
+import {
+  paymentPlanTableActions,
+  paymentPlanTableSchema,
+} from "@/schemas/payment-plan.table.schema";
 import WhatsAppSection from "./whatsapp/WhatsAppSection";
 import {
   formatPhoneStoreInput,
@@ -127,8 +131,10 @@ export default function AdminSettings() {
   const [licenseInfoLoading, setLicenseInfoLoading] = useState(false);
   const [interest, setInterest] = useState<string>("0");
   const [fine, setFine] = useState<string>("0");
+  const [pixKey, setPixKey] = useState<string>("");
 
   const pf = usePaymentForm();
+  const pp = usePaymentPlan();
 
   const cfgPreviewColors = useMemo((): ThemeColors => {
     if (cfgPaletteOverride && cfgPaletteOverride in THEME_PALETTES) {
@@ -165,6 +171,7 @@ export default function AdminSettings() {
         setCfgPaletteOverride(cfg.themePalette ?? "");
         setInterest(String(cfg.interest ?? 0));
         setFine(String(cfg.fine ?? 0));
+        setPixKey(cfg.pixKey ?? "");
         if (!cancelled) {
           setStore((prev) => {
             if (!prev || prev.id !== store.id) return prev;
@@ -355,6 +362,7 @@ export default function AdminSettings() {
         onlyStoreCustomers,
         interest: Number(interest || 0),
         fine: Number(fine || 0),
+        pixKey: pixKey.trim() || null,
       };
       if (cfgPaletteOverride && cfgPaletteOverride in THEME_PALETTES) {
         const palette = cfgPaletteOverride as ThemePaletteName;
@@ -413,6 +421,7 @@ export default function AdminSettings() {
           <TabsTrigger value="geral">Geral</TabsTrigger>
           <TabsTrigger value="interno">Preferências da loja</TabsTrigger>
           <TabsTrigger value="pagamentos">Formas de pagamento</TabsTrigger>
+          <TabsTrigger value="planos-pagamento">Planos de pagamento</TabsTrigger>
           <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
         </TabsList>
 
@@ -785,6 +794,15 @@ export default function AdminSettings() {
                     />
                   </div>
                 </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cfg-pix-key">Chave Pix da loja</Label>
+                  <Input
+                    id="cfg-pix-key"
+                    value={pixKey}
+                    onChange={(e) => setPixKey(e.target.value)}
+                    placeholder="Opcional. Obrigatória para gerar parcelas com carnê."
+                  />
+                </div>
               </section>
 
               <section className="rounded-xl border border-border bg-card p-6 space-y-5">
@@ -909,49 +927,6 @@ export default function AdminSettings() {
                     <Label htmlFor="pf-name">Nome</Label>
                     <Input id="pf-name" name="name" value={pf.form.name ?? ""} onChange={pf.handleInputChange} placeholder="Ex.: Pix, Dinheiro" />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="pf-type">Tipo (código)</Label>
-                    <select
-                      id="pf-type"
-                      name="type"
-                      value={pf.form.type ?? "a_vista"}
-                      onChange={pf.handleInputChange}
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                    >
-                      {PAYMENT_FORM_TYPE_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
-                    <div>
-                      <div className="text-sm font-medium">Gerar parcelas</div>
-                      <div className="text-xs text-muted-foreground">Habilita parcelamento para esta forma.</div>
-                    </div>
-                    <Switch
-                      checked={!!pf.form.generateInstallments}
-                      onCheckedChange={(checked) =>
-                        pf.handleInputChange({
-                          target: { name: "generateInstallments", type: "checkbox", checked },
-                        } as React.ChangeEvent<HTMLInputElement>)
-                      }
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="pf-qty-installments">Quantidade de parcelas</Label>
-                    <Input
-                      id="pf-qty-installments"
-                      name="quantityInstallments"
-                      type="number"
-                      min={1}
-                      step={1}
-                      value={pf.form.quantityInstallments ?? 1}
-                      onChange={pf.handleInputChange}
-                      disabled={!pf.form.generateInstallments}
-                    />
-                  </div>
                   <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
                     <div>
                       <div className="text-sm font-medium">Ativa no PDV</div>
@@ -977,7 +952,7 @@ export default function AdminSettings() {
                 <Input
                   value={pf.searchParam}
                   onChange={(e) => pf.setSearchParam(e.target.value)}
-                  placeholder="Buscar por nome ou tipo"
+                  placeholder="Buscar por nome"
                   className="pl-8 h-9"
                 />
               </div>
@@ -992,6 +967,153 @@ export default function AdminSettings() {
               )}
               emptyMessage="Nenhuma forma de pagamento cadastrada"
               isLoading={pf.isLoading}
+            />
+          </div>
+        </TabsContent>
+        <TabsContent value="planos-pagamento" className="space-y-5 w-full">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">{pp.paymentPlans.length} planos no catálogo.</p>
+            <Dialog open={pp.isOpen} onOpenChange={pp.setIsOpen}>
+              <DialogTrigger asChild>
+                <Button className="gap-1.5" onClick={() => pp.handleOpenDialog()}>
+                  <Plus className="h-4 w-4" /> Novo plano de pagamento
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>{pp.editingId ? "Editar plano" : "Novo plano"}</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pp-name">Nome</Label>
+                    <Input id="pp-name" name="name" value={pp.form.name ?? ""} onChange={pp.handleInputChange} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pp-type">Tipo</Label>
+                    <select
+                      id="pp-type"
+                      name="type"
+                      value={pp.form.type ?? "a_vista"}
+                      onChange={pp.handleInputChange}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      {PAYMENT_PLAN_TYPE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="pp-qty">Qtd. parcelas</Label>
+                      <Input
+                        id="pp-qty"
+                        name="quantityInstallments"
+                        type="number"
+                        min={1}
+                        value={pp.form.quantityInstallments ?? 1}
+                        onChange={pp.handleInputChange}
+                        disabled={!pp.form.generateInstallments}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="pp-interval">Intervalo (dias)</Label>
+                      <Input
+                        id="pp-interval"
+                        name="installmentInterval"
+                        type="number"
+                        min={0}
+                        value={pp.form.installmentInterval ?? 0}
+                        onChange={pp.handleInputChange}
+                        disabled={!pp.form.generateInstallments}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+                      <span className="text-sm">Gerar parcelas</span>
+                      <Switch
+                        checked={!!pp.form.generateInstallments}
+                        onCheckedChange={(checked) =>
+                          pp.handleInputChange({
+                            target: { name: "generateInstallments", type: "checkbox", checked },
+                          } as React.ChangeEvent<HTMLInputElement>)
+                        }
+                      />
+                    </div>
+                    <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+                      <span className="text-sm">Imprimir carnê</span>
+                      <Switch
+                        checked={!!pp.form.printsPaymentBooklet}
+                        onCheckedChange={(checked) =>
+                          pp.handleInputChange({
+                            target: { name: "printsPaymentBooklet", type: "checkbox", checked },
+                          } as React.ChangeEvent<HTMLInputElement>)
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+                    <div>
+                      <div className="text-sm font-medium">Plano padrão do PDV</div>
+                      <div className="text-xs text-muted-foreground">
+                        Ao iniciar uma venda, este plano será selecionado automaticamente.
+                      </div>
+                    </div>
+                    <Switch
+                      checked={!!pp.form.isDefault}
+                      onCheckedChange={(checked) =>
+                        pp.handleInputChange({
+                          target: { name: "isDefault", type: "checkbox", checked },
+                        } as React.ChangeEvent<HTMLInputElement>)
+                      }
+                    />
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+                    <span className="text-sm">Ativo no PDV</span>
+                    <Switch
+                      checked={!!pp.form.isActive}
+                      onCheckedChange={(checked) =>
+                        pp.handleInputChange({
+                          target: { name: "isActive", type: "checkbox", checked },
+                        } as React.ChangeEvent<HTMLInputElement>)
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2 justify-end pt-2">
+                  <DialogClose asChild>
+                    <Button variant="outline">Cancelar</Button>
+                  </DialogClose>
+                  <Button onClick={() => void pp.handleSave()}>{pp.editingId ? "Atualizar" : "Criar"}</Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="p-3 border-b border-border">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  value={pp.searchParam}
+                  onChange={(e) => pp.setSearchParam(e.target.value)}
+                  placeholder="Buscar por nome ou tipo"
+                  className="pl-8 h-9"
+                />
+              </div>
+            </div>
+            <CrudDataTable
+              data={pp.paymentPlans}
+              schema={paymentPlanTableSchema}
+              getRowId={(row) => row.id}
+              getActions={paymentPlanTableActions(
+                (id) => pp.handleOpenDialog(id),
+                (id) => void pp.handleDelete(id),
+              )}
+              emptyMessage="Nenhum plano de pagamento cadastrado"
+              isLoading={pp.isLoading}
             />
           </div>
         </TabsContent>

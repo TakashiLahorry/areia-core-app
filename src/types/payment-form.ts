@@ -4,9 +4,6 @@ export interface PaymentForm {
     id: string;
     store: Store;
     name: string;
-    type: string; // e.g., "credit_card", "debit_card", "paypal", etc.
-    generateInstallments: boolean;
-    quantityInstallments: number;
     showInCheckout: boolean;
     isActive: boolean;
     createdAt: Date;

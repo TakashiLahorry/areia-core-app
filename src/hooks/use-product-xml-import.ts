@@ -221,6 +221,22 @@ export const useProductXmlImport = ({ onCreateMany }: UseProductXmlImportParams)
     setPreviewFilename("");
   }, []);
 
+  const updatePreviewDescription = useCallback((index: number, description: string) => {
+    setPreviewItems((prev) =>
+      prev.map((item) =>
+        item.index === index
+          ? {
+              ...item,
+              dto: {
+                ...item.dto,
+                description,
+              },
+            }
+          : item,
+      ),
+    );
+  }, []);
+
   const importFromFile = useCallback(
     async (file: File): Promise<ImportResult> => {
       if (!file.name.toLowerCase().endsWith(".xml")) {
@@ -250,6 +266,7 @@ export const useProductXmlImport = ({ onCreateMany }: UseProductXmlImportParams)
       parseFile,
       importPreview,
       clearPreview,
+      updatePreviewDescription,
       importFromFile,
     }),
     [
@@ -263,6 +280,7 @@ export const useProductXmlImport = ({ onCreateMany }: UseProductXmlImportParams)
       parseFile,
       importPreview,
       clearPreview,
+      updatePreviewDescription,
       importFromFile,
     ],
   );

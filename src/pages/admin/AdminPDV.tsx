@@ -55,6 +55,11 @@ export default function AdminPDV() {
     lines,
     selectedClientId,
     setSelectedClientId,
+    selectedPaymentPlanId,
+    setSelectedPaymentPlanId,
+    selectedPaymentPlan,
+    blockedCrediarioForConsumer,
+    paymentPlans,
     discountType,
     discountValue,
     setDiscountValue,
@@ -232,11 +237,53 @@ export default function AdminPDV() {
               </SelectContent>
             </Select>
           </div>
+          <div>
+            <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
+              Plano de pagamento
+            </label>
+            <Select
+              value={selectedPaymentPlanId || "__none__"}
+              onValueChange={(value) =>
+                setSelectedPaymentPlanId(value === "__none__" ? "" : value)
+              }
+              disabled={isOnlineOrder}
+            >
+              <SelectTrigger className="h-10">
+                <SelectValue placeholder="Selecione um plano (opcional)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">Sem plano</SelectItem>
+                {paymentPlans
+                  .filter((plan) => plan.isActive)
+                  .map((plan) => (
+                    <SelectItem
+                      key={plan.id}
+                      value={plan.id}
+                      disabled={Boolean(selectedCustomer?.isSystem) && plan.type === "crediario"}
+                    >
+                      {plan.name} ({plan.type})
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
           {selectedCustomer && (
             <div className="grid gap-2 sm:grid-cols-3 text-sm text-muted-foreground">
               <div className="truncate">{selectedCustomer.name}</div>
               <div className="truncate">{selectedCustomer.phone || "—"}</div>
               <div className="truncate">{selectedCustomer.email || "—"}</div>
+            </div>
+          )}
+          {selectedPaymentPlan && (
+            <div className="text-xs text-muted-foreground">
+              {selectedPaymentPlan.generateInstallments
+                ? `Plano com ${selectedPaymentPlan.quantityInstallments} parcela(s).`
+                : "Plano sem parcelamento."}
+            </div>
+          )}
+          {blockedCrediarioForConsumer && (
+            <div className="text-xs text-destructive">
+              Cliente consumidor nao pode utilizar plano de crediario.
             </div>
           )}
         </div>

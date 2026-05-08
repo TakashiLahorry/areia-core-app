@@ -1,8 +1,9 @@
-import { Plus, Search, MoreVertical, Edit, Trash2 } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -13,8 +14,19 @@ import { useCustomer } from "@/hooks/use-customer";
 import { CrudDataTable } from "@/components/crud/CrudDataTable";
 import { customerTableActions, customerTableSchema } from "@/schemas/customer.table.schema";
 import { formatCepDisplay, formatPhoneDisplay, formatWhatsappDisplay } from "@/lib/brazil-contact";
+import { useStore } from "@/contexts/StoreContext";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { accountsReceivableInfoService, accountsReceivableService } from "@/service";
+import { AccountsReceivable } from "@/types/accounts-receivable";
+import { AccountsReceivableInfo } from "@/types/accounts-receivable-info";
+import { formatBRL } from "@/lib/format";
 
 export default function AdminClients() {
+  const navigate = useNavigate();
+  const { store } = useStore();
+  const [accounts, setAccounts] = useState<AccountsReceivable[]>([]);
+  const [installments, setInstallments] = useState<AccountsReceivableInfo[]>([]);
   const {
     customers,
     isLoading,
@@ -39,6 +51,44 @@ export default function AdminClients() {
     handleDelete,
   } = useCustomer();
 
+  const loadReceivableData = async () => {
+    if (!store?.id) return;
+    try {
+      const [accRes, instRes] = await Promise.all([
+        accountsReceivableService.findAccountsReceivables(store.id),
+        accountsReceivableInfoService.findAccountsReceivableInfos(store.id),
+      ]);
+      setAccounts(accRes.data ?? []);
+      setInstallments(instRes.data ?? []);
+    } catch {
+      // sem bloquear o fluxo de clientes
+    }
+  };
+
+  useEffect(() => {
+    void loadReceivableData();
+  }, [store?.id]);
+
+  const handleOpenInstallmentReceive = (item: AccountsReceivableInfo) => {
+    navigate(`/admin/pedidos/recebimento?accountsReceivableInfoId=${item.id}`);
+  };
+
+  const selectedCustomerInstallments = useMemo(() => {
+    if (!editingId) return [];
+    const accIds = new Set(
+      accounts.filter((a) => a.customer?.id === editingId).map((a) => a.id),
+    );
+    return installments.filter((i) => accIds.has(i.accounts_receivable?.id));
+  }, [accounts, installments, editingId]);
+
+  const selectedCustomerDebit = useMemo(
+    () =>
+      selectedCustomerInstallments
+        .filter((i) => i.status !== "paid")
+        .reduce((sum, i) => sum + Number(i.totalAmount ?? i.amount ?? 0), 0),
+    [selectedCustomerInstallments],
+  );
+
   return (
     <div className="space-y-5 w-full">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -59,7 +109,13 @@ export default function AdminClients() {
               </DialogTitle>
             </DialogHeader>
 
-            <div className="space-y-4">
+            <Tabs defaultValue="dados" className="space-y-4">
+              <TabsList>
+                <TabsTrigger value="dados">Dados</TabsTrigger>
+                <TabsTrigger value="contas">Contas a receber</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="dados" className="space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-1.5">Nome completo *</label>
                 <Input
@@ -235,7 +291,47 @@ export default function AdminClients() {
                   />
                 </div>
               </div>
-            </div>
+              </TabsContent>
+
+              <TabsContent value="contas" className="space-y-3">
+                <div className="rounded-lg border border-border p-3 text-sm">
+                  <div className="text-muted-foreground">Total de débitos</div>
+                  <div className="text-lg font-semibold">{formatBRL(selectedCustomerDebit)}</div>
+                </div>
+                <div className="max-h-64 overflow-y-auto space-y-2">
+                  {selectedCustomerInstallments.map((item) => (
+                    <div key={item.id} className="rounded-lg border border-border p-3 text-sm">
+                      <div className="font-medium">
+                        Parcela {item.installment} · {item.status === "paid" ? "Recebida" : item.status === "overdue" ? "Em atraso" : "Pendente"}
+                      </div>
+                      <div className="text-muted-foreground">
+                        Vencimento {new Date(item.dueDate).toLocaleDateString("pt-BR")}
+                      </div>
+                      <div className="text-muted-foreground">
+                        Valor {formatBRL(Number(item.totalAmount ?? item.amount ?? 0))}
+                      </div>
+                      <div className="pt-2">
+                        <Button
+                          size="sm"
+                          variant={item.status === "paid" ? "secondary" : "default"}
+                          disabled={item.status === "paid"}
+                          onClick={() => handleOpenInstallmentReceive(item)}
+                        >
+                          {item.status === "paid"
+                            ? "Recebida"
+                            : "Ir para recebimento"}
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  {selectedCustomerInstallments.length === 0 && (
+                    <div className="text-sm text-muted-foreground">
+                      Nenhuma conta a receber para este cliente.
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
+            </Tabs>
 
             <div className="flex gap-2 justify-end pt-2">
               <DialogClose asChild>

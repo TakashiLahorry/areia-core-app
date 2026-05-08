@@ -21,6 +21,7 @@ import AdminPDV from "./pages/admin/AdminPDV";
 import AdminPayment from "./pages/admin/AdminPayment";
 import AdminRecebimentos from "./pages/admin/AdminRecebimentos";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminFinanceiro from "./pages/admin/AdminFinanceiro";
 
 import { PublicStoreProvider } from "./contexts/PublicStoreContext";
 import StoreLayout from "./pages/store/StoreLayout";
@@ -114,6 +115,7 @@ const App = () => (
               <Route path="pedidos" element={<AdminOrders />} />
               <Route path="pedidos/recebimento" element={<AdminPayment />} />
               <Route path="recebimentos" element={<AdminRecebimentos />} />
+              <Route path="financeiro" element={<AdminFinanceiro />} />
               <Route path="pdv" element={<AdminPDV />} />
               <Route path="configuracoes" element={<AdminSettings />} />
             </Route>

@@ -26,6 +26,7 @@ export const orderStatusLabel: Record<string, string> = {
   preparing: "Em preparo",
   ready: "Pronto",
   delivered: "Entregue",
+  finalized: "Finalizado",
   cancelled: "Cancelado",
 };
 
@@ -35,5 +36,6 @@ export const orderStatusTone: Record<string, string> = {
   preparing: "bg-primary/10 text-primary border-primary/20",
   ready: "bg-success/15 text-success border-success/30",
   delivered: "bg-muted text-muted-foreground border-border",
+  finalized: "bg-muted text-muted-foreground border-border",
   cancelled: "bg-destructive/10 text-destructive border-destructive/30",
 };

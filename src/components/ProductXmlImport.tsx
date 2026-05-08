@@ -1,6 +1,8 @@
 import { useRef } from "react";
 import { Eye, FileUp, Loader2, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { useProductXmlImport } from "@/hooks/use-product-xml-import";
 import { CreateProductDto } from "@/types/product";
 import { formatBRL } from "@/lib/format";
@@ -126,13 +128,18 @@ export function ProductXmlImport({ onCreateMany, isLocked = false }: ProductXmlI
                 <tr>
                   <th className="text-left px-3 py-2">Item</th>
                   <th className="text-left px-3 py-2">Produto</th>
+                  <th className="text-left px-3 py-2">Descricao</th>
                   <th className="text-left px-3 py-2">Codigo</th>
                   <th className="text-right px-3 py-2">Qtd</th>
                   <th className="text-right px-3 py-2">Unit.</th>
                 </tr>
               </thead>
               <tbody>
-                {xmlImport.previewItems.map((item) => (
+                {xmlImport.previewItems.map((item) => {
+                  const minimumStock = Number(item.dto.minimumStock ?? 0);
+                  const isLowStock = item.quantity <= minimumStock || item.quantity <= 0;
+
+                  return (
                   <tr key={`${item.index}-${item.code}-${item.name}`} className="border-t border-border">
                     <td className="px-3 py-2">{item.index}</td>
                     <td className="px-3 py-2">
@@ -140,12 +147,30 @@ export function ProductXmlImport({ onCreateMany, isLocked = false }: ProductXmlI
                       <div className="text-[11px] text-muted-foreground">
                         GTIN: {item.barcode || "—"}
                       </div>
+                      {isLowStock && (
+                        <div className="mt-1">
+                          <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
+                            Estoque baixo
+                          </Badge>
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-3 py-2 min-w-[260px]">
+                      <Input
+                        value={item.dto.description ?? ""}
+                        onChange={(e) =>
+                          xmlImport.updatePreviewDescription(item.index, e.target.value)
+                        }
+                        className="h-8 text-xs"
+                        placeholder="Descricao do produto"
+                        disabled={isBusy}
+                      />
                     </td>
                     <td className="px-3 py-2">{item.code || "—"}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{item.quantity}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatBRL(item.unitPrice)}</td>
                   </tr>
-                ))}
+                )})}
               </tbody>
             </table>
           </div>

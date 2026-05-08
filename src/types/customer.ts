@@ -15,6 +15,7 @@ export interface Customer {
     state: string;
     isActive: boolean;
     status: "in_days" | "in_debit";
+    totalDebit?: number;
     isDefault: boolean;
     isSystem: boolean;
     createdAt: Date;

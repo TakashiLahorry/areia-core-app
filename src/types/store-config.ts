@@ -11,6 +11,7 @@ export interface StoreConfig {
     evolutionInstanceName?: string;
     evolutionInstanceId?: string;
     evolutionInstanceStatus?: string;
+    pixKey?: string;
     interest: number;
     fine: number;
 }

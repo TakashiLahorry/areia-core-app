@@ -1,5 +1,6 @@
 import { CreateCustomerDto, Customer } from "./customer";
 import { OrderItem } from "./order-item";
+import { PaymentPlan } from "./payment-plan";
 import { Store } from "./store";
 
 export enum OrderStatus {
@@ -7,6 +8,7 @@ export enum OrderStatus {
     CONFIRMED = 'confirmed',
     PREPARING = 'preparing',
     DELIVERED = 'delivered',
+    FINALIZED = 'finalized',
     CANCELLED = 'cancelled'
 }
 
@@ -20,6 +22,7 @@ export interface Order {
     code: string;
     store: Store;
     customer: Customer;
+    paymentPlan?: PaymentPlan | null;
     status: OrderStatus;
     channel: OrderChannel;
     subtotal: number;
@@ -31,8 +34,9 @@ export interface Order {
     updatedAt: Date;
 }
 
-export interface CreateOrderDto extends Partial<Omit<Order, 'id' | 'code' | 'store' | "items" | 'customer' | 'createdAt' | 'updatedAt'>> {
+export interface CreateOrderDto extends Partial<Omit<Order, 'id' | 'code' | 'paymentPlan' | 'store' | "items" | 'customer' | 'createdAt' | 'updatedAt'>> {
     customer?: string;
+    paymentPlan?: string;
     customerPayload?: Partial<CreateCustomerDto>,
     items: {
         product: string;

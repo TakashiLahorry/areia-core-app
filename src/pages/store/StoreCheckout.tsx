@@ -427,11 +427,6 @@ export default function StoreCheckout() {
                     />
                     <span className="min-w-0">
                       <span className="text-sm font-medium block leading-snug">{f.name}</span>
-                      {f.type ? (
-                        <span className="text-[11px] text-muted-foreground uppercase tracking-wide">
-                          {f.type.replace(/_/g, " ")}
-                        </span>
-                      ) : null}
                     </span>
                   </label>
                 ))}

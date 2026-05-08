@@ -3,7 +3,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import type { Order } from "@/types/order";
 import type { PaymentForm } from "@/types/payment-form";
-import { orderService, paymentFormService, paymentService } from "@/service";
+import type { CreatePaymentDto } from "@/types/payment";
+import type { AccountsReceivableInfo } from "@/types/accounts-receivable-info";
+import { accountsReceivableInfoService, orderService, paymentFormService, paymentService } from "@/service";
 import { useStore } from "@/contexts/StoreContext";
 export interface PaymentSplitLine {
   /** Chave apenas para lista React / remoção local; o backend define ids ao registrar o pagamento. */
@@ -21,8 +23,10 @@ export function useAdminPayment() {
   const [searchParams] = useSearchParams();
   const { store } = useStore();
   const orderId = searchParams.get("orderId");
+  const accountsReceivableInfoId = searchParams.get("accountsReceivableInfoId");
 
   const [resolvedOrder, setResolvedOrder] = useState<Order | null>(null);
+  const [resolvedInstallment, setResolvedInstallment] = useState<AccountsReceivableInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [paymentForms, setPaymentForms] = useState<PaymentForm[]>([]);
   const [discountType, setDiscountType] = useState<"percent" | "fixed">("percent");
@@ -36,31 +40,52 @@ export function useAdminPayment() {
 
   useEffect(() => {
     let cancelled = false;
-    if (!store?.id || !orderId) {
+    if (!store?.id || (!orderId && !accountsReceivableInfoId)) {
       setLoading(false);
       setResolvedOrder(null);
+      setResolvedInstallment(null);
       return;
     }
 
     void (async () => {
       setLoading(true);
       try {
-        const [oRes, pfRes] = await Promise.all([
-          orderService.findOrder(orderId),
-          paymentFormService.findPaymentForms(store.id),
-        ]);
+        const pfRes = await paymentFormService.findPaymentForms(store.id);
         if (cancelled) return;
-        const orderData = oRes.data;
-        setResolvedOrder(orderData);
         const forms = pfRes.data ?? [];
         setPaymentForms(forms);
-        setDiscountType(orderData.discountType === "percentage" ? "percent" : "fixed");
-        setDiscountValue(Number(orderData.discount) || 0);
         const firstActive = forms.find((f) => f.isActive)?.id ?? forms[0]?.id ?? "";
         setNewFormId(firstActive);
+
+        if (orderId) {
+          const oRes = await orderService.findOrder(orderId);
+          if (cancelled) return;
+          const orderData = oRes.data;
+          setResolvedInstallment(null);
+          setResolvedOrder(orderData);
+          setDiscountType(orderData.discountType === "percentage" ? "percent" : "fixed");
+          setDiscountValue(Number(orderData.discount) || 0);
+        } else if (accountsReceivableInfoId) {
+          const instRes = await accountsReceivableInfoService.findAccountsReceivableInfo(accountsReceivableInfoId);
+          if (cancelled) return;
+          const installment = instRes.data;
+          console.log(installment);
+          setResolvedInstallment(installment);
+          setDiscountType("fixed");
+          setDiscountValue(0);
+
+          const relatedOrderId = installment?.accounts_receivable?.order?.id;
+          if (relatedOrderId) {
+            const oRes = await orderService.findOrder(relatedOrderId);
+            if (cancelled) return;
+            setResolvedOrder(oRes.data ?? null);
+          } else {
+            setResolvedOrder(null);
+          }
+        }
       } catch (e) {
         console.error(e);
-        toast.error("Erro ao carregar pedido ou formas de pagamento.");
+        toast.error("Erro ao carregar recebimento.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -69,11 +94,13 @@ export function useAdminPayment() {
     return () => {
       cancelled = true;
     };
-  }, [store?.id, orderId]);
+  }, [store?.id, orderId, accountsReceivableInfoId]);
 
   const activeForms = useMemo(() => paymentForms.filter((f) => f.isActive), [paymentForms]);
 
-  const baseTotal = resolvedOrder?.subtotal ?? resolvedOrder?.total ?? 0;
+  const baseTotal = resolvedInstallment
+    ? Number(resolvedInstallment.totalAmount ?? resolvedInstallment.amount ?? 0)
+    : resolvedOrder?.subtotal ?? resolvedOrder?.total ?? 0;
   const discountAmount =
     discountType === "percent"
       ? Math.round(baseTotal * (discountValue / 100) * 100) / 100
@@ -128,15 +155,15 @@ export function useAdminPayment() {
   }, [isBalanced]);
 
   const handleConfirmPayment = useCallback(async () => {
-    if (!resolvedOrder) return;
     setSubmitting(true);
     try {
-      const dt = discountType === "percent" ? "percentage" : "fixed";
+      const dt: "percentage" | "fixed" = discountType === "percent" ? "percentage" : "fixed";
       const discountPayload =
         discountType === "percent"
           ? Math.round(Number(discountValue) || 0)
           : Number(Number(discountValue).toFixed(2));
-      await paymentService.createPayment(resolvedOrder.id, {
+      const payload: CreatePaymentDto = {
+        accountsReceivableInfo: resolvedInstallment?.id,
         discountType: dt,
         discount: discountPayload,
         totalPayable: finalAmount,
@@ -146,7 +173,18 @@ export function useAdminPayment() {
           paymentForm: row.paymentFormId,
           amount: row.amount,
         })),
-      });
+      };
+
+      if (resolvedInstallment?.id) {
+        await paymentService.receiveInstallment(resolvedInstallment.id, payload);
+      } else {
+        const paymentTargetOrderId = resolvedOrder?.id;
+        if (!paymentTargetOrderId) {
+          toast.error("Não foi possível identificar o pedido para registrar o recebimento.");
+          return;
+        }
+        await paymentService.createPayment(paymentTargetOrderId, payload);
+      }
       toast.success("Recebimento registrado!");
       setShowConfirmDialog(false);
       setShowPostReceiptDialog(true);
@@ -158,6 +196,7 @@ export function useAdminPayment() {
     }
   }, [
     resolvedOrder,
+    resolvedInstallment,
     discountType,
     discountValue,
     finalAmount,
@@ -178,8 +217,10 @@ export function useAdminPayment() {
 
   return {
     orderId,
+    accountsReceivableInfoId,
     store,
     resolvedOrder,
+    resolvedInstallment,
     loading,
     activeForms,
     paymentForms,
