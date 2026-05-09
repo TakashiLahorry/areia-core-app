@@ -14,6 +14,8 @@ export interface StoreConfig {
     pixKey?: string;
     interest: number;
     fine: number;
+    mpAccessToken?: string;
+    mpPublicKey?: string;
 }
 
 export interface CreateStoreConfigDto extends Partial<Omit<StoreConfig, "id" | "store" | "createdAt" | "updatedAt">> { }

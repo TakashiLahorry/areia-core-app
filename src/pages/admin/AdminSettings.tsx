@@ -32,6 +32,7 @@ import {
   paymentPlanTableActions,
   paymentPlanTableSchema,
 } from "@/schemas/payment-plan.table.schema";
+import { PaymentFormType } from "@/types/payment-form";
 import WhatsAppSection from "./whatsapp/WhatsAppSection";
 import {
   formatPhoneStoreInput,
@@ -79,6 +80,8 @@ function hydrateGeneralFromStore(
     minimumOrderAmount:
       store.minimumOrderAmount != null ? String(store.minimumOrderAmount) : "",
     subdomain: store.subdomain || "",
+    mpAccessToken: store.config?.mpAccessToken || "",
+    mpPublicKey: store.config?.mpPublicKey || "",
   });
 }
 
@@ -98,6 +101,8 @@ const emptyForm = () => ({
   deliveryFee: "",
   minimumOrderAmount: "",
   subdomain: "",
+  mpAccessToken: "",
+  mpPublicKey: "",
 });
 
 export default function AdminSettings() {
@@ -132,8 +137,18 @@ export default function AdminSettings() {
   const [interest, setInterest] = useState<string>("0");
   const [fine, setFine] = useState<string>("0");
   const [pixKey, setPixKey] = useState<string>("");
+  const [mpAccessToken, setMpAccessToken] = useState<string>("");
+  const [mpPublicKey, setMpPublicKey] = useState<string>("");
 
   const pf = usePaymentForm();
+  const paymentFormTypeOptions: Array<{ value: PaymentFormType; label: string }> = [
+    { value: PaymentFormType.PIX, label: "Pix" },
+    { value: PaymentFormType.CREDIT_CARD, label: "Cartao de credito" },
+    { value: PaymentFormType.DEBIT_CARD, label: "Cartao de debito" },
+    { value: PaymentFormType.CASH, label: "Dinheiro" },
+    { value: PaymentFormType.BOLETO, label: "Boleto" },
+  ];
+
   const pp = usePaymentPlan();
   const financialFeatureEnabled = licenseInfo?.features?.financial !== false;
   const planTypeOptionsForLicense = useMemo(
@@ -141,8 +156,8 @@ export default function AdminSettings() {
       financialFeatureEnabled
         ? PAYMENT_PLAN_TYPE_OPTIONS
         : PAYMENT_PLAN_TYPE_OPTIONS.filter(
-            (option) => option.value !== "boleto" && option.value !== "crediario",
-          ),
+          (option) => option.value !== "boleto" && option.value !== "crediario",
+        ),
     [financialFeatureEnabled],
   );
 
@@ -184,12 +199,15 @@ export default function AdminSettings() {
         const res = await storeConfigService.findStoreConfig(store.id);
         if (cancelled) return;
         const cfg = res.data;
+
         setPreferStoreDefaultCustomer(!!cfg.preferStoreDefaultCustomer);
         setOnlyStoreCustomers(!!cfg.onlyStoreCustomers);
         setCfgPaletteOverride(cfg.themePalette ?? "");
         setInterest(String(cfg.interest ?? 0));
         setFine(String(cfg.fine ?? 0));
         setPixKey(cfg.pixKey ?? "");
+        setMpAccessToken(cfg.mpAccessToken ?? "");
+        setMpPublicKey(cfg.mpPublicKey ?? "");
         if (!cancelled) {
           setStore((prev) => {
             if (!prev || prev.id !== store.id) return prev;
@@ -381,6 +399,8 @@ export default function AdminSettings() {
         interest: Number(interest || 0),
         fine: Number(fine || 0),
         pixKey: pixKey.trim() || null,
+        mpAccessToken: mpAccessToken.trim() || null,
+        mpPublicKey: mpPublicKey.trim() || null,
       };
       if (cfgPaletteOverride && cfgPaletteOverride in THEME_PALETTES) {
         const palette = cfgPaletteOverride as ThemePaletteName;
@@ -821,6 +841,25 @@ export default function AdminSettings() {
                     placeholder="Opcional. Obrigatória para gerar parcelas com carnê."
                   />
                 </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cfg-mp-access-token">Mercado Pago Access Token</Label>
+                  <Input
+                    id="cfg-mp-access-token"
+                    type="password"
+                    value={mpAccessToken}
+                    onChange={(e) => setMpAccessToken(e.target.value)}
+                    placeholder="APP_USR-..."
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cfg-mp-public-key">Mercado Pago Public Key</Label>
+                  <Input
+                    id="cfg-mp-public-key"
+                    value={mpPublicKey}
+                    onChange={(e) => setMpPublicKey(e.target.value)}
+                    placeholder="APP_USR-..."
+                  />
+                </div>
               </section>
 
               <section className="rounded-xl border border-border bg-card p-6 space-y-5">
@@ -944,6 +983,22 @@ export default function AdminSettings() {
                   <div className="space-y-1.5">
                     <Label htmlFor="pf-name">Nome</Label>
                     <Input id="pf-name" name="name" value={pf.form.name ?? ""} onChange={pf.handleInputChange} placeholder="Ex.: Pix, Dinheiro" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pf-type">Tipo</Label>
+                    <select
+                      id="pf-type"
+                      name="type"
+                      value={pf.form.type ?? PaymentFormType.CASH}
+                      onChange={pf.handleInputChange}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      {paymentFormTypeOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
                     <div>

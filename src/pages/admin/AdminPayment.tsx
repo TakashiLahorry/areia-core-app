@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAdminPayment } from "@/hooks/use-admin-payment";
+import { PixPaymentModal } from "@/components/payments/PixPaymentModal";
 
 export default function AdminPayment() {
   const navigate = useNavigate();
@@ -51,6 +52,16 @@ export default function AdminPayment() {
     showPostReceiptDialog,
     setShowPostReceiptDialog,
     submitting,
+    showPixModal,
+    pixFlowState,
+    pixPaymentData,
+    pixStatusText,
+    handleCopyPixCode,
+    handleOpenPixTicket,
+    handleClosePixModal,
+    handleRetryPixPolling,
+    handleCancelPixReceiving,
+    handleRegeneratePix,
     baseTotal,
     discountAmount,
     finalAmount,
@@ -530,6 +541,19 @@ export default function AdminPayment() {
           <AlertDialogCancel onClick={finishPaymentFlow}>Fechar</AlertDialogCancel>
         </AlertDialogContent>
       </AlertDialog>
+
+      <PixPaymentModal
+        open={showPixModal}
+        canClose={pixFlowState !== "pending"}
+        pix={pixPaymentData}
+        uiStatus={pixFlowState === "idle" ? "pending" : pixFlowState}
+        statusText={pixStatusText}
+        onClose={handleClosePixModal}
+        onCopyCode={() => { void handleCopyPixCode(); }}
+        onOpenTicket={handleOpenPixTicket}
+        onRegeneratePix={handleRegeneratePix}
+        onCancelReceiving={handleCancelPixReceiving}
+      />
     </div>
   );
 }

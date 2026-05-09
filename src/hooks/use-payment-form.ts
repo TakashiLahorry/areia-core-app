@@ -1,6 +1,6 @@
 import { useStore } from "@/contexts/StoreContext";
 import { paymentFormService } from "@/service";
-import { CreatePaymentFormDto, PaymentForm } from "@/types/payment-form";
+import { CreatePaymentFormDto, PaymentForm, PaymentFormType } from "@/types/payment-form";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -13,6 +13,7 @@ export function usePaymentForm() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<CreatePaymentFormDto>({
     name: "",
+    type: PaymentFormType.CASH,
     showInCheckout: true,
     isActive: true,
   });
@@ -35,7 +36,7 @@ export function usePaymentForm() {
   }, [store?.id]);
 
   const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => {
     const { name, value, type } = e.target;
     const checked =
@@ -58,6 +59,7 @@ export function usePaymentForm() {
       if (existing) {
         setForm({
           name: existing.name,
+          type: existing.type,
           showInCheckout: existing.showInCheckout ?? true,
           isActive: existing.isActive,
         });
@@ -66,6 +68,7 @@ export function usePaymentForm() {
     } else {
       setForm({
         name: "",
+        type: PaymentFormType.CASH,
         showInCheckout: true,
         isActive: true,
       });
@@ -77,6 +80,10 @@ export function usePaymentForm() {
   const handleSave = async () => {
     if (!form.name?.trim()) {
       toast.error("Informe o nome.");
+      return;
+    }
+    if (!form.type) {
+      toast.error("Selecione o tipo da forma de pagamento.");
       return;
     }
     if (!store?.id) {
@@ -95,6 +102,7 @@ export function usePaymentForm() {
       setEditingId(null);
       setForm({
         name: "",
+        type: PaymentFormType.CASH,
         showInCheckout: true,
         isActive: true,
       });
@@ -125,7 +133,9 @@ export function usePaymentForm() {
   const filtered = useMemo(
     () =>
       paymentForms.filter(
-        (pf) => pf.name.toLowerCase().includes(searchParam.toLowerCase()),
+        (pf) =>
+          pf.name.toLowerCase().includes(searchParam.toLowerCase()) ||
+          pf.type.toLowerCase().includes(searchParam.toLowerCase()),
       ),
     [paymentForms, searchParam],
   );
