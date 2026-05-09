@@ -135,6 +135,24 @@ export default function AdminSettings() {
 
   const pf = usePaymentForm();
   const pp = usePaymentPlan();
+  const financialFeatureEnabled = licenseInfo?.features?.financial !== false;
+  const planTypeOptionsForLicense = useMemo(
+    () =>
+      financialFeatureEnabled
+        ? PAYMENT_PLAN_TYPE_OPTIONS
+        : PAYMENT_PLAN_TYPE_OPTIONS.filter(
+            (option) => option.value !== "boleto" && option.value !== "crediario",
+          ),
+    [financialFeatureEnabled],
+  );
+
+  useEffect(() => {
+    if (financialFeatureEnabled) return;
+    if (pp.form.type !== "boleto" && pp.form.type !== "crediario") return;
+    pp.handleInputChange({
+      target: { name: "type", type: "select-one", value: "a_vista" },
+    } as React.ChangeEvent<HTMLSelectElement>);
+  }, [financialFeatureEnabled, pp, pp.form.type]);
 
   const cfgPreviewColors = useMemo((): ThemeColors => {
     if (cfgPaletteOverride && cfgPaletteOverride in THEME_PALETTES) {
@@ -934,6 +952,20 @@ export default function AdminSettings() {
                     </div>
                     <Switch checked={!!pf.form.isActive} onCheckedChange={pf.handleToggleActive} />
                   </div>
+                  <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+                    <div>
+                      <div className="text-sm font-medium">Exibir no checkout</div>
+                      <div className="text-xs text-muted-foreground">Mostra esta forma de pagamento no storefront da loja.</div>
+                    </div>
+                    <Switch
+                      checked={!!pf.form.showInCheckout}
+                      onCheckedChange={(checked) =>
+                        pf.handleInputChange({
+                          target: { name: "showInCheckout", type: "checkbox", checked },
+                        } as React.ChangeEvent<HTMLInputElement>)
+                      }
+                    />
+                  </div>
                 </div>
                 <div className="flex gap-2 justify-end pt-2">
                   <DialogClose asChild>
@@ -997,63 +1029,67 @@ export default function AdminSettings() {
                       onChange={pp.handleInputChange}
                       className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     >
-                      {PAYMENT_PLAN_TYPE_OPTIONS.map((option) => (
+                      {planTypeOptionsForLicense.map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.label}
                         </option>
                       ))}
                     </select>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="pp-qty">Qtd. parcelas</Label>
-                      <Input
-                        id="pp-qty"
-                        name="quantityInstallments"
-                        type="number"
-                        min={1}
-                        value={pp.form.quantityInstallments ?? 1}
-                        onChange={pp.handleInputChange}
-                        disabled={!pp.form.generateInstallments}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="pp-interval">Intervalo (dias)</Label>
-                      <Input
-                        id="pp-interval"
-                        name="installmentInterval"
-                        type="number"
-                        min={0}
-                        value={pp.form.installmentInterval ?? 0}
-                        onChange={pp.handleInputChange}
-                        disabled={!pp.form.generateInstallments}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
-                      <span className="text-sm">Gerar parcelas</span>
-                      <Switch
-                        checked={!!pp.form.generateInstallments}
-                        onCheckedChange={(checked) =>
-                          pp.handleInputChange({
-                            target: { name: "generateInstallments", type: "checkbox", checked },
-                          } as React.ChangeEvent<HTMLInputElement>)
-                        }
-                      />
-                    </div>
-                    <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
-                      <span className="text-sm">Imprimir carnê</span>
-                      <Switch
-                        checked={!!pp.form.printsPaymentBooklet}
-                        onCheckedChange={(checked) =>
-                          pp.handleInputChange({
-                            target: { name: "printsPaymentBooklet", type: "checkbox", checked },
-                          } as React.ChangeEvent<HTMLInputElement>)
-                        }
-                      />
-                    </div>
-                  </div>
+                  {financialFeatureEnabled && (
+                    <>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="pp-qty">Qtd. parcelas</Label>
+                          <Input
+                            id="pp-qty"
+                            name="quantityInstallments"
+                            type="number"
+                            min={1}
+                            value={pp.form.quantityInstallments ?? 1}
+                            onChange={pp.handleInputChange}
+                            disabled={!pp.form.generateInstallments}
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="pp-interval">Intervalo (dias)</Label>
+                          <Input
+                            id="pp-interval"
+                            name="installmentInterval"
+                            type="number"
+                            min={0}
+                            value={pp.form.installmentInterval ?? 0}
+                            onChange={pp.handleInputChange}
+                            disabled={!pp.form.generateInstallments}
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+                          <span className="text-sm">Gerar parcelas</span>
+                          <Switch
+                            checked={!!pp.form.generateInstallments}
+                            onCheckedChange={(checked) =>
+                              pp.handleInputChange({
+                                target: { name: "generateInstallments", type: "checkbox", checked },
+                              } as React.ChangeEvent<HTMLInputElement>)
+                            }
+                          />
+                        </div>
+                        <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+                          <span className="text-sm">Imprimir carnê</span>
+                          <Switch
+                            checked={!!pp.form.printsPaymentBooklet}
+                            onCheckedChange={(checked) =>
+                              pp.handleInputChange({
+                                target: { name: "printsPaymentBooklet", type: "checkbox", checked },
+                              } as React.ChangeEvent<HTMLInputElement>)
+                            }
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
                   <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
                     <div>
                       <div className="text-sm font-medium">Plano padrão do PDV</div>

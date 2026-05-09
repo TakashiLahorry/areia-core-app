@@ -13,6 +13,7 @@ export function usePaymentForm() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<CreatePaymentFormDto>({
     name: "",
+    showInCheckout: true,
     isActive: true,
   });
 
@@ -57,6 +58,7 @@ export function usePaymentForm() {
       if (existing) {
         setForm({
           name: existing.name,
+          showInCheckout: existing.showInCheckout ?? true,
           isActive: existing.isActive,
         });
         setEditingId(id);
@@ -64,6 +66,7 @@ export function usePaymentForm() {
     } else {
       setForm({
         name: "",
+        showInCheckout: true,
         isActive: true,
       });
       setEditingId(null);
@@ -92,6 +95,7 @@ export function usePaymentForm() {
       setEditingId(null);
       setForm({
         name: "",
+        showInCheckout: true,
         isActive: true,
       });
       setIsOpen(false);

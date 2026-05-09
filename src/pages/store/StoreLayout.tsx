@@ -179,6 +179,26 @@ function contactIconLink(
   );
 }
 
+/** Botão flutuante apenas quando a loja informou WhatsApp (link wa.me direto ao número da loja). */
+function StoreFloatingWhatsapp() {
+  const { store } = usePublicStore();
+  if (!store?.whatsAppNumber?.trim()) return null;
+  const href = whatsappHref(store.whatsAppNumber);
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-lg ring ring-black/5 hover:brightness-110 transition-[filter,transform] hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      aria-label="WhatsApp da loja"
+      title="WhatsApp"
+    >
+      <MessageCircle className="h-7 w-7" strokeWidth={2} />
+    </a>
+  );
+}
+
 function StoreFooter() {
   const tenant = useTenant();
   const { store } = usePublicStore();
@@ -317,6 +337,7 @@ export default function StoreLayout() {
         <main className="animate-in-fade">
           <Outlet />
         </main>
+        <StoreFloatingWhatsapp />
         <StoreFooter />
       </CartProvider>
     </TenantThemeProvider>

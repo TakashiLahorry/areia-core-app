@@ -29,7 +29,15 @@ import {
   normalizeWhatsappFromApi,
 } from "@/lib/brazil-contact";
 import { fetchViaCep } from "@/lib/viacep";
-import { whatsappHrefWithMessage } from "@/lib/storefrontInfo";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { sendStoreOrderViaPlatformEvolution } from "@/lib/storefront-order-platform-notify";
 
 export default function StoreCheckout() {
   const tenant = useTenant();
@@ -54,6 +62,8 @@ export default function StoreCheckout() {
   const [selectedPaymentFormId, setSelectedPaymentFormId] = useState<string>("");
   /** Definido quando a API encontra cliente existente pelo telefone — aí enviamos só `customer`, sem `customerPayload`. */
   const [resolvedCustomerId, setResolvedCustomerId] = useState<string | null>(null);
+  /** Após criar pedido: modal de confirmação antes de ir à página do pedido. */
+  const [postedOrderCode, setPostedOrderCode] = useState<string | null>(null);
 
   const activePaymentForms = useMemo(
     () => paymentForms.filter((f) => f.isActive),
@@ -164,7 +174,8 @@ export default function StoreCheckout() {
     }
   }, [phoneDigits]);
 
-  if (items.length === 0) {
+  /** Não tratar como "carrinho vazio" logo após finalizar pedido — senão desmontamos o Dialog de sucesso. */
+  if (items.length === 0 && postedOrderCode === null) {
     return (
       <div className="container py-20 text-center text-muted-foreground">
         Carrinho vazio.
@@ -276,29 +287,49 @@ export default function StoreCheckout() {
       const lines = items.map(
         (it) => `• ${it.name} × ${it.quantity} — ${formatBRL(it.unitPrice * it.quantity)}`,
       );
-      const waText = [
-        `Olá! Acabei de finalizar um pedido na loja ${tenant.name}.`,
+
+      const platformNotifyText = [
+        "🔔 *Novo pedido — catálogo online*",
         "",
-        `Pedido: ${code}`,
-        `Pagamento: ${paymentLabel}`,
-        `Total: ${formatBRL(total)}`,
+        `*Loja:* ${tenant.name}`,
+        `*Pedido:* #${code}`,
+        `*Cliente:* ${name.trim()}`,
+        `*Telefone:* ${formatPhoneDisplay(phonePayload)}`,
+        `*E-mail:* ${email.trim() || "—"}`,
         "",
-        "Itens:",
+        `*Pagamento:* ${paymentLabel}`,
+        `*Total:* ${formatBRL(total)}`,
+        "",
+        "*Itens:*",
         ...lines,
       ].join("\n");
-      const waUrl = whatsappHrefWithMessage(store.whatsAppNumber, waText);
-      if (waUrl) {
-        window.open(waUrl, "_blank", "noopener,noreferrer");
-      }
+
+      void sendStoreOrderViaPlatformEvolution(store.whatsAppNumber, platformNotifyText);
 
       clear();
-      navigate(`/loja/${tenant.slug}/pedido/${code}`);
+      setPostedOrderCode(code);
     } catch (err: unknown) {
       const msg = err && typeof err === "object" && "message" in err ? String((err as { message: string }).message) : "Erro ao finalizar pedido";
       toast.error(msg);
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const dismissOrderPostedModal = (open: boolean) => {
+    if (open) return;
+    const code = postedOrderCode;
+    setPostedOrderCode(null);
+    if (code) {
+      navigate(`/loja/${tenant.slug}/pedido/${code}`);
+    }
+  };
+
+  const goToPostedOrder = () => {
+    if (!postedOrderCode) return;
+    const code = postedOrderCode;
+    setPostedOrderCode(null);
+    navigate(`/loja/${tenant.slug}/pedido/${code}`);
   };
 
   return (
@@ -463,9 +494,34 @@ export default function StoreCheckout() {
           <Button type="submit" className="w-full h-11 gap-2" disabled={submitting || belowMinimum || paymentFormsLoading}>
             <Lock className="h-3.5 w-3.5" /> {submitting ? "Processando…" : "Finalizar pedido"}
           </Button>
-          <p className="text-[11px] text-muted-foreground text-center">Pedido enviado para {tenant.name}.</p>
+          <p className="text-[11px] text-muted-foreground text-center">
+            Ao finalizar, seu pedido é registrado e a loja ({tenant.name}) recebe a notificação.
+          </p>
         </aside>
       </form>
+
+      <Dialog open={postedOrderCode !== null} onOpenChange={dismissOrderPostedModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Pedido enviado</DialogTitle>
+            <DialogDescription asChild>
+              <div className="text-left space-y-2 pt-1">
+                <p className="text-sm text-foreground/90">
+                  Recebemos seu pedido{postedOrderCode ? ` (#${postedOrderCode})` : ""}.
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Em breve a loja entrará em contato com você para combinar os detalhes.
+                </p>
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="sm:justify-end gap-2">
+            <Button type="button" onClick={goToPostedOrder}>
+              Ver meu pedido
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
