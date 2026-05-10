@@ -10,13 +10,13 @@ export function MarketingFooter() {
           <div className="space-y-3">
             <Logo />
             <p className="text-sm text-muted-foreground max-w-xs">
-              Plataforma SaaS multi-tenant para catálogos digitais. Cada loja, seu próprio espaço.
+              PDV, catálogo digital e carnês — tudo no mesmo lugar para o seu negócio vender mais.
             </p>
           </div>
           {[
-            { title: "Produto", links: [["Recursos", "#features"], ["Preços", "#pricing"], ["Demo ao vivo", "/loja/norte-store"]] },
-            { title: "Plataforma", links: [["Painel do lojista", "/admin"], ["Super admin", "/super-admin"], ["Entrar", "/login"]] },
-            { title: "Empresa", links: [["Sobre", "#"], ["Contato", "#"], ["Status", "#"]] },
+            { title: "Produto", links: [["Recursos", "#features"], ["Lojas", "#showcase"], ["Solicitar acesso", "#contact"]] },
+            { title: "Plataforma", links: [["Painel", "/admin"], ["Entrar", "/login"], ["Criar conta", "/signup"]] },
+            { title: "Empresa", links: [["Sobre", "#"], ["Contato", "#contact"], ["Status", "#"]] },
           ].map((col) => (
             <div key={col.title}>
               <h4 className="text-sm font-semibold mb-3">{col.title}</h4>
@@ -34,7 +34,7 @@ export function MarketingFooter() {
         </div>
 
         <div className="mt-12 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Catalogo. Multi-tenant SaaS.</p>
+          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Areia. Feito para lojistas.</p>
           <div className="flex items-center gap-3 text-muted-foreground">
             <a href="#" aria-label="Twitter" className="hover:text-foreground transition-colors"><Twitter className="h-4 w-4" /></a>
             <a href="#" aria-label="GitHub" className="hover:text-foreground transition-colors"><Github className="h-4 w-4" /></a>

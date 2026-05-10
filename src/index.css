@@ -3,16 +3,21 @@
 @tailwind utilities;
 
 /* ============================================
-   Catalogo — SaaS multi-tenant design system
-   Base: Slate & Steel (neutro, moderno, premium)
-   Cada tenant pode sobrescrever --brand via inline style
+   Areia — Design System
+   Base: Slate & Steel + coral accent (fineline editorial)
    ============================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif&display=swap');
 
 @layer base {
   :root {
-    /* Surfaces */
-    --background: 210 20% 98%;
+    /* Surfaces — soft warm gray bg, white cards */
+    --background: 30 8% 94%;
     --foreground: 222 25% 12%;
+
+    /* Accent — warm coral (fineline editorial) */
+    --accent-brand: 13 88% 58%;
+    --accent-brand-foreground: 0 0% 100%;
 
     --card: 0 0% 100%;
     --card-foreground: 222 25% 12%;
