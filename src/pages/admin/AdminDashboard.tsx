@@ -198,7 +198,7 @@ export default function AdminDashboard() {
     { label: "Clientes", value: customers.length, delta: `${customers.filter((c) => c.isActive).length} ativos`, icon: Users },
   ];
 
-  const statusList: OrderStatus[] = ["pending", "confirmed", "preparing", "delivered", "cancelled"];
+  const statusList: OrderStatus[] = [OrderStatus.PENDING, OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.DELIVERED, OrderStatus.CANCELLED];
 
   if (isLoading) {
     return (
@@ -331,7 +331,7 @@ export default function AdminDashboard() {
               <div className="font-mono text-xs text-muted-foreground w-14">{o.code}</div>
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-medium truncate">{o.customer.name}</div>
-                <div className="text-xs text-muted-foreground truncate">{o.items[0].name} · {formatRelative(o.createdAt)}</div>
+                <div className="text-xs text-muted-foreground truncate">{o.items[0]?.product?.name ?? "—"} · {formatRelative(String(o.createdAt))}</div>
               </div>
               <Badge variant="outline" className={`text-[10px] uppercase tracking-wider ${orderStatusTone[o.status]}`}>
                 {orderStatusLabel[o.status]}
