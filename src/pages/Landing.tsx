@@ -147,33 +147,29 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* SHOWCASE */}
-      <section id="showcase" className="container py-20 md:py-28">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-coral font-medium">Lojas</p>
-            <h2 className="mt-3 font-serif text-4xl md:text-5xl leading-[1] tracking-tight">
-              Lojistas que já vendem com a Areia
-            </h2>
-          </div>
-          <p className="text-muted-foreground max-w-md">Identidade própria, vitrine elegante e operação leve em qualquer nicho.</p>
+      {/* SHOWCASE — marquee de lojistas */}
+      <section id="showcase" className="py-20 md:py-24 border-y border-border bg-card/50">
+        <div className="container">
+          <p className="text-center text-sm text-muted-foreground">
+            Já usado por lojistas em todo o Brasil
+          </p>
         </div>
-
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {tenants.map((t) => (
-            <article key={t.id} className="group block rounded-2xl overflow-hidden border border-border bg-card">
-              <div className="aspect-[4/3] overflow-hidden bg-muted relative">
-                <img src={t.banner} alt={t.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+        <div className="mt-10 marquee-mask overflow-hidden">
+          <div className="flex w-max animate-marquee gap-16 pr-16">
+            {[...tenants, ...tenants, ...tenants, ...tenants].map((t, i) => (
+              <div
+                key={`${t.id}-${i}`}
+                className="flex shrink-0 items-center gap-3 text-foreground/70 hover:text-foreground transition-colors"
+              >
+                <span className="grid h-9 w-9 place-items-center rounded-full border border-border bg-background font-serif text-base">
+                  {t.name.charAt(0)}
+                </span>
+                <span className="font-serif text-2xl tracking-tight whitespace-nowrap">
+                  {t.name}
+                </span>
               </div>
-              <div className="p-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-serif text-lg leading-none">{t.name}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground line-clamp-1">{t.description}</p>
-              </div>
-            </article>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
