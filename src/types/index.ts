@@ -91,4 +91,6 @@ export interface CartItem {
   unitPrice: number;
   quantity: number;
   image?: string;
+  /** Espelha o produto: false = exibir "Sob consulta" na vitrine/carrinho. */
+  showPriceInCatalog?: boolean;
 }

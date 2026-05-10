@@ -34,6 +34,7 @@ import {
 } from "@/schemas/payment-plan.table.schema";
 import { PaymentFormType } from "@/types/payment-form";
 import WhatsAppSection from "./whatsapp/WhatsAppSection";
+import SettingsUsersTab from "./settings/SettingsUsersTab";
 import {
   formatPhoneStoreInput,
   formatWhatsappStoreInput,
@@ -43,6 +44,7 @@ import {
   whatsappPayloadToDigitsOnly,
   digitsOnly,
 } from "@/lib/brazil-contact";
+import { getLicenseCalendarDaysRemaining } from "@/lib/license-dates";
 
 const generateSlug = (text: string): string => {
   return text
@@ -461,6 +463,7 @@ export default function AdminSettings() {
           <TabsTrigger value="pagamentos">Formas de pagamento</TabsTrigger>
           <TabsTrigger value="planos-pagamento">Planos de pagamento</TabsTrigger>
           <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
+          <TabsTrigger value="usuarios">Usuários da loja</TabsTrigger>
         </TabsList>
 
         <TabsContent value="geral" className="space-y-6 max-w-3xl">
@@ -759,13 +762,9 @@ export default function AdminSettings() {
                       <div className="text-xs text-muted-foreground">Dias restantes</div>
                       <div>
                         {licenseInfo?.expirationDate
-                          ? Math.max(
-                            0,
-                            Math.ceil(
-                              (new Date(licenseInfo.expirationDate).getTime() - Date.now()) /
-                              (1000 * 60 * 60 * 24),
-                            ),
-                          )
+                          ? licenseInfo.daysRemaining !== undefined
+                            ? licenseInfo.daysRemaining
+                            : getLicenseCalendarDaysRemaining(licenseInfo)
                           : "—"}
                       </div>
                     </div>
@@ -983,6 +982,9 @@ export default function AdminSettings() {
                   <div className="space-y-1.5">
                     <Label htmlFor="pf-name">Nome</Label>
                     <Input id="pf-name" name="name" value={pf.form.name ?? ""} onChange={pf.handleInputChange} placeholder="Ex.: Pix, Dinheiro" />
+                    {pf.fieldErrors?.name ? (
+                      <p className="text-xs text-destructive">{pf.fieldErrors.name}</p>
+                    ) : null}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="pf-type">Tipo</Label>
@@ -1210,6 +1212,9 @@ export default function AdminSettings() {
         </TabsContent>
         <TabsContent value="whatsapp" className="space-y-5 max-w-3xl">
           <WhatsAppSection />
+        </TabsContent>
+        <TabsContent value="usuarios" className="space-y-5 w-full">
+          <SettingsUsersTab />
         </TabsContent>
       </Tabs>
     </div>

@@ -3,6 +3,7 @@ import { paymentFormService } from "@/service";
 import { CreatePaymentFormDto, PaymentForm, PaymentFormType } from "@/types/payment-form";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { getUserFacingApiMessage, normalizeAxiosApiError } from "@/lib/api-error";
 
 export function usePaymentForm() {
   const { store } = useStore();
@@ -17,6 +18,7 @@ export function usePaymentForm() {
     showInCheckout: true,
     isActive: true,
   });
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const fetchPaymentForms = useCallback(async () => {
     if (!store?.id) {
@@ -29,7 +31,7 @@ export function usePaymentForm() {
       setPaymentForms(response.data ?? []);
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao buscar formas de pagamento");
+      toast.error(getUserFacingApiMessage(error));
     } finally {
       setIsLoading(false);
     }
@@ -54,6 +56,7 @@ export function usePaymentForm() {
   };
 
   const handleOpenDialog = (id?: string) => {
+    setFieldErrors({});
     if (id) {
       const existing = paymentForms.find((pf) => pf.id === id);
       if (existing) {
@@ -90,6 +93,7 @@ export function usePaymentForm() {
       toast.error("Loja não vinculada ao sistema!");
       return;
     }
+    setFieldErrors({});
     const wasEditing = Boolean(editingId);
     setIsLoading(true);
     try {
@@ -110,7 +114,11 @@ export function usePaymentForm() {
       toast.success(wasEditing ? "Forma de pagamento atualizada." : "Forma criada.");
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao salvar forma de pagamento");
+      const norm = normalizeAxiosApiError(error);
+      if (Object.keys(norm.fieldErrors).length > 0) {
+        setFieldErrors(norm.fieldErrors);
+      }
+      toast.error(norm.message);
     } finally {
       setIsLoading(false);
     }
@@ -124,7 +132,7 @@ export function usePaymentForm() {
       toast.success("Forma removida.");
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao remover forma de pagamento");
+      toast.error(getUserFacingApiMessage(error));
     } finally {
       setIsLoading(false);
     }
@@ -161,5 +169,6 @@ export function usePaymentForm() {
     handleOpenDialog,
     handleSave,
     handleDelete,
+    fieldErrors,
   };
 }

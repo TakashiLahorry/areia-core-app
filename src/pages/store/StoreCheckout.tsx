@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTenant } from "@/contexts/TenantTheme";
 import { usePublicStore } from "@/contexts/PublicStoreContext";
 import { useCart } from "@/contexts/Cart";
-import { formatBRL } from "@/lib/format";
+import { CATALOG_PRICE_ON_REQUEST, formatBRL, formatCatalogLineTotal } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,12 +38,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { sendStoreOrderViaPlatformEvolution } from "@/lib/storefront-order-platform-notify";
+import { getUserFacingApiMessage } from "@/lib/api-error";
 
 export default function StoreCheckout() {
   const tenant = useTenant();
   const navigate = useNavigate();
   const { store } = usePublicStore();
   const { items, total, clear } = useCart();
+  const cartHidesAnyPrice = useMemo(() => items.some((it) => it.showPriceInCatalog === false), [items]);
 
   const [submitting, setSubmitting] = useState(false);
   const [name, setName] = useState("");
@@ -285,7 +287,8 @@ export default function StoreCheckout() {
         activePaymentForms.find((f) => f.id === selectedPaymentFormId)?.name?.trim() ||
         "A combinar";
       const lines = items.map(
-        (it) => `• ${it.name} × ${it.quantity} — ${formatBRL(it.unitPrice * it.quantity)}`,
+        (it) =>
+          `• ${it.name} × ${it.quantity} — ${formatCatalogLineTotal(it.unitPrice, it.quantity, it.showPriceInCatalog)}`,
       );
 
       const platformNotifyText = [
@@ -298,7 +301,7 @@ export default function StoreCheckout() {
         `*E-mail:* ${email.trim() || "—"}`,
         "",
         `*Pagamento:* ${paymentLabel}`,
-        `*Total:* ${formatBRL(total)}`,
+        `*Total:* ${cartHidesAnyPrice ? CATALOG_PRICE_ON_REQUEST : formatBRL(total)}`,
         "",
         "*Itens:*",
         ...lines,
@@ -309,8 +312,7 @@ export default function StoreCheckout() {
       clear();
       setPostedOrderCode(code);
     } catch (err: unknown) {
-      const msg = err && typeof err === "object" && "message" in err ? String((err as { message: string }).message) : "Erro ao finalizar pedido";
-      toast.error(msg);
+      toast.error(getUserFacingApiMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -475,16 +477,16 @@ export default function StoreCheckout() {
             {items.map((it) => (
               <li key={`${it.productId}-${it.variantId ?? ""}`} className="flex justify-between gap-3">
                 <span className="truncate">{it.name} × {it.quantity}</span>
-                <span className="tabular-nums shrink-0">{formatBRL(it.unitPrice * it.quantity)}</span>
+                <span className="shrink-0">{formatCatalogLineTotal(it.unitPrice, it.quantity, it.showPriceInCatalog)}</span>
               </li>
             ))}
           </ul>
           <div className="pt-3 border-t border-border space-y-1.5 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="tabular-nums">{formatBRL(total)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className={cartHidesAnyPrice ? "" : "tabular-nums"}>{cartHidesAnyPrice ? CATALOG_PRICE_ON_REQUEST : formatBRL(total)}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Entrega</span><span className="text-success">Grátis</span></div>
           </div>
           <div className="pt-3 border-t border-border flex justify-between font-semibold">
-            <span>Total</span><span className="tabular-nums">{formatBRL(total)}</span>
+            <span>Total</span><span className={cartHidesAnyPrice ? "" : "tabular-nums"}>{cartHidesAnyPrice ? CATALOG_PRICE_ON_REQUEST : formatBRL(total)}</span>
           </div>
           {belowMinimum && (
             <p className="text-sm text-destructive">

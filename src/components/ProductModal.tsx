@@ -47,6 +47,8 @@ interface ProductFormData {
   stock: number;
   minimumStock: number;
   active: boolean;
+  showPriceInCatalog: boolean;
+  validateStock: boolean;
   imageUrl: string;
   images: string[];
 }
@@ -74,6 +76,8 @@ export function ProductModal({
       stock: product.stock,
       minimumStock: product.minimumStock,
       active: product.active,
+      showPriceInCatalog: product.showPriceInCatalog !== false,
+      validateStock: product.validateStock !== false,
       imageUrl: product.imageUrl,
       images: product.images || [],
     } : {
@@ -92,6 +96,8 @@ export function ProductModal({
       stock: 0,
       minimumStock: 0,
       active: true,
+      showPriceInCatalog: true,
+      validateStock: true,
       imageUrl: "",
       images: [],
     }
@@ -124,6 +130,8 @@ export function ProductModal({
         stock: product.stock,
         minimumStock: product.minimumStock,
         active: product.active,
+        showPriceInCatalog: product.showPriceInCatalog !== false,
+        validateStock: product.validateStock !== false,
         imageUrl: product.imageUrl,
         images: product.images || [],
       });
@@ -145,6 +153,8 @@ export function ProductModal({
         stock: 0,
         minimumStock: 0,
         active: true,
+        showPriceInCatalog: true,
+        validateStock: true,
         imageUrl: "",
         images: [],
       });
@@ -173,6 +183,8 @@ export function ProductModal({
       stock: form.stock,
       minimumStock: form.minimumStock,
       active: form.active,
+      showPriceInCatalog: form.showPriceInCatalog,
+      validateStock: form.validateStock,
       imageUrl: form.imageUrl,
       images: form.images,
     });
@@ -213,6 +225,8 @@ export function ProductModal({
         stock: updatedProduct.stock,
         minimumStock: updatedProduct.minimumStock,
         active: updatedProduct.active,
+        showPriceInCatalog: updatedProduct.showPriceInCatalog !== false,
+        validateStock: updatedProduct.validateStock !== false,
         imageUrl: updatedProduct.imageUrl,
         images: updatedProduct.images || [],
       });
@@ -515,6 +529,36 @@ export function ProductModal({
                 Produto ativo (visível na loja)
               </label>
             </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="showPriceInCatalog"
+                  checked={form.showPriceInCatalog}
+                  onChange={(e) => setForm({ ...form, showPriceInCatalog: e.target.checked })}
+                  className="rounded border-border"
+                />
+                <label htmlFor="showPriceInCatalog" className="text-sm font-medium cursor-pointer">
+                  Mostrar preço no catálogo
+                </label>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="validateStock"
+                  checked={form.validateStock}
+                  onChange={(e) => setForm({ ...form, validateStock: e.target.checked })}
+                  className="rounded border-border"
+                />
+                <label htmlFor="validateStock" className="text-sm font-medium cursor-pointer">
+                  Validar estoque ao vender
+                </label>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground -mt-1">
+              Sem preço no catálogo, a loja exibe &quot;Sob consulta&quot;. Sem validar estoque, pedidos podem zerar ou ficar negativos no estoque.
+            </p>
           </TabsContent>
 
           <TabsContent value="variants" className="space-y-4">

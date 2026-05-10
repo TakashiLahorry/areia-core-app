@@ -3,6 +3,7 @@ import { licenseProviderService } from "@/service/license-provider.service";
 import { licenseService } from "@/service";
 import { useStore } from "@/contexts/StoreContext";
 import { digitsOnly } from "@/lib/brazil-contact";
+import { isPastLicenseExpirationCalendarDay } from "@/lib/license-dates";
 import { toast } from "sonner";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
@@ -12,6 +13,8 @@ interface LicenseContextType {
   isActivationLoading: boolean;
   isValid: boolean;
   invalidReason: string | null;
+  /** Mensagem para o gate: remota, expiração local ou licença inativa. */
+  licenseBlockedReason: string | null;
   validateNow: () => Promise<boolean>;
   activate: (activationCode: string) => Promise<boolean>;
   hasFeature: (feature: keyof NonNullable<License["features"]>) => boolean;
@@ -183,14 +186,30 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
     };
   }, [store?.id, storeDocument, validateNow]);
 
-  const isValid = isRemotelyValid && !invalidReason;
+  const isLocalLicenseOk = useMemo(() => {
+    if (!license) return false;
+    if (!license.active) return false;
+    return !isPastLicenseExpirationCalendarDay(license);
+  }, [license]);
+
+  const isValid = isRemotelyValid && !invalidReason && isLocalLicenseOk;
+
+  const licenseBlockedReason = useMemo(() => {
+    if (invalidReason) return invalidReason;
+    if (!license) return null;
+    if (!license.active) return "Licença inativa.";
+    if (isPastLicenseExpirationCalendarDay(license)) {
+      return "O período da licença foi encerrado. Utilize um código de ativação ou renovação.";
+    }
+    return null;
+  }, [invalidReason, license]);
 
   const hasFeature = useCallback(
     (feature: keyof NonNullable<License["features"]>) => {
       if (!isValid) return false;
       return !!license?.features?.[feature];
     },
-    [isValid, license?.features],
+    [isValid, license],
   );
 
   const value = useMemo(
@@ -200,6 +219,7 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
       isActivationLoading,
       isValid,
       invalidReason,
+      licenseBlockedReason,
       validateNow,
       activate,
       hasFeature,
@@ -210,6 +230,7 @@ export function LicenseProvider({ children }: { children: React.ReactNode }) {
       isActivationLoading,
       isValid,
       invalidReason,
+      licenseBlockedReason,
       validateNow,
       activate,
       hasFeature,

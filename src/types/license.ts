@@ -31,6 +31,9 @@ export interface License {
     extraDays: number;
     activatedAt: Date | null;
     active: boolean;
+    /** Preenchido pela API ao serializar a licença */
+    daysRemaining?: number;
+    effectiveExpirationDate?: Date | string;
 }
 
 export interface CreateLicenseDto extends Partial<Omit<License, "id" | "tenant">> { }

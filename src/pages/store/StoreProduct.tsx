@@ -5,7 +5,7 @@ import { useTenant } from "@/contexts/TenantTheme";
 import { useCart } from "@/contexts/Cart";
 import { useStorefrontProduct } from "@/hooks/use-storefront-product";
 import type { ProductVariant } from "@/types/product-variant";
-import { formatBRL } from "@/lib/format";
+import { formatCatalogUnitPrice } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -63,6 +63,7 @@ export default function StoreProduct() {
       unitPrice,
       quantity: qty,
       image: mainImage || undefined,
+      showPriceInCatalog: product.showPriceInCatalog,
     });
     toast.success("Adicionado ao carrinho");
     if (goToCart) navigate(`/loja/${tenant.slug}/carrinho`);
@@ -83,7 +84,7 @@ export default function StoreProduct() {
 
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight">{product.name}</h1>
-          <div className="mt-2 text-3xl font-semibold tabular-nums">{formatBRL(unitPrice)}</div>
+          <div className="mt-2 text-3xl font-semibold">{formatCatalogUnitPrice(unitPrice, product.showPriceInCatalog)}</div>
           <p className="mt-5 text-muted-foreground leading-relaxed max-w-full break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
             {product.description}
           </p>

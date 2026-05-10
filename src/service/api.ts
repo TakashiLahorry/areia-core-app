@@ -16,10 +16,16 @@ export interface ApiResponse<T> {
     message?: string;
 }
 
+export interface ApiValidationErrorItem {
+    field: string;
+    messages: string[];
+}
+
 export interface ApiErrorResponse {
     message: string;
     status: number;
     error?: string;
+    errors?: ApiValidationErrorItem[];
 }
 
 export interface TokenResponse {
@@ -163,15 +169,20 @@ export class ApiClient {
                 message: response.statusText,
             };
         } catch (error: any) {
-            const message =
-                error.response?.data?.message ||
+            const data = error.response?.data;
+            let message =
+                (typeof data?.message === "string" ? data.message : null) ||
                 error.message ||
                 "Erro desconhecido no servidor";
+            if (Array.isArray(data?.message)) {
+                message = (data.message as string[]).join(" ");
+            }
 
             throw {
                 message,
                 status: error.response?.status || 0,
-                error: error.response?.data?.error || message,
+                error: data?.error || message,
+                errors: Array.isArray(data?.errors) ? data.errors : undefined,
             } as ApiErrorResponse;
         }
     }

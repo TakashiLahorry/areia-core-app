@@ -13,6 +13,10 @@ export interface Product {
     stock: number;
     minimumStock: number;
     active: boolean;
+    /** Quando false, vitrine mostra "Sob consulta" em vez do preço. Default true. */
+    showPriceInCatalog?: boolean;
+    /** Quando false, permite pedido e baixa mesmo com estoque negativo. Default true. */
+    validateStock?: boolean;
     imageUrl: string;
     imagePublicId: string;
     images: string[];

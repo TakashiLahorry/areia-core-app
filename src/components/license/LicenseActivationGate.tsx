@@ -10,7 +10,7 @@ import { Loader2, ShieldAlert } from "lucide-react";
 
 export function LicenseActivationGate() {
   const { store } = useStore();
-  const { activate, isActivationLoading, invalidReason } = useLicense();
+  const { activate, isActivationLoading, licenseBlockedReason } = useLicense();
   const [activationCode, setActivationCode] = useState("");
 
   const handleActivate = async () => {
@@ -32,7 +32,7 @@ export function LicenseActivationGate() {
             <ShieldAlert className="h-4 w-4" />
             <AlertTitle>Licença inválida ou inativa</AlertTitle>
             <AlertDescription>
-              {invalidReason || "Não encontramos uma licença ativa para este CNPJ/CPF."}
+              {licenseBlockedReason || "Não encontramos uma licença ativa para este CNPJ/CPF."}
             </AlertDescription>
           </Alert>
 

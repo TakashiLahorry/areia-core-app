@@ -11,6 +11,7 @@ import { ManageOrderItemsDto } from "@/types/manage-order-items";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
+import { getUserFacingApiMessage } from "@/lib/api-error";
 
 const buildEmptyForm = (): CreateOrderDto => ({
     customer: "",
@@ -46,7 +47,7 @@ export const useOrder = () => {
             setOrders(response.data ?? []);
         } catch (error) {
             console.error(error);
-            toast.error("Erro ao buscar pedidos");
+            toast.error(getUserFacingApiMessage(error));
         } finally {
             setIsLoading(false);
         }
@@ -58,7 +59,7 @@ export const useOrder = () => {
             return response.data;
         } catch (error) {
             console.error(error);
-            toast.error("Erro ao buscar pedido");
+            toast.error(getUserFacingApiMessage(error));
             return null;
         }
     }, []);
@@ -84,7 +85,7 @@ export const useOrder = () => {
             return response.data;
         } catch (error) {
             console.error(error);
-            toast.error("Erro ao criar pedido");
+            toast.error(getUserFacingApiMessage(error));
             return null;
         } finally {
             setIsSaving(false);
@@ -105,7 +106,7 @@ export const useOrder = () => {
             return response.data;
         } catch (error) {
             console.error(error);
-            toast.error("Erro ao atualizar pedido");
+            toast.error(getUserFacingApiMessage(error));
             return null;
         } finally {
             setIsSaving(false);
@@ -124,7 +125,7 @@ export const useOrder = () => {
             return response.data;
         } catch (error) {
             console.error(error);
-            toast.error("Erro ao atualizar itens do pedido");
+            toast.error(getUserFacingApiMessage(error));
             return null;
         } finally {
             setIsSaving(false);
@@ -167,7 +168,7 @@ export const useOrder = () => {
             toast.success("Status do pedido atualizado.");
         } catch (error) {
             console.error(error);
-            toast.error("Erro ao atualizar status");
+            toast.error(getUserFacingApiMessage(error));
             // rollback
             await fetchOrders();
         }
@@ -185,7 +186,7 @@ export const useOrder = () => {
             toast.success("Pedido removido com sucesso.");
         } catch (error) {
             console.error(error);
-            toast.error("Erro ao remover pedido");
+            toast.error(getUserFacingApiMessage(error));
         }
     };
 

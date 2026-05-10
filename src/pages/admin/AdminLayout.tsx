@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users, Command, MessageCircle, Minimize2, Send, Loader2,
@@ -42,15 +42,30 @@ import { evolutionMessageService } from "@/service/evolution";
 import { digitsOnly } from "@/lib/brazil-contact";
 import { AuthService } from "@/service/auth.service";
 import { apiClient } from "@/service/api";
+import { canViewPanelArea, getFirstAccessibleAdminPath, pathToPanelFeature } from "@/lib/panel-access";
+import type { PanelFeatureKey } from "@/types/panel-permissions";
 
-const nav = [
-  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/admin/categorias", label: "Categorias", icon: Tags },
-  { to: "/admin/produtos", label: "Produtos", icon: Package },
-  { to: "/admin/clientes", label: "Clientes", icon: Users },
-  { to: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart },
-  { to: "/admin/pdv", label: "PDV", icon: ScanLine },
-  { to: "/admin/financeiro", label: "Financeiro", icon: Landmark, feature: "financial" as const },
+const nav: Array<{
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  end?: boolean;
+  panel: PanelFeatureKey;
+  licenseFeature?: "financial";
+}> = [
+  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true, panel: "dashboard" },
+  { to: "/admin/categorias", label: "Categorias", icon: Tags, panel: "categories" },
+  { to: "/admin/produtos", label: "Produtos", icon: Package, panel: "products" },
+  { to: "/admin/clientes", label: "Clientes", icon: Users, panel: "clients" },
+  { to: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart, panel: "orders" },
+  { to: "/admin/pdv", label: "PDV", icon: ScanLine, panel: "pdv" },
+  {
+    to: "/admin/financeiro",
+    label: "Financeiro",
+    icon: Landmark,
+    panel: "finance",
+    licenseFeature: "financial",
+  },
 ];
 
 export default function AdminLayout() {
@@ -70,12 +85,12 @@ export default function AdminLayout() {
   const navItems = useMemo(
     () =>
       nav.filter((item) => {
-        if (item.feature === "financial" && !hasFeature("financial")) {
+        if (item.licenseFeature === "financial" && !hasFeature("financial")) {
           return false;
         }
-        return true;
+        return canViewPanelArea(user, item.panel);
       }),
-    [hasFeature],
+    [hasFeature, user],
   );
   const current = navItems.find((n) => (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)));
   const [globalSearch, setGlobalSearch] = useState("");
@@ -345,6 +360,23 @@ export default function AdminLayout() {
 
   if (!isLicenseValid) {
     return <LicenseActivationGate />;
+  }
+
+  const firstAccessiblePath = getFirstAccessibleAdminPath(user, {
+    hasFinancialLicense: hasFeature("financial"),
+  });
+
+  if (
+    user
+    && (loc.pathname === "/admin" || loc.pathname === "/admin/")
+    && !canViewPanelArea(user, "dashboard")
+  ) {
+    return <Navigate to={firstAccessiblePath} replace />;
+  }
+
+  const requiredPanel = pathToPanelFeature(loc.pathname);
+  if (requiredPanel && user && !canViewPanelArea(user, requiredPanel)) {
+    return <Navigate to={firstAccessiblePath} replace />;
   }
 
   return (

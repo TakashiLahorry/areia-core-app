@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight, Coins, Loader2, Sparkles, Truck } from "lucid
 import { useTenant } from "@/contexts/TenantTheme";
 import { usePublicStore } from "@/contexts/PublicStoreContext";
 import { useStorefrontCatalog } from "@/hooks/use-storefront-catalog";
-import { formatBRL } from "@/lib/format";
+import { formatBRL, formatCatalogUnitPrice } from "@/lib/format";
 import { isLogoImageUrl } from "@/lib/storefrontTenant";
 import { Badge } from "@/components/ui/badge";
 
@@ -145,7 +145,7 @@ export default function StoreHome() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-medium line-clamp-1">{p.name}</div>
-                    <div className="text-sm font-semibold tabular-nums mt-0.5">{formatBRL(p.price)}</div>
+                    <div className="text-sm font-semibold mt-0.5">{formatCatalogUnitPrice(p.price, p.showPriceInCatalog)}</div>
                   </div>
                   <ArrowRight className="h-4 w-4 ml-auto text-muted-foreground group-hover:text-primary transition-colors" />
                 </Link>
@@ -232,7 +232,7 @@ export default function StoreHome() {
                     <div className="p-3.5">
                       <div className="text-sm font-medium line-clamp-1">{p.name}</div>
                       <div className="mt-2 flex items-end justify-between gap-2">
-                        <div className="text-base sm:text-lg font-semibold tabular-nums">{formatBRL(p.price)}</div>
+                        <div className="text-base sm:text-lg font-semibold">{formatCatalogUnitPrice(p.price, p.showPriceInCatalog)}</div>
                         <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs text-muted-foreground group-hover:text-primary transition-colors">
                           Ver produto <ArrowUpRight className="h-3.5 w-3.5" />
                         </span>

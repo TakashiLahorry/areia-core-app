@@ -2,12 +2,13 @@ import { Link } from "react-router-dom";
 import { Minus, Plus, Trash2, ShoppingBag, ArrowLeft } from "lucide-react";
 import { useTenant } from "@/contexts/TenantTheme";
 import { useCart } from "@/contexts/Cart";
-import { formatBRL } from "@/lib/format";
+import { CATALOG_PRICE_ON_REQUEST, formatBRL, formatCatalogLineTotal, formatCatalogUnitPrice } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 
 export default function StoreCart() {
   const tenant = useTenant();
   const { items, setQty, remove, total } = useCart();
+  const cartHidesAnyPrice = items.some((it) => it.showPriceInCatalog === false);
 
   if (items.length === 0) {
     return (
@@ -42,7 +43,7 @@ export default function StoreCart() {
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-sm">{it.name}</div>
                 {it.variantName && <div className="text-xs text-muted-foreground">{it.variantName}</div>}
-                <div className="mt-1 text-sm tabular-nums text-muted-foreground">{formatBRL(it.unitPrice)}</div>
+                <div className="mt-1 text-sm text-muted-foreground">{formatCatalogUnitPrice(it.unitPrice, it.showPriceInCatalog)}</div>
                 <div className="mt-3 flex items-center gap-2">
                   <div className="flex items-center gap-1 rounded-md border border-border">
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setQty(it.productId, it.quantity - 1, it.variantId)}>
@@ -58,7 +59,7 @@ export default function StoreCart() {
                   </Button>
                 </div>
               </div>
-              <div className="text-sm font-semibold tabular-nums shrink-0">{formatBRL(it.unitPrice * it.quantity)}</div>
+              <div className="text-sm font-semibold shrink-0">{formatCatalogLineTotal(it.unitPrice, it.quantity, it.showPriceInCatalog)}</div>
             </li>
           ))}
         </ul>
@@ -66,11 +67,11 @@ export default function StoreCart() {
         <aside className="rounded-xl border border-border bg-card p-5 h-fit lg:sticky lg:top-20 space-y-4">
           <h3 className="font-semibold">Resumo</h3>
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="tabular-nums">{formatBRL(total)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className={cartHidesAnyPrice ? "" : "tabular-nums"}>{cartHidesAnyPrice ? CATALOG_PRICE_ON_REQUEST : formatBRL(total)}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Entrega</span><span className="text-muted-foreground">Calculado no checkout</span></div>
           </div>
           <div className="pt-3 border-t border-border flex justify-between font-semibold">
-            <span>Total</span><span className="tabular-nums">{formatBRL(total)}</span>
+            <span>Total</span><span className={cartHidesAnyPrice ? "" : "tabular-nums"}>{cartHidesAnyPrice ? CATALOG_PRICE_ON_REQUEST : formatBRL(total)}</span>
           </div>
           <Link to={`/loja/${tenant.slug}/checkout`} className="block">
             <Button className="w-full h-11">Ir para o checkout</Button>

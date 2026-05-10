@@ -7,6 +7,22 @@ export const formatBRL = (value: number | string): string => {
     style: "currency",
     currency: "BRL",
   }).format(number);
+};
+
+export const CATALOG_PRICE_ON_REQUEST = "Sob consulta";
+
+export function formatCatalogUnitPrice(unitPrice: number, showPriceInCatalog: boolean | undefined): string {
+  if (showPriceInCatalog === false) return CATALOG_PRICE_ON_REQUEST;
+  return formatBRL(unitPrice);
+}
+
+export function formatCatalogLineTotal(
+  unitPrice: number,
+  quantity: number,
+  showPriceInCatalog: boolean | undefined,
+): string {
+  if (showPriceInCatalog === false) return CATALOG_PRICE_ON_REQUEST;
+  return formatBRL(unitPrice * quantity);
 }
 
 export const formatDate = (iso: string) =>

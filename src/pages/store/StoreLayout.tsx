@@ -26,7 +26,7 @@ import {
   telHref,
   whatsappHref,
 } from "@/lib/storefrontInfo";
-import { formatBRL } from "@/lib/format";
+import { formatBRL, formatCatalogUnitPrice } from "@/lib/format";
 import StoreNotFound from "./StoreNotFound";
 import { TenantBlockedGate } from "@/components/access/TenantBlockedGate";
 
@@ -126,7 +126,7 @@ function StoreHeader() {
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium line-clamp-1">{product.name}</div>
                       <div className="text-xs text-muted-foreground">
-                        {formatBRL(Number(product.price ?? 0))}
+                        {formatCatalogUnitPrice(Number(product.price ?? 0), product.showPriceInCatalog)}
                       </div>
                     </div>
                   </Link>
