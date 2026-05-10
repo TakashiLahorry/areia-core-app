@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLicense } from "@/contexts/LicenseContext";
 import { useEffect, useMemo, useState } from "react";
 import { accountsReceivableInfoService, customerService, orderService, productService } from "@/service";
-import type { Order, OrderStatus } from "@/types/order";
+import { OrderStatus, type Order } from "@/types/order";
 import type { Product } from "@/types/product";
 import type { Customer } from "@/types/customer";
 import type { AccountsReceivableInfo } from "@/types/accounts-receivable-info";
