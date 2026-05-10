@@ -36,7 +36,7 @@ export default function AdminCategories() {
     <div className="space-y-5 w-full">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight">Categorias</h2>
+          <h2 className="text-3xl md:text-4xl font-normal tracking-tight">Categorias</h2>
           <p className="text-sm text-muted-foreground">{categories.length} categorias no catálogo.</p>
         </div>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -110,14 +110,19 @@ export default function AdminCategories() {
         </Dialog>
       </div>
 
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="p-3 border-b border-border">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input value={searchParam} onChange={(e) => setSearchParam(e.target.value)} placeholder="Buscar categoria" className="pl-8 h-9" />
-          </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative ml-auto w-full min-w-[200px] max-w-sm flex-1 sm:flex-initial sm:max-w-xs">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            value={searchParam}
+            onChange={(e) => setSearchParam(e.target.value)}
+            placeholder="Buscar categoria"
+            className="pl-8 h-10 rounded-full border-border/80 bg-card"
+          />
         </div>
+      </div>
 
+      <div className="rounded-bento border border-border/60 bg-card overflow-hidden shadow-card">
         <CrudDataTable
           data={categories}
           schema={categoryTableSchema}

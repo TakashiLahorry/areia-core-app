@@ -159,7 +159,7 @@ export default function AdminRecebimentos() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1 min-w-0">
-          <h2 className="font-display text-2xl font-bold tracking-tight">
+          <h2 className="font-sans text-3xl md:text-4xl font-bold tracking-tight">
             Recebimentos
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -168,27 +168,28 @@ export default function AdminRecebimentos() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="p-3 border-b border-border flex flex-wrap gap-3 justify-between items-center">
-          <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              value={searchParam}
-              onChange={(e) => setSearchParam(e.target.value)}
-              placeholder="Buscar por pedido ou cliente"
-              className="pl-8 h-9"
-            />
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void fetchPayments()}
-            disabled={isLoading}
-          >
-            Atualizar
-          </Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] max-w-md flex-1">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            value={searchParam}
+            onChange={(e) => setSearchParam(e.target.value)}
+            placeholder="Buscar por pedido ou cliente"
+            className="pl-8 h-10 rounded-full border-border/80 bg-card"
+          />
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-10 shrink-0 rounded-full"
+          onClick={() => void fetchPayments()}
+          disabled={isLoading}
+        >
+          Atualizar
+        </Button>
+      </div>
 
+      <div className="rounded-bento border border-border/60 bg-card overflow-hidden shadow-card">
         <CrudDataTable
           data={filtered}
           schema={buildPaymentTableSchema()}

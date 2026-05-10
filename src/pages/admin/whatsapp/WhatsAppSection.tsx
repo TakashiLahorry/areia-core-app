@@ -35,7 +35,7 @@ export default function WhatsAppSection() {
   const label = (ev.status && statusLabel[ev.status]) ?? ev.status ?? "Não conectado";
 
   return (
-    <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+    <section className="rounded-bento border border-border/60 bg-card p-6 space-y-5 shadow-card">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
           <h3 className="font-semibold flex items-center gap-2">

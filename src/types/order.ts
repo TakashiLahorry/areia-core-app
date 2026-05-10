@@ -28,6 +28,7 @@ export interface Order {
     subtotal: number;
     discountType: "percentage" | "fixed";
     discount: number;
+    deliveryFee?: number;
     total: number;
     items: OrderItem[];
     createdAt: Date;

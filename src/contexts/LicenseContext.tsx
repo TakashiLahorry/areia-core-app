@@ -13,7 +13,6 @@ interface LicenseContextType {
   isActivationLoading: boolean;
   isValid: boolean;
   invalidReason: string | null;
-  /** Mensagem para o gate: remota, expiração local ou licença inativa. */
   licenseBlockedReason: string | null;
   validateNow: () => Promise<boolean>;
   activate: (activationCode: string) => Promise<boolean>;

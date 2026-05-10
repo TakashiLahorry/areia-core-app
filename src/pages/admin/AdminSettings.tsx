@@ -448,7 +448,7 @@ export default function AdminSettings() {
   return (
     <div className="space-y-6 w-full max-w-5xl">
       <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight">
+        <h2 className="text-3xl md:text-4xl font-normal tracking-tight mb-1">
           Configurações
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -457,7 +457,7 @@ export default function AdminSettings() {
       </div>
 
       <Tabs defaultValue="geral" className="w-full space-y-4">
-        <TabsList className="flex-wrap h-auto gap-1">
+        <TabsList className="flex-wrap h-auto gap-1 rounded-full p-1 border border-border/60 bg-card shadow-card">
           <TabsTrigger value="geral">Geral</TabsTrigger>
           <TabsTrigger value="interno">Preferências da loja</TabsTrigger>
           <TabsTrigger value="pagamentos">Formas de pagamento</TabsTrigger>
@@ -467,7 +467,7 @@ export default function AdminSettings() {
         </TabsList>
 
         <TabsContent value="geral" className="space-y-6 max-w-3xl">
-          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+          <section className="rounded-bento border border-border/60 bg-card p-6 space-y-5 shadow-card">
             <div>
               <h3 className="font-semibold">Identidade</h3>
               <p className="text-sm text-muted-foreground">
@@ -569,7 +569,7 @@ export default function AdminSettings() {
             </div>
           </section>
 
-          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+          <section className="rounded-bento border border-border/60 bg-card p-6 space-y-5 shadow-card">
             <div>
               <h3 className="font-semibold">Contato e Redes Sociais</h3>
               <p className="text-sm text-muted-foreground">Informações de contato e links de redes sociais.</p>
@@ -606,7 +606,7 @@ export default function AdminSettings() {
             </div>
           </section>
 
-          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+          <section className="rounded-bento border border-border/60 bg-card p-6 space-y-5 shadow-card">
             <div>
               <h3 className="font-semibold">Endereço</h3>
               <p className="text-sm text-muted-foreground">Local de operação da loja.</p>
@@ -631,7 +631,7 @@ export default function AdminSettings() {
             </div>
           </section>
 
-          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+          <section className="rounded-bento border border-border/60 bg-card p-6 space-y-5 shadow-card">
             <div>
               <h3 className="font-semibold">Descrição Pública</h3>
               <p className="text-sm text-muted-foreground">Descrição da loja exibida para clientes.</p>
@@ -649,7 +649,7 @@ export default function AdminSettings() {
             </div>
           </section>
 
-          <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+          <section className="rounded-bento border border-border/60 bg-card p-6 space-y-5 shadow-card">
             <div>
               <h3 className="font-semibold">Operação</h3>
               <p className="text-sm text-muted-foreground">Status, horários e políticas de entrega.</p>
@@ -723,7 +723,7 @@ export default function AdminSettings() {
             </div>
           ) : (
             <>
-              <section className="rounded-xl border border-border bg-card p-6 space-y-4">
+              <section className="rounded-bento border border-border/60 bg-card p-6 space-y-4 shadow-card">
                 <h3 className="font-semibold">Licenciamento</h3>
                 <p className="text-sm text-muted-foreground">
                   Informações da licença da loja.
@@ -784,7 +784,7 @@ export default function AdminSettings() {
                 )}
               </section>
 
-              <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+              <section className="rounded-bento border border-border/60 bg-card p-6 space-y-5 shadow-card">
                 <h3 className="font-semibold">Clientes no PDV e catálogo</h3>
                 <div className="flex items-center justify-between rounded-lg border border-border p-4">
                   <div>
@@ -802,7 +802,7 @@ export default function AdminSettings() {
                 </div>
               </section>
 
-              <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+              <section className="rounded-bento border border-border/60 bg-card p-6 space-y-5 shadow-card">
                 <h3 className="font-semibold">Parâmetros financeiros</h3>
                 <p className="text-sm text-muted-foreground">
                   Campos preparados para o módulo financeiro (juros e multa).
@@ -861,7 +861,7 @@ export default function AdminSettings() {
                 </div>
               </section>
 
-              <section className="rounded-xl border border-border bg-card p-6 space-y-5">
+              <section className="rounded-bento border border-border/60 bg-card p-6 space-y-5 shadow-card">
                 <div>
                   <h3 className="font-semibold">Aparência do painel admin</h3>
                   <p className="text-sm text-muted-foreground">
@@ -1034,18 +1034,19 @@ export default function AdminSettings() {
             </Dialog>
           </div>
 
-          <div className="rounded-xl border border-border bg-card overflow-hidden">
-            <div className="p-3 border-b border-border">
-              <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  value={pf.searchParam}
-                  onChange={(e) => pf.setSearchParam(e.target.value)}
-                  placeholder="Buscar por nome"
-                  className="pl-8 h-9"
-                />
-              </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative ml-auto w-full min-w-[200px] max-w-sm flex-1 sm:flex-initial sm:max-w-xs">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                value={pf.searchParam}
+                onChange={(e) => pf.setSearchParam(e.target.value)}
+                placeholder="Buscar por nome"
+                className="pl-8 h-10 rounded-full border-border/80 bg-card"
+              />
             </div>
+          </div>
+
+          <div className="rounded-bento border border-border/60 bg-card overflow-hidden shadow-card">
             <CrudDataTable
               data={pf.paymentForms}
               schema={paymentFormTableSchema}
@@ -1185,18 +1186,19 @@ export default function AdminSettings() {
             </Dialog>
           </div>
 
-          <div className="rounded-xl border border-border bg-card overflow-hidden">
-            <div className="p-3 border-b border-border">
-              <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  value={pp.searchParam}
-                  onChange={(e) => pp.setSearchParam(e.target.value)}
-                  placeholder="Buscar por nome ou tipo"
-                  className="pl-8 h-9"
-                />
-              </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative ml-auto w-full min-w-[200px] max-w-sm flex-1 sm:flex-initial sm:max-w-xs">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                value={pp.searchParam}
+                onChange={(e) => pp.setSearchParam(e.target.value)}
+                placeholder="Buscar por nome ou tipo"
+                className="pl-8 h-10 rounded-full border-border/80 bg-card"
+              />
             </div>
+          </div>
+
+          <div className="rounded-bento border border-border/60 bg-card overflow-hidden shadow-card">
             <CrudDataTable
               data={pp.paymentPlans}
               schema={paymentPlanTableSchema}

@@ -26,7 +26,8 @@ import {
   telHref,
   whatsappHref,
 } from "@/lib/storefrontInfo";
-import { formatBRL, formatCatalogUnitPrice } from "@/lib/format";
+import { formatBRL } from "@/lib/format";
+import { StorefrontProductPrice } from "@/components/storefront/StorefrontProductPrice";
 import StoreNotFound from "./StoreNotFound";
 import { TenantBlockedGate } from "@/components/access/TenantBlockedGate";
 
@@ -86,13 +87,14 @@ function StoreHeader() {
     (product.images && product.images[0]) || product.imageUrl || "";
 
   return (
-    <header className="sticky top-0 z-30 bg-background/85 backdrop-blur border-b border-border">
-      <div className="container h-16 flex items-center gap-4">
+    <header className="sticky top-4 z-30">
+      <div className="container">
+        <div className="h-16 flex items-center gap-4 rounded-full border border-border/70 bg-card/90 px-4 shadow-card backdrop-blur-xl">
         <Link to={`/loja/${tenant.slug}`} className="flex items-center gap-2.5 min-w-0">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground text-base font-semibold shrink-0 overflow-hidden">
+          <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground text-base font-semibold shrink-0 overflow-hidden">
             <StoreLogoMark logo={tenant.logo} name={tenant.name} />
           </div>
-          <span className="font-display font-bold tracking-tight truncate">{tenant.name}</span>
+          <span className="font-semibold tracking-tight truncate">{tenant.name}</span>
         </Link>
         <div ref={searchWrapperRef} className="hidden md:flex relative flex-1 max-w-md mx-auto">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -101,10 +103,10 @@ function StoreHeader() {
             onChange={(e) => handleQueryChange(e.target.value)}
             onFocus={() => setShowSuggestions(true)}
             placeholder="Buscar produtos..."
-            className="pl-9 h-9 bg-secondary/50 border-transparent focus-visible:bg-background"
+            className="pl-9 h-10 rounded-full bg-background/80 border-border/70 focus-visible:bg-background"
           />
           {showSuggestions && suggestions.length > 0 && (
-            <div className="absolute z-40 top-[calc(100%+8px)] left-0 right-0 rounded-xl border border-border bg-popover shadow-lg overflow-hidden max-h-80 overflow-y-auto">
+            <div className="absolute z-40 top-[calc(100%+8px)] left-0 right-0 rounded-bento border border-border/70 bg-popover shadow-card overflow-hidden max-h-80 overflow-y-auto">
               {suggestions.map((product) => {
                 const image = productImageUrl(product);
                 return (
@@ -125,9 +127,11 @@ function StoreHeader() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium line-clamp-1">{product.name}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {formatCatalogUnitPrice(Number(product.price ?? 0), product.showPriceInCatalog)}
-                      </div>
+                      <StorefrontProductPrice
+                        product={product}
+                        baseUnitPrice={Number(product.price ?? 0)}
+                        className="text-xs"
+                      />
                     </div>
                   </Link>
                 );
@@ -138,13 +142,13 @@ function StoreHeader() {
         <div className="ml-auto flex items-center gap-2 shrink-0">
           <Link
             to={`/loja/${tenant.slug}/consultar-pedido`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 sm:px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 sm:px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
             title="Consultar status do pedido"
           >
             <PackageSearch className="h-4 w-4 shrink-0" />
             <span className="hidden sm:inline">Meu pedido</span>
           </Link>
-          <Link to={`/loja/${tenant.slug}/carrinho`} className="relative inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm hover:bg-secondary/60 transition-colors">
+          <Link to={`/loja/${tenant.slug}/carrinho`} className="relative inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm hover:bg-secondary/60 transition-colors">
             <ShoppingBag className="h-4 w-4" />
             <span className="hidden sm:inline">Carrinho</span>
             {count > 0 && (
@@ -153,6 +157,7 @@ function StoreHeader() {
               </span>
             )}
           </Link>
+        </div>
         </div>
       </div>
     </header>
@@ -212,8 +217,8 @@ function StoreFooter() {
   const hasContact = !!(wa || ig || mail || tel);
 
   return (
-    <footer className="border-t border-border mt-16 bg-muted/15">
-      <div className="container py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-x-8">
+    <footer className="mt-16">
+      <div className="container rounded-bento border border-border/60 bg-card py-12 px-5 md:px-8 grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-x-8 shadow-card">
         <div className="lg:col-span-4 space-y-3">
           <div className="flex items-center gap-3">
             <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary text-primary-foreground text-lg font-semibold overflow-hidden shrink-0 border border-border">
@@ -291,12 +296,14 @@ function StoreFooter() {
         </div>
       </div>
 
-      <div className="border-t border-border/80">
+      <div className="container border-x border-b border-border/60 rounded-b-[var(--radius-bento)]">
+        <div className="border-t border-border/80">
         <div className="container py-4 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} {tenant.name}</span>
           <Link to="/" className="hover:text-foreground transition-colors sm:ml-auto">
             Plataforma Catálogo
           </Link>
+        </div>
         </div>
       </div>
     </footer>
@@ -334,7 +341,7 @@ export default function StoreLayout() {
     <TenantThemeProvider tenant={tenant}>
       <CartProvider tenantId={store.id}>
         <StoreHeader />
-        <main className="animate-in-fade">
+        <main className="animate-in-fade pt-2">
           <Outlet />
         </main>
         <StoreFloatingWhatsapp />

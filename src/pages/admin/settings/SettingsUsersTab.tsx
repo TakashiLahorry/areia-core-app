@@ -29,7 +29,7 @@ import type { StoreUserDto } from "@/types/store-user";
 import type { PanelFeatureKey, PanelPermissions, UserRole } from "@/types/panel-permissions";
 import { PANEL_FEATURE_META } from "@/types/panel-permissions";
 import { getUserFacingApiMessage, normalizeAxiosApiError } from "@/lib/api-error";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { CrudDataTable, type CrudColumnSchema } from "@/components/crud/CrudDataTable";
 
 const emptyPermissions = (): PanelPermissions => ({});
@@ -50,6 +50,7 @@ export default function SettingsUsersTab() {
   const [active, setActive] = useState(true);
   const [perms, setPerms] = useState<PanelPermissions>(emptyPermissions());
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [searchFilter, setSearchFilter] = useState("");
 
   const isTenantAdmin = authUser?.role === "tenant_admin" || !authUser?.role;
 
@@ -168,6 +169,17 @@ export default function SettingsUsersTab() {
     }
   };
 
+  const filteredRows = useMemo(() => {
+    const q = searchFilter.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((r) => {
+      const name = (r.name ?? "").toLowerCase();
+      const email = (r.email ?? "").toLowerCase();
+      const code = String(r.accessCode ?? "").toLowerCase();
+      return name.includes(q) || email.includes(q) || code.includes(q);
+    });
+  }, [rows, searchFilter]);
+
   const schema = useMemo((): CrudColumnSchema<StoreUserDto>[] => {
     return [
       { id: "name", header: "Nome", format: "strong", access: (r) => r.name, sortable: true },
@@ -175,9 +187,12 @@ export default function SettingsUsersTab() {
       {
         id: "accessCode",
         header: "Código de acesso",
+        align: "right",
         format: "custom",
         access: () => null,
-        render: (r) => <span className="font-mono text-xs">{r.accessCode}</span>,
+        render: (r) => (
+          <span className="font-mono text-xs tabular-nums">{r.accessCode}</span>
+        ),
       },
       {
         id: "role",
@@ -189,6 +204,7 @@ export default function SettingsUsersTab() {
       {
         id: "active",
         header: "Ativo",
+        align: "center",
         format: "plain",
         access: (r) => (r.active ? "Sim" : "Não"),
       },
@@ -335,9 +351,21 @@ export default function SettingsUsersTab() {
         </Dialog>
       </div>
 
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative ml-auto w-full min-w-[200px] max-w-sm flex-1 sm:flex-initial sm:max-w-xs">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            value={searchFilter}
+            onChange={(e) => setSearchFilter(e.target.value)}
+            placeholder="Buscar por nome, e-mail ou código"
+            className="pl-8 h-10 rounded-full border-border/80 bg-card"
+          />
+        </div>
+      </div>
+
+      <div className="rounded-bento border border-border/60 bg-card overflow-hidden shadow-card">
         <CrudDataTable
-          data={rows}
+          data={filteredRows}
           schema={schema}
           getRowId={(r) => r.id}
           getActions={(r) => {

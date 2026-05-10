@@ -1,7 +1,7 @@
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users, Command, MessageCircle, Minimize2, Send, Loader2,
+  LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users, Command, MessageCircle, Minimize2, Send, Loader2, PanelLeftClose, PanelLeftOpen,
   Landmark,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -53,20 +53,20 @@ const nav: Array<{
   panel: PanelFeatureKey;
   licenseFeature?: "financial";
 }> = [
-  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true, panel: "dashboard" },
-  { to: "/admin/categorias", label: "Categorias", icon: Tags, panel: "categories" },
-  { to: "/admin/produtos", label: "Produtos", icon: Package, panel: "products" },
-  { to: "/admin/clientes", label: "Clientes", icon: Users, panel: "clients" },
-  { to: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart, panel: "orders" },
-  { to: "/admin/pdv", label: "PDV", icon: ScanLine, panel: "pdv" },
-  {
-    to: "/admin/financeiro",
-    label: "Financeiro",
-    icon: Landmark,
-    panel: "finance",
-    licenseFeature: "financial",
-  },
-];
+    { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true, panel: "dashboard" },
+    { to: "/admin/categorias", label: "Categorias", icon: Tags, panel: "categories" },
+    { to: "/admin/produtos", label: "Produtos", icon: Package, panel: "products" },
+    { to: "/admin/clientes", label: "Clientes", icon: Users, panel: "clients" },
+    { to: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart, panel: "orders" },
+    { to: "/admin/pdv", label: "PDV", icon: ScanLine, panel: "pdv" },
+    {
+      to: "/admin/financeiro",
+      label: "Financeiro",
+      icon: Landmark,
+      panel: "finance",
+      licenseFeature: "financial",
+    },
+  ];
 
 export default function AdminLayout() {
   const supportInstanceId = import.meta.env.VITE_SUPPORT_EVOLUTION_INSTANCE_ID;
@@ -111,6 +111,11 @@ export default function AdminLayout() {
   const [recoverySent, setRecoverySent] = useState(false);
   const [isRequestingResetCode, setIsRequestingResetCode] = useState(false);
   const [isConfirmingPasswordReset, setIsConfirmingPasswordReset] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("admin:sidebar:collapsed") === "1");
+
+  useEffect(() => {
+    localStorage.setItem("admin:sidebar:collapsed", sidebarCollapsed ? "1" : "0");
+  }, [sidebarCollapsed]);
 
   useEffect(() => {
     if (!authIsLoading && user?.tenant) {
@@ -134,7 +139,6 @@ export default function AdminLayout() {
     setShowForcePasswordModal(false);
   }, [authIsLoading, isLicenseValid, licenseLoading, user]);
 
-  /** Se `themeColors` ainda não estiver persistido no banco, grava paleta + objeto de cores (ex.: login com config vazia). */
   useEffect(() => {
     if (!store?.id) return;
     if (isPersistedThemeColors(store.config?.themeColors)) return;
@@ -340,7 +344,7 @@ export default function AdminLayout() {
 
   if (authIsLoading || storeLoading || !store) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="admin-shell flex h-screen items-center justify-center bg-background text-foreground">
         <span>{storeError ? `Erro: ${storeError}` : authIsLoading ? "Restaurando sessão..." : "Carregando loja..."}</span>
       </div>
     );
@@ -352,7 +356,7 @@ export default function AdminLayout() {
 
   if (licenseLoading) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="admin-shell flex h-screen items-center justify-center bg-background text-foreground">
         <span>Validando licença da loja...</span>
       </div>
     );
@@ -380,51 +384,66 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen flex bg-secondary/30">
-      <aside className="hidden md:flex w-64 shrink-0 flex-col bg-card border-r border-border sticky top-0 h-screen overflow-y-auto">
-        <div className="h-16 px-5 flex items-center border-b border-border gap-2.5">
-          <div className="h-8 w-8 rounded bg-secondary flex items-center justify-center shrink-0 overflow-hidden">
+    <div className="admin-shell min-h-screen flex gap-4 md:gap-6 bg-background p-4 pb-28 md:p-6 md:pb-6">
+      <aside className={`hidden md:flex shrink-0 flex-col rounded-bento border border-border/70 bg-card/95 backdrop-blur-xl shadow-card sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto transition-[width] duration-200 ${sidebarCollapsed ? "w-20" : "w-64"}`}>
+        <div className="px-4 pt-5 pb-4 flex items-center gap-3 border-b border-border/60">
+          <div className="h-11 w-11 rounded-2xl border border-border/60 bg-secondary/80 flex items-center justify-center shrink-0 overflow-hidden">
             {store.logoUrl ? (
               <img src={store.logoUrl} alt={store.name} className="h-full w-full object-cover" />
             ) : (
-              <span className="text-xs font-semibold">{store.name.charAt(0).toUpperCase()}</span>
+              <span className="text-sm font-semibold">{store.name.charAt(0).toUpperCase()}</span>
             )}
           </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-sm font-semibold truncate">{store.name}</h1>
-          </div>
+          {!sidebarCollapsed ? (
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Loja</p>
+              <h1 className="text-sm font-semibold truncate tracking-tight">{store.name}</h1>
+            </div>
+          ) : null}
         </div>
 
-        <nav className="px-3 pb-3 p-3  space-y-0.5 flex-1">
+        <nav className="px-2.5 py-4 space-y-1 flex-1">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors ${isActive ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                `flex items-center ${sidebarCollapsed ? "justify-center" : "gap-2.5"} rounded-full px-3 py-2 text-sm transition-colors ${isActive ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 }`
               }
+              title={sidebarCollapsed ? item.label : undefined}
             >
-              <item.icon className="h-4 w-4" />
-              {item.label}
+              <item.icon className="h-4 w-4 shrink-0" />
+              {!sidebarCollapsed ? item.label : null}
             </NavLink>
           ))}
         </nav>
 
-        <div className="p-3 border-t border-border space-y-2">
-          <Link to={`/loja/${store.slug}`} target="_blank" className="flex items-center justify-between rounded-md px-2.5 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors">
-            <span>Ver loja pública</span>
-            <ExternalLink className="h-3.5 w-3.5" />
+        <div className="p-3 pt-2 border-t border-border/60 space-y-2">
+          <Link
+            to={`/loja/${store.slug}`}
+            target="_blank"
+            className={`flex items-center rounded-full border border-border/50 bg-background/50 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:border-border transition-colors ${sidebarCollapsed ? "justify-center" : "justify-between"}`}
+            title={sidebarCollapsed ? "Ver loja pública" : undefined}
+          >
+            {!sidebarCollapsed ? <span>Ver loja pública</span> : null}
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
           </Link>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="w-full flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted/60 transition-colors">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-foreground text-background text-xs font-semibold">{user?.name?.charAt(0).toUpperCase() || "U"}</span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-medium truncate">{user?.name}</span>
-                  <span className="block text-[11px] text-muted-foreground truncate">{user?.email}</span>
-                </span>
+              <button
+                type="button"
+                className={`w-full flex items-center rounded-full px-2 py-1.5 text-left hover:bg-muted/60 transition-colors border border-transparent hover:border-border/50 ${sidebarCollapsed ? "justify-center" : "gap-2.5"}`}
+                title={sidebarCollapsed ? "Conta" : undefined}
+              >
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-foreground text-background text-xs font-semibold">{user?.name?.charAt(0).toUpperCase() || "U"}</span>
+                {!sidebarCollapsed ? (
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm font-medium truncate">{user?.name}</span>
+                    <span className="block text-[11px] text-muted-foreground truncate">{user?.email}</span>
+                  </span>
+                ) : null}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
@@ -452,42 +471,54 @@ export default function AdminLayout() {
       </aside>
 
       {/* Conteúdo */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 px-5 md:px-8 flex items-center gap-3 bg-card/70 backdrop-blur border-b border-border sticky top-0 z-30">
-          <h1 className="text-base font-semibold tracking-tight">{current?.label ?? "Painel"}</h1>
-          <div className="hidden sm:flex items-center gap-2 ml-auto max-w-sm w-full">
-            <div className="relative w-full">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
-                value={globalSearch}
-                onFocus={() => {
-                  setCommandOpen(true);
-                  setCommandQuery(globalSearch);
-                  void loadSearchData();
-                }}
-                onChange={(e) => setGlobalSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
+      <div className="flex-1 min-w-0 flex flex-col gap-4">
+        <header className="sticky top-4 md:top-6 z-30 shrink-0">
+          <div className="flex min-h-[3.25rem] items-center gap-3 rounded-full border border-border/70 bg-card/90 px-4 py-2 shadow-card backdrop-blur-xl md:px-6">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="hidden md:inline-flex h-9 w-9 rounded-full"
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+              title={sidebarCollapsed ? "Expandir menu" : "Minimizar menu"}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </Button>
+            <h1 className="text-base font-semibold tracking-tight">{current?.label ?? "Painel"}</h1>
+            <div className="hidden sm:flex items-center gap-2 ml-auto max-w-sm w-full">
+              <div className="relative w-full">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  value={globalSearch}
+                  onFocus={() => {
                     setCommandOpen(true);
                     setCommandQuery(globalSearch);
                     void loadSearchData();
-                  }
-                }}
-                placeholder="Ctrl+K para busca global"
-                className="pl-8 h-9 bg-background pr-14"
-              />
-              <span className="absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground inline-flex items-center gap-1">
-                <Command className="h-3 w-3" />K
-              </span>
+                  }}
+                  onChange={(e) => setGlobalSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      setCommandOpen(true);
+                      setCommandQuery(globalSearch);
+                      void loadSearchData();
+                    }
+                  }}
+                  placeholder="Ctrl+K para busca global"
+                  className="pl-9 h-10 rounded-full border-border/80 bg-background/80 pr-14"
+                />
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full border border-border/70 px-2 py-0.5 text-[10px] text-muted-foreground inline-flex items-center gap-1 bg-card/90">
+                  <Command className="h-3 w-3" />K
+                </span>
+              </div>
             </div>
+            <Button variant="ghost" size="icon" className="ml-auto sm:ml-0 h-10 w-10 shrink-0 rounded-full relative">
+              <Bell className="h-4 w-4" />
+              <span className="absolute top-2.5 right-2.5 h-1.5 w-1.5 rounded-full bg-destructive ring-2 ring-card" />
+            </Button>
           </div>
-          <Button variant="ghost" size="icon" className="ml-auto sm:ml-0 h-9 w-9 relative" >
-            <Bell className="h-4 w-4" />
-            <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-destructive" />
-          </Button>
         </header>
-        <main className="flex-1 p-5 md:p-8 animate-in-fade">
+        <main className="flex-1 min-h-0 animate-in-fade md:px-1">
           <Outlet />
         </main>
       </div>
@@ -572,7 +603,7 @@ export default function AdminLayout() {
             Suporte
           </Button>
         ) : (
-          <div className="w-[320px] rounded-xl border border-border bg-card shadow-xl p-4 space-y-3">
+          <div className="w-[320px] rounded-bento border border-border/70 bg-card/95 backdrop-blur-xl shadow-card p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-semibold">Falar com suporte</p>
@@ -618,7 +649,7 @@ export default function AdminLayout() {
           </div>
         )}
       </div>
-      <Dialog open={showForcePasswordModal} onOpenChange={() => {}}>
+      <Dialog open={showForcePasswordModal} onOpenChange={() => { }}>
         <DialogContent className="sm:max-w-md [&>button]:hidden">
           <DialogHeader>
             <DialogTitle>Atualizacao obrigatoria de senha</DialogTitle>

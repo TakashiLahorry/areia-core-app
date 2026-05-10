@@ -4,9 +4,10 @@ import { ArrowRight, ArrowUpRight, Coins, Loader2, Sparkles, Truck } from "lucid
 import { useTenant } from "@/contexts/TenantTheme";
 import { usePublicStore } from "@/contexts/PublicStoreContext";
 import { useStorefrontCatalog } from "@/hooks/use-storefront-catalog";
-import { formatBRL, formatCatalogUnitPrice } from "@/lib/format";
+import { formatBRL } from "@/lib/format";
 import { isLogoImageUrl } from "@/lib/storefrontTenant";
 import { Badge } from "@/components/ui/badge";
+import { StorefrontProductPrice } from "@/components/storefront/StorefrontProductPrice";
 
 function productImageUrl(p: { images?: string[]; imageUrl?: string }) {
   return (p.images && p.images[0]) || p.imageUrl || "";
@@ -70,7 +71,7 @@ export default function StoreHome() {
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center flex-wrap gap-2">
-                    <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight">
+                    <h1 className="font-sans text-4xl sm:text-5xl font-bold leading-[1.05] tracking-tight text-balance">
                       {tenant.name}
                     </h1>
                     <Badge
@@ -89,17 +90,17 @@ export default function StoreHome() {
               </div>
 
               <div className="mt-6 grid sm:grid-cols-3 gap-2.5">
-                <div className="rounded-xl border border-border bg-background/75 px-3.5 py-3">
+                <div className="rounded-2xl border border-border/70 bg-background/80 px-3.5 py-3 shadow-card">
                   <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Produtos</div>
                   <div className="text-sm font-semibold mt-0.5">{products.length} ativos</div>
                 </div>
-                <div className="rounded-xl border border-border bg-background/75 px-3.5 py-3">
+                <div className="rounded-2xl border border-border/70 bg-background/80 px-3.5 py-3 shadow-card">
                   <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Entrega</div>
                   <div className="text-sm font-semibold mt-0.5">
                     {store.deliveryFee > 0 ? formatBRL(store.deliveryFee) : "Grátis"}
                   </div>
                 </div>
-                <div className="rounded-xl border border-border bg-background/75 px-3.5 py-3">
+                <div className="rounded-2xl border border-border/70 bg-background/80 px-3.5 py-3 shadow-card">
                   <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Pedido mínimo</div>
                   <div className="text-sm font-semibold mt-0.5">
                     {store.minimumOrderAmount > 0 ? formatBRL(store.minimumOrderAmount) : "Sem mínimo"}
@@ -145,7 +146,7 @@ export default function StoreHome() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-medium line-clamp-1">{p.name}</div>
-                    <div className="text-sm font-semibold mt-0.5">{formatCatalogUnitPrice(p.price, p.showPriceInCatalog)}</div>
+                    <StorefrontProductPrice product={p} baseUnitPrice={p.price} />
                   </div>
                   <ArrowRight className="h-4 w-4 ml-auto text-muted-foreground group-hover:text-primary transition-colors" />
                 </Link>
@@ -157,13 +158,13 @@ export default function StoreHome() {
 
       <section className="container mt-6 pb-8">
         <div className="grid lg:grid-cols-[280px,1fr] gap-5 lg:gap-6">
-          <aside className="lg:sticky lg:top-24 h-fit rounded-2xl border border-border bg-card p-4">
+          <aside className="lg:sticky lg:top-24 h-fit rounded-bento border border-border/60 bg-card p-4 shadow-card">
             <div className="text-xs uppercase tracking-wider text-muted-foreground mb-3">Navegação</div>
             <div className="space-y-2">
               <button
                 type="button"
                 onClick={() => setCat("all")}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm border transition-colors ${cat === "all" ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border hover:bg-muted/40"}`}
+                  className={`w-full text-left px-3.5 py-2.5 rounded-full text-sm border transition-colors ${cat === "all" ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border hover:bg-muted/40"}`}
               >
                 Todos os produtos
                 <span className={`ml-1.5 text-xs ${cat === "all" ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
@@ -177,9 +178,22 @@ export default function StoreHome() {
                     type="button"
                     key={c.id}
                     onClick={() => setCat(c.id)}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm border transition-colors ${cat === c.id ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border hover:bg-muted/40"}`}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-full text-sm border transition-colors ${cat === c.id ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border hover:bg-muted/40"}`}
                   >
-                    {c.name}
+                    <span className="inline-flex items-center gap-2 flex-wrap">
+                      <span>{c.name}</span>
+                      {c.isPromo && Number(c.promoDiscount) > 0 ? (
+                        <span
+                          className={`text-[10px] font-semibold rounded-full px-2 py-0.5 ${
+                            cat === c.id
+                              ? "bg-primary-foreground/15 text-primary-foreground"
+                              : "bg-destructive/12 text-destructive"
+                          }`}
+                        >
+                          -{Math.round(Number(c.promoDiscount))}%
+                        </span>
+                      ) : null}
+                    </span>
                     <span className={`ml-1.5 text-xs ${cat === c.id ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
                       ({n})
                     </span>
@@ -216,7 +230,7 @@ export default function StoreHome() {
                   <Link
                     key={p.id}
                     to={`/loja/${tenant.slug}/produto/${p.id}`}
-                    className="group rounded-2xl border border-border bg-card overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_20px_60px_-35px_hsl(var(--primary)/0.7)]"
+                    className="group rounded-bento border border-border/60 bg-card overflow-hidden shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_20px_60px_-35px_hsl(var(--primary)/0.7)]"
                   >
                     <div className="aspect-[5/4] bg-muted overflow-hidden relative">
                       {img ? (
@@ -232,7 +246,7 @@ export default function StoreHome() {
                     <div className="p-3.5">
                       <div className="text-sm font-medium line-clamp-1">{p.name}</div>
                       <div className="mt-2 flex items-end justify-between gap-2">
-                        <div className="text-base sm:text-lg font-semibold">{formatCatalogUnitPrice(p.price, p.showPriceInCatalog)}</div>
+                        <StorefrontProductPrice product={p} baseUnitPrice={p.price} large />
                         <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs text-muted-foreground group-hover:text-primary transition-colors">
                           Ver produto <ArrowUpRight className="h-3.5 w-3.5" />
                         </span>

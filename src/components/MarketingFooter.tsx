@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Logo } from "./Logo";
 import { Github, Twitter } from "lucide-react";
+import { Button } from "./ui/button";
 
 export function MarketingFooter() {
   return (
@@ -14,8 +15,8 @@ export function MarketingFooter() {
             </p>
           </div>
           {[
-            { title: "Produto", links: [["Recursos", "#features"], ["Lojas", "#showcase"], ["Solicitar acesso", "#contact"]] },
-            { title: "Plataforma", links: [["Painel", "/admin"], ["Entrar", "/login"], ["Criar conta", "/signup"]] },
+            { title: "Produto", links: [["Recursos", "#features"], ["Solicitar acesso", "#contact"]] },
+            { title: "Plataforma", links: [["Painel", "/admin"], ["Entrar", "/login"]] },
             { title: "Empresa", links: [["Sobre", "#"], ["Contato", "#contact"], ["Status", "#"]] },
           ].map((col) => (
             <div key={col.title}>
@@ -23,9 +24,9 @@ export function MarketingFooter() {
               <ul className="space-y-2">
                 {col.links.map(([label, href]) => (
                   <li key={label}>
-                    <Link to={href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                    <a href={href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                       {label}
-                    </Link>
+                    </a>
                   </li>
                 ))}
               </ul>

@@ -210,17 +210,23 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="space-y-6 max-w-[1400px]">
+    <div className="space-y-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight">Bom dia, {user?.name} 👋</h2>
-          <p className="text-sm text-muted-foreground">Aqui está o resumo da {store?.name} em {periodLabel}.</p>
+          <span className="inline-flex items-center gap-2 rounded-full border border-coral/35 bg-coral/5 px-3 py-1 text-xs font-medium text-coral">
+            <span className="h-1.5 w-1.5 rounded-full bg-coral animate-pulse" />
+            Resumo ao vivo
+          </span>
+          <h2 className="mt-3 ui-heading-strong text-3xl md:text-4xl tracking-tight text-balance text-foreground">
+            Bom dia, {user?.name} 👋
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">Aqui está o resumo da {store?.name} em {periodLabel}.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={periodPreset}
             onChange={(event) => setPeriodPreset(event.target.value as PeriodPreset)}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            className="h-10 rounded-full border border-border/80 bg-background px-4 text-sm shadow-sm"
           >
             <option value="7d">Últimos 7 dias</option>
             <option value="15d">Últimos 15 dias</option>
@@ -234,13 +240,13 @@ export default function AdminDashboard() {
                 type="date"
                 value={customStartDate}
                 onChange={(event) => setCustomStartDate(event.target.value)}
-                className="h-9 w-[150px]"
+                className="h-10 w-[150px] rounded-full border-border/80"
               />
               <Input
                 type="date"
                 value={customEndDate}
                 onChange={(event) => setCustomEndDate(event.target.value)}
-                className="h-9 w-[150px]"
+                className="h-10 w-[150px] rounded-full border-border/80"
               />
             </>
           )}
@@ -248,8 +254,13 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-xl border border-border bg-card p-5 hover-lift">
+        {stats.map((s, index) => (
+          <div
+            key={s.label}
+            className={`rounded-bento border bg-card p-5 shadow-card transition-colors hover:border-foreground/15 ${
+              index === 0 ? "border-coral/25 bg-gradient-to-br from-card to-coral/[0.04]" : "border-border/60"
+            }`}
+          >
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-medium">{s.label}</span>
               <s.icon className="h-4 w-4" />
@@ -264,15 +275,15 @@ export default function AdminDashboard() {
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* Chart */}
-        <div className="lg:col-span-2 rounded-xl border border-border bg-card p-5">
-          <div className="flex items-start justify-between">
+        <div className="lg:col-span-2 rounded-bento border border-border/60 bg-card p-5 md:p-6 shadow-card">
+          <div className="flex items-start justify-between gap-4">
             <div>
-              <h3 className="font-semibold">Entradas nos últimos 14 dias</h3>
-              <p className="text-xs text-muted-foreground">
+              <h3 className="font-sans text-xl font-semibold tracking-tight">Entradas nos últimos 14 dias</h3>
+              <p className="text-xs text-muted-foreground mt-1">
                 {financialEnabled ? "Vendas + recebimentos do financeiro" : "Pedidos online + PDV"}
               </p>
             </div>
-            <Badge variant="outline" className="text-xs">14 dias</Badge>
+            <Badge variant="outline" className="rounded-full text-xs border-border/70 shrink-0">14 dias</Badge>
           </div>
           <div className="mt-6 flex items-end gap-1.5 h-44">
             {bars.map((v, i) => (
@@ -291,9 +302,9 @@ export default function AdminDashboard() {
         </div>
 
         {/* Status pedidos */}
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h3 className="font-semibold">Status atual</h3>
-          <p className="text-xs text-muted-foreground">Distribuição dos pedidos</p>
+        <div className="rounded-bento border border-border/60 bg-card p-5 md:p-6 shadow-card">
+          <h3 className="font-sans text-xl font-semibold tracking-tight">Status atual</h3>
+          <p className="text-xs text-muted-foreground mt-1">Distribuição dos pedidos</p>
           <ul className="mt-5 space-y-3">
             {statusList.map((st) => {
               const count = orders.filter((o) => o.status === st).length;
@@ -315,19 +326,19 @@ export default function AdminDashboard() {
       </div>
 
       {/* Pedidos recentes */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="p-5 flex items-center justify-between border-b border-border">
+      <div className="rounded-bento border border-border/60 bg-card overflow-hidden shadow-card">
+        <div className="p-5 md:px-6 flex items-center justify-between border-b border-border/60">
           <div>
-            <h3 className="font-semibold">Pedidos recentes</h3>
-            <p className="text-xs text-muted-foreground">Atualizados em tempo real</p>
+            <h3 className="font-sans text-xl font-semibold tracking-tight">Pedidos recentes</h3>
+            <p className="text-xs text-muted-foreground mt-1">Atualizados em tempo real</p>
           </div>
-          <Link to="/admin/pedidos" className="text-xs inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+          <Link to="/admin/pedidos" className="text-xs inline-flex items-center gap-1 rounded-full border border-transparent px-2 py-1 text-muted-foreground hover:text-foreground hover:border-border/60 transition-colors">
             Ver todos <ArrowUpRight className="h-3 w-3" />
           </Link>
         </div>
-        <div className="divide-y divide-border">
+        <div className="divide-y divide-border/60">
           {orders.slice(0, 6).map((o) => (
-            <div key={o.id} className="p-4 px-5 flex items-center gap-4 hover:bg-muted/40 transition-colors">
+            <div key={o.id} className="p-4 px-5 md:px-6 flex items-center gap-4 hover:bg-muted/35 transition-colors">
               <div className="font-mono text-xs text-muted-foreground w-14">{o.code}</div>
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-medium truncate">{o.customer.name}</div>

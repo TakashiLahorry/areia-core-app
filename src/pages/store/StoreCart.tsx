@@ -16,7 +16,7 @@ export default function StoreCart() {
         <div className="grid h-16 w-16 place-items-center rounded-full bg-secondary mx-auto">
           <ShoppingBag className="h-7 w-7 text-muted-foreground" />
         </div>
-        <h1 className="mt-5 font-display text-2xl font-bold tracking-tight">Seu carrinho está vazio</h1>
+        <h1 className="mt-5 font-sans text-3xl sm:text-4xl font-bold tracking-tight">Seu carrinho está vazio</h1>
         <p className="mt-2 text-muted-foreground">Que tal explorar o catálogo da {tenant.name}?</p>
         <Link to={`/loja/${tenant.slug}`} className="inline-block mt-6">
           <Button>Voltar à loja</Button>
@@ -31,10 +31,10 @@ export default function StoreCart() {
         <ArrowLeft className="h-3.5 w-3.5" /> Continuar comprando
       </Link>
 
-      <h1 className="font-display text-2xl font-bold tracking-tight mb-5">Seu carrinho</h1>
+      <h1 className="font-sans text-3xl sm:text-4xl font-bold tracking-tight mb-5">Seu carrinho</h1>
 
       <div className="grid lg:grid-cols-[1fr,360px] gap-6">
-        <ul className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+        <ul className="rounded-bento border border-border/60 bg-card divide-y divide-border overflow-hidden shadow-card">
           {items.map((it) => (
             <li key={`${it.productId}-${it.variantId ?? ""}`} className="p-4 flex gap-4">
               <div className="h-20 w-20 rounded-md bg-muted overflow-hidden shrink-0">
@@ -64,7 +64,7 @@ export default function StoreCart() {
           ))}
         </ul>
 
-        <aside className="rounded-xl border border-border bg-card p-5 h-fit lg:sticky lg:top-20 space-y-4">
+        <aside className="rounded-bento border border-border/60 bg-card p-5 h-fit lg:sticky lg:top-20 space-y-4 shadow-card">
           <h3 className="font-semibold">Resumo</h3>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className={cartHidesAnyPrice ? "" : "tabular-nums"}>{cartHidesAnyPrice ? CATALOG_PRICE_ON_REQUEST : formatBRL(total)}</span></div>

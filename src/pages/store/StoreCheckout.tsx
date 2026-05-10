@@ -195,6 +195,8 @@ export default function StoreCheckout() {
 
   const minOrder = Number(store.minimumOrderAmount) || 0;
   const belowMinimum = minOrder > 0 && total < minOrder;
+  const deliveryFee = Number(store.deliveryFee ?? 0) || 0;
+  const checkoutGrandTotal = cartHidesAnyPrice ? null : Number((total + deliveryFee).toFixed(2));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,10 +260,8 @@ export default function StoreCheckout() {
     const baseOrder = {
       channel: OrderChannel.ONLINE,
       status: OrderStatus.PENDING,
-      subtotal: total,
       discount: 0,
       discountType: "percentage" as const,
-      total,
       items: items.map((it) => ({
         product: it.productId,
         variant: it.variantId,
@@ -291,6 +291,16 @@ export default function StoreCheckout() {
           `• ${it.name} × ${it.quantity} — ${formatCatalogLineTotal(it.unitPrice, it.quantity, it.showPriceInCatalog)}`,
       );
 
+      const resolvedDelivery = Number(order?.deliveryFee ?? deliveryFee) || 0;
+      const resolvedTotal = order?.total != null ? Number(order.total) : Number((total + deliveryFee).toFixed(2));
+      const totalsBlock = cartHidesAnyPrice
+        ? [`*Total:* ${CATALOG_PRICE_ON_REQUEST}`]
+        : [
+            `*Subtotal (itens):* ${formatBRL(total)}`,
+            ...(resolvedDelivery > 0 ? [`*Frete:* ${formatBRL(resolvedDelivery)}`] : []),
+            `*Total:* ${formatBRL(resolvedTotal)}`,
+          ];
+
       const platformNotifyText = [
         "🔔 *Novo pedido — catálogo online*",
         "",
@@ -301,10 +311,11 @@ export default function StoreCheckout() {
         `*E-mail:* ${email.trim() || "—"}`,
         "",
         `*Pagamento:* ${paymentLabel}`,
-        `*Total:* ${cartHidesAnyPrice ? CATALOG_PRICE_ON_REQUEST : formatBRL(total)}`,
         "",
         "*Itens:*",
         ...lines,
+        "",
+        ...totalsBlock,
       ].join("\n");
 
       void sendStoreOrderViaPlatformEvolution(store.whatsAppNumber, platformNotifyText);
@@ -336,10 +347,10 @@ export default function StoreCheckout() {
 
   return (
     <div className="container py-8 max-w-5xl">
-      <h1 className="font-display text-2xl font-bold tracking-tight mb-6">Checkout</h1>
+      <h1 className="font-sans text-3xl sm:text-4xl font-bold tracking-tight mb-6">Checkout</h1>
       <form onSubmit={submit} className="grid lg:grid-cols-[1fr,360px] gap-6">
         <div className="space-y-5">
-          <section className="rounded-xl border border-border bg-card p-5 space-y-4">
+          <section className="rounded-bento border border-border/60 bg-card p-5 space-y-4 shadow-card">
             <h3 className="font-semibold">Contato</h3>
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1.5 sm:col-span-2">
@@ -388,7 +399,7 @@ export default function StoreCheckout() {
               </div>
             </div>
           </section>
-          <section className="rounded-xl border border-border bg-card p-5 space-y-4">
+          <section className="rounded-bento border border-border/60 bg-card p-5 space-y-4 shadow-card">
             <h3 className="font-semibold">Entrega</h3>
             <div className="grid sm:grid-cols-3 gap-3">
               <div className="space-y-1.5">
@@ -432,7 +443,7 @@ export default function StoreCheckout() {
               </div>
             </div>
           </section>
-          <section className="rounded-xl border border-border bg-card p-5 space-y-3">
+          <section className="rounded-bento border border-border/60 bg-card p-5 space-y-3 shadow-card">
             <h3 className="font-semibold">Pagamento</h3>
             {paymentFormsLoading ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
@@ -471,7 +482,7 @@ export default function StoreCheckout() {
           </section>
         </div>
 
-        <aside className="rounded-xl border border-border bg-card p-5 space-y-4 h-fit lg:sticky lg:top-20">
+        <aside className="rounded-bento border border-border/60 bg-card p-5 space-y-4 h-fit lg:sticky lg:top-20 shadow-card">
           <h3 className="font-semibold">Resumo</h3>
           <ul className="space-y-2 text-sm max-h-48 overflow-y-auto">
             {items.map((it) => (
@@ -483,10 +494,18 @@ export default function StoreCheckout() {
           </ul>
           <div className="pt-3 border-t border-border space-y-1.5 text-sm">
             <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className={cartHidesAnyPrice ? "" : "tabular-nums"}>{cartHidesAnyPrice ? CATALOG_PRICE_ON_REQUEST : formatBRL(total)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Entrega</span><span className="text-success">Grátis</span></div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Entrega</span>
+              <span className={cartHidesAnyPrice ? "text-muted-foreground" : deliveryFee > 0 ? "tabular-nums font-medium" : "text-muted-foreground"}>
+                {cartHidesAnyPrice ? "—" : deliveryFee > 0 ? formatBRL(deliveryFee) : "Grátis"}
+              </span>
+            </div>
           </div>
           <div className="pt-3 border-t border-border flex justify-between font-semibold">
-            <span>Total</span><span className={cartHidesAnyPrice ? "" : "tabular-nums"}>{cartHidesAnyPrice ? CATALOG_PRICE_ON_REQUEST : formatBRL(total)}</span>
+            <span>Total</span>
+            <span className={cartHidesAnyPrice ? "" : "tabular-nums"}>
+              {cartHidesAnyPrice ? CATALOG_PRICE_ON_REQUEST : checkoutGrandTotal != null ? formatBRL(checkoutGrandTotal) : formatBRL(total)}
+            </span>
           </div>
           {belowMinimum && (
             <p className="text-sm text-destructive">

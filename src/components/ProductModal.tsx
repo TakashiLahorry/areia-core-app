@@ -14,9 +14,7 @@ import { formatBRL } from "@/lib/format";
 import { Category } from "@/types/category";
 import { Textarea } from "@/components/ui/textarea";
 import { CreateProductDto, Product } from "@/types/product";
-import { productVariantService, productService } from "@/service";
-import { CreateProductVariantDto } from "@/types/product-variant";
-import { toast } from "sonner";
+import { productService } from "@/service";
 import { useProductVariant } from "@/hooks/use-product-variant";
 import { generateInternalBarCode } from "@/lib/barcode";
 
@@ -204,7 +202,7 @@ export function ProductModal({
 
   const reloadProduct = async () => {
     if (!currentProduct?.id) return;
-    
+
     try {
       const response = await productService.findProduct(currentProduct.id);
       const updatedProduct = response.data;
@@ -268,8 +266,8 @@ export function ProductModal({
             {currentProduct ? "Editar produto" : "Novo produto"}
           </DialogTitle>
           {currentProduct && (
-            <p className="text-xs text-muted-foreground mt-1">
-              ID: {currentProduct.id}
+            <p className="mt-2 font-mono text-[11px] leading-relaxed tracking-tight text-muted-foreground tabular-nums break-all">
+              ID {currentProduct.id}
             </p>
           )}
         </DialogHeader>

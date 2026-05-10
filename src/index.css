@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -6,8 +8,6 @@
    Areia — Design System
    Base: Slate & Steel + coral accent (fineline editorial)
    ============================================ */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif&display=swap');
 
 @layer base {
   :root {
@@ -57,6 +57,8 @@
     --ring: var(--brand-h) var(--brand-s) calc(var(--brand-l) + 10%);
 
     --radius: 0.625rem;
+    /* Bento / fineline panels (landing + admin) */
+    --radius-bento: 1.75rem;
 
     /* Sidebar */
     --sidebar-background: 0 0% 100%;
@@ -148,7 +150,21 @@
   }
 }
 
+/* Admin shell: thinner strokes for Lucide (fineline iconography) */
+.admin-shell svg.lucide {
+  stroke-width: 1.5;
+}
+
 @layer utilities {
+  /* Geom sans UI emphasis — JetBrains em dados técnicos (.font-mono) */
+  .ui-heading-strong {
+    @apply font-sans font-semibold tracking-tight text-balance text-foreground;
+    letter-spacing: -0.03em;
+  }
+
+  .rounded-bento {
+    border-radius: var(--radius-bento);
+  }
   .bg-mesh {
     background-image: var(--gradient-mesh);
   }

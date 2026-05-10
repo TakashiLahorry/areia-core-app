@@ -22,6 +22,7 @@ export function buildPaymentTableSchema(): CrudColumnSchema<Payment>[] {
       id: "createdAt",
       header: "Data",
       sortable: true,
+      align: "right",
       format: "mutedId",
       access: (p) => formatDt(p.createdAt),
     },
@@ -29,18 +30,22 @@ export function buildPaymentTableSchema(): CrudColumnSchema<Payment>[] {
       id: "type",
       header: "Tipo",
       sortable: false,
+      align: "center",
       format: "custom",
       access: () => "",
-      render: (p) =>
-        p.accountsReceivableInfo ? (
-          <Badge variant="secondary" className="text-xs">
-            Parcela {p.accountsReceivableInfo.installment}
-          </Badge>
-        ) : (
-          <Badge variant="outline" className="text-xs">
-            Pedido
-          </Badge>
-        ),
+      render: (p) => (
+        <div className="flex justify-center">
+          {p.accountsReceivableInfo ? (
+            <Badge variant="secondary" className="text-xs">
+              Parcela {p.accountsReceivableInfo.installment}
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="text-xs">
+              Pedido
+            </Badge>
+          )}
+        </div>
+      ),
     },
     {
       id: "order",
@@ -60,7 +65,8 @@ export function buildPaymentTableSchema(): CrudColumnSchema<Payment>[] {
       id: "discount",
       header: "Desconto",
       sortable: true,
-      format: "plain",
+      align: "right",
+      format: "tabular",
       access: (p) =>
         p.discountType === "percentage"
           ? `${p.discount}%`
@@ -70,21 +76,24 @@ export function buildPaymentTableSchema(): CrudColumnSchema<Payment>[] {
       id: "payable",
       header: "A pagar",
       sortable: true,
-      format: "strong",
+      align: "right",
+      format: "tabular",
       access: (p) => formatBRL(p.totalPayable ?? 0),
     },
     {
       id: "paid",
       header: "Recebido",
       sortable: true,
-      format: "strong",
+      align: "right",
+      format: "tabular",
       access: (p) => formatBRL(p.totalPaid ?? 0),
     },
     {
       id: "change",
       header: "Troco",
       sortable: true,
-      format: "plain",
+      align: "right",
+      format: "tabular",
       access: (p) => formatBRL(p.change ?? 0),
     },
     {

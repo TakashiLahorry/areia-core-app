@@ -166,7 +166,7 @@ export function RequestPlatformForm() {
           />
         </div>
 
-        <Button type="submit" size="lg" className="w-full h-12 text-base" disabled={isLoading}>
+        <Button type="submit" size="lg" className="w-full h-12 text-base bg-coral text-coral-foreground hover:bg-coral/70" disabled={isLoading}>
           {isLoading ? "Enviando..." : "Enviar solicitação"}
         </Button>
 

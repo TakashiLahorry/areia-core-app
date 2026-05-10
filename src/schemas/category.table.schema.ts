@@ -16,6 +16,7 @@ export const categoryTableSchema: CrudColumnSchema<Category>[] = [
     id: "promo",
     header: "Promoção",
     sortable: true,
+    align: "center",
     format: "promo",
     access: (c) => ({
       isPromo: c.isPromo,
@@ -26,7 +27,8 @@ export const categoryTableSchema: CrudColumnSchema<Category>[] = [
     id: "createAt",
     header: "Criado Em",
     sortable: true,
-    format: "mutedId",
+    align: "right",
+    format: "tabular",
     access: (c) => new Date(c.createdAt).toLocaleDateString(),
   },
 ];

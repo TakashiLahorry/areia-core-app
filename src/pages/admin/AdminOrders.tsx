@@ -33,12 +33,20 @@ const ACTIVE_STATUS: OrderStatus[] = [
   OrderStatus.CONFIRMED,
   OrderStatus.PREPARING,
 ];
+
 const DONE_STATUS: OrderStatus[] = [
   OrderStatus.DELIVERED,
   OrderStatus.FINALIZED,
   OrderStatus.CANCELLED,
 ];
+
 const LOCKED_ORDERS: OrderStatus[] = [
+  OrderStatus.DELIVERED,
+  OrderStatus.FINALIZED,
+  OrderStatus.CANCELLED,
+];
+
+const BLOCKED_EDIT_ORDERS: OrderStatus[] = [
   OrderStatus.DELIVERED,
   OrderStatus.FINALIZED,
   OrderStatus.CANCELLED,
@@ -177,7 +185,7 @@ export default function AdminOrders() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight">
+          <h2 className="text-3xl md:text-4xl font-normal tracking-tight">
             Pedidos
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -200,9 +208,9 @@ export default function AdminOrders() {
           <button
             key={k}
             onClick={() => setTab(k)}
-            className={`px-3 py-1.5 rounded-md text-sm border transition-colors ${tab === k
-                ? "bg-foreground text-background border-foreground"
-                : "bg-card border-border text-muted-foreground hover:text-foreground"
+            className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${tab === k
+              ? "bg-foreground text-background border-foreground"
+              : "bg-card border-border text-muted-foreground hover:text-foreground"
               }`}
           >
             {l}
@@ -214,13 +222,13 @@ export default function AdminOrders() {
             value={searchParam}
             onChange={(e) => setSearchParam(e.target.value)}
             placeholder="Buscar #1042 ou cliente"
-            className="pl-8 h-9"
+            className="pl-8 h-10 rounded-full border-border/80"
           />
         </div>
         <select
           value={periodPreset}
           onChange={(event) => setPeriodPreset(event.target.value as PeriodPreset)}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          className="h-10 rounded-full border border-input bg-background px-4 text-sm"
         >
           <option value="7d">Últimos 7 dias</option>
           <option value="15d">Últimos 15 dias</option>
@@ -234,19 +242,19 @@ export default function AdminOrders() {
               type="date"
               value={customStartDate}
               onChange={(event) => setCustomStartDate(event.target.value)}
-              className="h-9 w-[150px]"
+              className="h-10 w-[150px] rounded-full border-border/80"
             />
             <Input
               type="date"
               value={customEndDate}
               onChange={(event) => setCustomEndDate(event.target.value)}
-              className="h-9 w-[150px]"
+              className="h-10 w-[150px] rounded-full border-border/80"
             />
           </>
         )}
       </div>
 
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
+      <div className="rounded-bento border border-border/60 bg-card overflow-hidden shadow-card">
         <CrudDataTable
           data={filtered}
           schema={buildOrderTableSchema(onChangeStatus)}
@@ -264,7 +272,9 @@ export default function AdminOrders() {
                 onClick: () => handleOrderActionWhatsapp(row),
               }]
               : []),
-            { label: "Editar pedido", onClick: () => handleEditOrder(row.id) },
+            ...(BLOCKED_EDIT_ORDERS.includes(row.status)
+              ? []
+              : [{ label: "Editar pedido", onClick: () => handleEditOrder(row.id) }]),
             ...(LOCKED_ORDERS.includes(row.status)
               ? []
               : [{ label: "Receber", onClick: () => handlePayment(row.id) }]),

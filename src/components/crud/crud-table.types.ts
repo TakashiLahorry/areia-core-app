@@ -11,12 +11,16 @@ export type PromoCellValue = {
   discount: number;
 };
 
-export type CrudColumnFormat = "plain" | "strong" | "promo" | "mutedId" | "custom";
+export type CrudColumnFormat = "plain" | "strong" | "promo" | "mutedId" | "custom" | "tabular";
+
+export type CrudColumnAlign = "left" | "center" | "right";
 
 export type CrudColumnSchema<T> = {
   id: string;
   header: string;
   sortable?: boolean;
+  /** Alinha cabeçalho e célula (útil para números, datas e ações compactas). */
+  align?: CrudColumnAlign;
   format: CrudColumnFormat;
   access: (row: T) => unknown;
   /** Required when format === "custom". Receives the row and returns the cell node. */
@@ -37,4 +41,10 @@ export type CrudDataTableProps<T> = {
   emptyMessage?: string;
   loadingMessage?: string;
   isLoading?: boolean;
+  /** Itens por página (default 10). */
+  pageSize?: number;
+  /**
+   * Quando embutido no card pai (toolbar + cantos grandes), não aplica segunda borda.
+   */
+  embedded?: boolean;
 };

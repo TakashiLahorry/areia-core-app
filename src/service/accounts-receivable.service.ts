@@ -40,4 +40,17 @@ export class AccountsReceivableService extends CRUDService<AccountsReceivable> {
     async deleteAccountsReceivable(id: string) {
         return this.client.delete<AccountsReceivable>(`${this.endpoint}/${id}`);
     }
+
+    async reschedulePendingInstallments(
+        accountId: string,
+        payload: { firstDueDate: string },
+    ): Promise<
+        ApiResponse<{ account: AccountsReceivable; paymentBookletPdfBase64?: string }>
+    > {
+        const encoded = encodeURIComponent(accountId);
+        return this.client.post<{ account: AccountsReceivable; paymentBookletPdfBase64?: string }>(
+            `${this.endpoint}/${encoded}/reschedule-installments`,
+            { body: payload },
+        );
+    }
 }

@@ -33,6 +33,7 @@ export const customerTableSchema: CrudColumnSchema<Customer>[] = [
         id: "isDefault",
         header: "Padrão PDV",
         sortable: true,
+        align: "center",
         format: "mutedId",
         access: (c) => c.isDefault ? 'Padrão' : '-'
     },

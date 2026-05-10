@@ -5,8 +5,9 @@ import { useTenant } from "@/contexts/TenantTheme";
 import { useCart } from "@/contexts/Cart";
 import { useStorefrontProduct } from "@/hooks/use-storefront-product";
 import type { ProductVariant } from "@/types/product-variant";
-import { formatCatalogUnitPrice } from "@/lib/format";
+import { applyCategoryPromoToUnitPrice } from "@/lib/category-promo-price";
 import { Button } from "@/components/ui/button";
+import { StorefrontProductPrice } from "@/components/storefront/StorefrontProductPrice";
 import { toast } from "sonner";
 
 function productImageUrl(p: { images?: string[]; imageUrl?: string }) {
@@ -51,7 +52,8 @@ export default function StoreProduct() {
     );
   }
 
-  const unitPrice = variant ? variant.price : product.price;
+  const baseUnitPrice = variant ? variant.price : product.price;
+  const unitPrice = applyCategoryPromoToUnitPrice(baseUnitPrice, product);
   const mainImage = variant?.imageUrl?.trim() ? variant.imageUrl : productImageUrl(product);
 
   const addToCart = (goToCart = false) => {
@@ -76,15 +78,17 @@ export default function StoreProduct() {
       </button>
 
       <div className="grid lg:grid-cols-2 gap-8 lg:gap-14">
-        <div className="rounded-2xl overflow-hidden border border-border bg-muted aspect-square">
+        <div className="rounded-bento overflow-hidden border border-border/60 bg-muted aspect-square shadow-card">
           {mainImage ? (
             <img src={mainImage} alt={product.name} className="h-full w-full object-cover" />
           ) : null}
         </div>
 
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">{product.name}</h1>
-          <div className="mt-2 text-3xl font-semibold">{formatCatalogUnitPrice(unitPrice, product.showPriceInCatalog)}</div>
+          <h1 className="font-sans text-4xl sm:text-5xl font-bold tracking-tight leading-[1.05] text-balance">{product.name}</h1>
+          <div className="mt-3">
+            <StorefrontProductPrice product={product} baseUnitPrice={baseUnitPrice} hero />
+          </div>
           <p className="mt-5 text-muted-foreground leading-relaxed max-w-full break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
             {product.description}
           </p>

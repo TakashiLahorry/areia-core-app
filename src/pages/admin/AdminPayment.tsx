@@ -8,7 +8,7 @@ import { useEvolution } from "@/hooks/use-evolution";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { FileDown, Loader2, Plus, Send } from "lucide-react";
+import { ArrowLeft, FileDown, Loader2, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
@@ -154,9 +154,9 @@ export default function AdminPayment() {
           <Button variant="ghost" size="icon" onClick={backToOrders}>
             Voltar
           </Button>
-          <h2 className="font-display text-2xl font-bold">Recebimento</h2>
+          <h2 className="font-sans text-3xl md:text-4xl font-bold tracking-tight">Recebimento</h2>
         </div>
-        <div className="rounded-lg border border-border bg-card p-8 text-center">
+        <div className="rounded-bento border border-border/60 bg-card p-8 text-center shadow-card">
           <p className="text-muted-foreground mb-4">Informe um pedido para registrar o recebimento.</p>
           <Button variant="outline" onClick={backToOrders}>
             Voltar aos pedidos
@@ -184,12 +184,12 @@ export default function AdminPayment() {
 
   return (
     <div className="space-y-5 max-w-[1400px]">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={backToOrders}>
-          Voltar
+      <div className="flex flex-col sm:items-start justify-start gap-3">
+        <Button variant="ghost" size="icon" className="px-2 shrink-0" onClick={backToOrders}>
+          <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h2 className="font-display text-2xl font-bold">Recebimento</h2>
+          <h2 className="text-3xl md:text-4xl font-normal tracking-tight">Recebimento</h2>
           <p className="text-sm text-muted-foreground">
             {receivingInstallment
               ? `Parcela ${receivingInstallment.installment}${order ? ` · Pedido ${order.code}` : ""}`
@@ -202,7 +202,7 @@ export default function AdminPayment() {
 
       <div className="grid lg:grid-cols-[1fr,380px] gap-5">
         <div className="space-y-5">
-          <div className="rounded-lg border border-border bg-card p-5 space-y-4">
+          <div className="rounded-bento border border-border/60 bg-card p-5 space-y-4 shadow-card">
             <div>
               <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">
                 Cliente
@@ -265,7 +265,7 @@ export default function AdminPayment() {
             )}
           </div>
 
-          <div className="rounded-lg border border-border bg-card p-5 space-y-3">
+          <div className="rounded-bento border border-border/60 bg-card p-5 space-y-3 shadow-card">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Subtotal</span>
               <span className="tabular-nums">{formatBRL(baseTotal)}</span>
@@ -319,7 +319,7 @@ export default function AdminPayment() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-border bg-card p-5 space-y-4">
+          <div className="rounded-bento border border-border/60 bg-card p-5 space-y-4 shadow-card">
             <h3 className="font-semibold">Formas de recebimento</h3>
             {activeForms.length === 0 ? (
               <p className="text-sm text-warning">
@@ -399,7 +399,7 @@ export default function AdminPayment() {
           </div>
         </div>
 
-        <aside className="rounded-lg border border-border bg-card p-5 h-fit lg:sticky lg:top-20 space-y-4">
+        <aside className="rounded-bento border border-border/60 bg-card p-5 h-fit lg:sticky lg:top-20 space-y-4 shadow-card">
           <div>
             <h3 className="font-semibold mb-4">Resumo de pagamento</h3>
             <div className="space-y-3">

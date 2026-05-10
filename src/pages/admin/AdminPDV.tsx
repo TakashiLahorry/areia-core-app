@@ -103,7 +103,11 @@ export default function AdminPDV() {
       <div>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl font-bold tracking-tight">
+            <span className="inline-flex items-center gap-2 rounded-full border border-coral/35 bg-coral/5 px-3 py-1 text-xs font-medium text-coral">
+              <span className="h-1.5 w-1.5 rounded-full bg-coral animate-pulse" />
+              Frente de caixa
+            </span>
+            <h2 className="mt-3 text-3xl md:text-4xl font-normal tracking-tight">
               {editingOrder ? "Editar pedido" : "PDV · Balcão"}
             </h2>
             <p className="text-sm text-muted-foreground">
@@ -124,11 +128,11 @@ export default function AdminPDV() {
               <Receipt className="h-4 w-4" />
               Recebimentos
             </Button>
-            <div className="inline-flex rounded-md border border-border bg-card p-0.5">
+            <div className="inline-flex rounded-full border border-border bg-card p-0.5">
               <button
                 onClick={() => setView("grid")}
                 className={cn(
-                  "h-8 w-8 grid place-items-center rounded-sm transition-colors",
+                  "h-8 w-8 grid place-items-center rounded-full transition-colors",
                   view === "grid"
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:text-foreground",
@@ -140,7 +144,7 @@ export default function AdminPDV() {
               <button
                 onClick={() => setView("list")}
                 className={cn(
-                  "h-8 w-8 grid place-items-center rounded-sm transition-colors",
+                  "h-8 w-8 grid place-items-center rounded-full transition-colors",
                   view === "list"
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:text-foreground",
@@ -177,10 +181,10 @@ export default function AdminPDV() {
                 }
               }}
               placeholder="<Quantidade>* nome ou código • Enter para adicionar"
-              className="pl-9 h-11 text-base"
+              className="pl-9 h-11 text-base rounded-full border-border/80"
             />
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute z-20 mt-2 left-0 right-0 rounded-lg border border-border bg-popover shadow-lg max-h-72 overflow-y-auto">
+              <div className="absolute z-20 mt-2 left-0 right-0 rounded-bento border border-border/70 bg-popover shadow-card max-h-72 overflow-y-auto">
                 {suggestions.map((p) => (
                   <button
                     key={p.id}
@@ -233,7 +237,7 @@ export default function AdminPDV() {
           </Button>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 mb-4 space-y-3">
+        <div className="rounded-bento border border-border/60 bg-card p-4 mb-4 space-y-3 shadow-card">
           <div>
             <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
               Cliente
@@ -243,7 +247,7 @@ export default function AdminPDV() {
               onValueChange={setSelectedClientId}
               disabled={isOnlineOrder || customersLoading}
             >
-              <SelectTrigger className="h-10">
+              <SelectTrigger className="h-10 rounded-full border-border/80">
                 <SelectValue placeholder="Selecione um cliente" />
               </SelectTrigger>
               <SelectContent>
@@ -266,7 +270,7 @@ export default function AdminPDV() {
               }
               disabled={isOnlineOrder}
             >
-              <SelectTrigger className="h-10">
+              <SelectTrigger className="h-10 rounded-full border-border/80">
                 <SelectValue placeholder="Selecione um plano (opcional)" />
               </SelectTrigger>
               <SelectContent>
@@ -320,7 +324,7 @@ export default function AdminPDV() {
               <button
                 key={p.id}
                 onClick={() => handleProductClick(p)}
-                className="group rounded-xl border border-border bg-card p-3 text-left hover-lift"
+                className="group rounded-bento border border-border/60 bg-card p-3 text-left hover-lift shadow-card"
               >
                 <div className="aspect-square rounded-md bg-muted overflow-hidden mb-2.5">
                   {(p.imageUrl || p.images?.[0]) && (
@@ -345,7 +349,7 @@ export default function AdminPDV() {
             ))}
           </div>
         ) : (
-          <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+          <div className="rounded-bento border border-border/60 bg-card divide-y divide-border overflow-hidden shadow-card">
             {visibleProducts.map((p) => (
               <button
                 key={p.id}
@@ -403,7 +407,7 @@ export default function AdminPDV() {
         )}
       </div>
 
-      <aside className="rounded-xl border border-border bg-card flex flex-col h-fit lg:sticky lg:top-20">
+      <aside className="rounded-bento border border-border/60 bg-card flex flex-col h-fit lg:sticky lg:top-20 shadow-card">
         <div className="p-4 border-b border-border">
           <div className="text-sm font-semibold">Pedido em aberto</div>
           <div className="text-xs text-muted-foreground">

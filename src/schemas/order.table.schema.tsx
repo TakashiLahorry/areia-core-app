@@ -56,6 +56,7 @@ export const buildOrderTableSchema = (
         id: "status",
         header: "Status",
         sortable: true,
+        align: "center",
         format: "custom",
         access: (o) => orderStatusLabel[o.status] ?? o.status,
         render: (o) => {
@@ -95,6 +96,7 @@ export const buildOrderTableSchema = (
         id: "createdAt",
         header: "Criado",
         sortable: true,
+        align: "right",
         format: "mutedId",
         access: (o) =>
             o.createdAt
@@ -109,7 +111,8 @@ export const buildOrderTableSchema = (
         id: "total",
         header: "Total",
         sortable: true,
-        format: "strong",
+        align: "right",
+        format: "tabular",
         access: (o) => formatBRL(o.total ?? 0),
     },
 ];

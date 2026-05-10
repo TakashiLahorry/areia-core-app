@@ -24,6 +24,7 @@ export const paymentFormTableSchema: CrudColumnSchema<PaymentForm>[] = [
     id: "isActive",
     header: "Ativa",
     sortable: true,
+    align: "center",
     format: "mutedId",
     access: (pf) => (pf.isActive ? "Sim" : "Não"),
   },
@@ -31,6 +32,7 @@ export const paymentFormTableSchema: CrudColumnSchema<PaymentForm>[] = [
     id: "type",
     header: "Tipo",
     sortable: true,
+    align: "center",
     format: "mutedId",
     access: (pf) => PAYMENT_FORM_TYPE_LABEL[pf.type] ?? pf.type,
   },
@@ -38,7 +40,8 @@ export const paymentFormTableSchema: CrudColumnSchema<PaymentForm>[] = [
     id: "createdAt",
     header: "Criado em",
     sortable: true,
-    format: "mutedId",
+    align: "right",
+    format: "tabular",
     access: (pf) =>
       pf.createdAt
         ? new Date(
