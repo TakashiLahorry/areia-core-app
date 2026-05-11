@@ -142,9 +142,12 @@ const Landing = () => {
 
       <section id="showcase" className="py-20 md:py-24 border-y border-border bg-card/50">
         <div className="container">
-          <p className="text-center text-sm text-muted-foreground">
-            Já usado por lojistas em todo o Brasil
-          </p>
+          <div className="text-center mb-12">
+            <p className="text-xs uppercase tracking-[0.2em] text-coral font-medium">Comunidade</p>
+            <p className="mt-3 text-lg md:text-xl font-semibold text-foreground">
+              Já usado por lojistas em todo o Brasil
+            </p>
+          </div>
         </div>
         <div className="mt-10 marquee-mask overflow-hidden">
           <div className="flex w-max animate-marquee gap-16 pr-16">

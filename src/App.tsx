@@ -7,8 +7,6 @@ import { useEffect, useState } from "react";
 
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
-import Signup from "./pages/Signup";
-import SuperAdmin from "./pages/SuperAdmin";
 import NotFound from "./pages/NotFound";
 
 import AdminLayout from "./pages/admin/AdminLayout";
@@ -95,11 +93,9 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            {/* Marketing */}
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
 
-            {/* Painel do lojista (tenant) */}
             <Route
               path="/admin"
               element={
@@ -120,7 +116,6 @@ const App = () => (
               <Route path="configuracoes" element={<AdminSettings />} />
             </Route>
 
-            {/* Storefront público (slug da loja) */}
             <Route
               path="/loja/:slug"
               element={

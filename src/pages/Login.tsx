@@ -181,10 +181,10 @@ export default function Login() {
                       </Label>
                       <button
                         type="button"
-                        className="text-xs text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+                        className="text-xs text-coral hover:text-foreground underline-offset-4 hover:underline"
                         onClick={handleOpenForgotPassword}
                       >
-                        Esqueci minha senha
+                        Esqueceu a Senha?
                       </button>
                     </div>
                     <Input
@@ -211,13 +211,13 @@ export default function Login() {
             </div>
           </div>
 
-          <div className="text-xs text-muted-foreground pb-4 sm:pb-0">© Areia</div>
+          <div className="text-xs text-muted-foreground pb-4 sm:pb-0">© Areiia</div>
         </div>
 
         <div className="hidden lg:flex relative flex-col justify-center border-l border-border/60 bg-card/40 p-10 xl:p-14">
           <div className="absolute inset-0 bg-mesh opacity-35 pointer-events-none" />
           <div className="relative rounded-bento border border-border/50 bg-card/85 p-8 xl:p-10 shadow-card backdrop-blur-md max-w-lg mx-auto w-full">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium mb-4">
+            <p className="text-[11px] uppercase tracking-wider text-coral font-medium mb-4">
               Depoimentos
             </p>
             <blockquote
@@ -240,9 +240,8 @@ export default function Login() {
                 {testimonials.map((t, idx) => (
                   <span
                     key={t.name}
-                    className={`h-1.5 rounded-full transition-all ${
-                      idx === activeTestimonial ? "w-6 bg-primary" : "w-1.5 bg-primary/25"
-                    }`}
+                    className={`h-1.5 rounded-full transition-all ${idx === activeTestimonial ? "w-6 bg-primary" : "w-1.5 bg-primary/25"
+                      }`}
                   />
                 ))}
               </div>
