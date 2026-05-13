@@ -5,19 +5,6 @@ import { VitePWA } from "vite-plugin-pwa";
 
 
 export default defineConfig(({ mode }) => ({
- server: {
-    host: "::",
-    port: 8000,
-    hmr: {
-      overlay: false,
-    },
-  },
-
-  preview: {
-    host: "::",
-    port: 8000,
-    allowedHosts: [".app.areiia.com"],
-  },
   plugins: [
     react(),
     VitePWA({
