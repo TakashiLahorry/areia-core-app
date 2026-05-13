@@ -169,10 +169,13 @@ export function useAdminPdv() {
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const discountAmount =
     discountType === "percent"
-      ? Math.round(subtotal * (discountValue / 100))
-      : Math.min(subtotal, discountValue);
-  const total = Math.max(0, subtotal - discountAmount);
+      ? Number((subtotal * (discountValue / 100)).toFixed(2))
+      : Math.min(subtotal, Math.max(0, Number(discountValue) || 0));
+  const total = Math.max(0, Number((subtotal - discountAmount).toFixed(2)));
   const isOnlineOrder = editingOrder?.channel === OrderChannel.ONLINE;
+  const deliveryFeeAmount =
+    isOnlineOrder ? Number(store?.deliveryFee ?? 0) || 0 : 0;
+  const grandTotal = Number((total + deliveryFeeAmount).toFixed(2));
   const selectedCustomer = customers.find((c) => c.id === selectedClientId);
   const selectedPaymentPlan = paymentPlans.find((p) => p.id === selectedPaymentPlanId);
   const isCrediarioPlan = selectedPaymentPlan?.type === "crediario";
@@ -339,8 +342,8 @@ export function useAdminPdv() {
     (status: OrderStatus) => {
       const channel = editingOrder?.channel ?? OrderChannel.PDV;
       const isOnline = channel === OrderChannel.ONLINE;
-      const deliveryFeeAmount = isOnline ? store.deliveryFee : 0;
-      
+      const fee = isOnline ? Number(store?.deliveryFee ?? 0) || 0 : 0;
+
       return {
         customer: selectedClientId,
         paymentPlan: selectedPaymentPlanId || undefined,
@@ -351,14 +354,24 @@ export function useAdminPdv() {
         })),
         status,
         channel,
-        subtotal: subtotal + deliveryFeeAmount,
+        subtotal: Number((subtotal + fee).toFixed(2)),
         discount: discountValue,
         discountType: discountType === "percent" ? ("percentage" as const) : ("fixed" as const),
-        total: total + deliveryFeeAmount,
-        ...(isOnline ? { deliveryFee: store.deliveryFee } : {}),
+        total: Number((total + fee).toFixed(2)),
+        ...(isOnline ? { deliveryFee: fee } : {}),
       };
     },
-    [selectedClientId, selectedPaymentPlanId, lines, editingOrder?.channel, subtotal, discountValue, discountType, total, store.deliveryFee],
+    [
+      selectedClientId,
+      selectedPaymentPlanId,
+      lines,
+      editingOrder?.channel,
+      subtotal,
+      discountValue,
+      discountType,
+      total,
+      store?.deliveryFee,
+    ],
   );
 
   const buildItemsDiff = useCallback((): ManageOrderItemsDto => {
@@ -526,6 +539,8 @@ export function useAdminPdv() {
     subtotal,
     discountAmount,
     total,
+    deliveryFeeAmount,
+    grandTotal,
     isOnlineOrder,
     selectedCustomer,
     customers,

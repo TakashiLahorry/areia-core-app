@@ -82,6 +82,8 @@ export default function AdminPDV() {
     subtotal,
     discountAmount,
     total,
+    deliveryFeeAmount,
+    grandTotal,
     isOnlineOrder,
     selectedCustomer,
     customers,
@@ -474,7 +476,7 @@ export default function AdminPDV() {
           {isOnlineOrder && (
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Frete</span>
-              <span className="tabular-nums">{formatBRL(store.deliveryFee)}</span>
+              <span className="tabular-nums">{formatBRL(deliveryFeeAmount)}</span>
             </div>
           )}
           <div className="grid grid-cols-[120px,1fr] gap-2 items-end">
@@ -541,7 +543,7 @@ export default function AdminPDV() {
           )}
           <div className="flex items-center justify-between text-base font-semibold">
             <span>Total</span>
-            <span className="tabular-nums">{formatBRL(total + (isOnlineOrder ? store.deliveryFee : 0))}</span>
+            <span className="tabular-nums">{formatBRL(grandTotal)}</span>
           </div>
           <Button
             className="w-full h-11"
