@@ -38,8 +38,10 @@ import {
 } from "@/components/ui/select";
 import { PDV_PAGE_SIZE, useAdminPdv } from "@/hooks/use-admin-pdv";
 import { cn } from "@/lib/utils";
+import { useStore } from "@/contexts/StoreContext";
 
 export default function AdminPDV() {
+  const { store } = useStore()
   const searchInputRef = useRef<HTMLInputElement>(null);
   const {
     navigate,
@@ -469,6 +471,12 @@ export default function AdminPDV() {
             <span className="text-muted-foreground">Subtotal</span>
             <span className="tabular-nums">{formatBRL(subtotal)}</span>
           </div>
+          {isOnlineOrder && (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Frete</span>
+              <span className="tabular-nums">{formatBRL(store.deliveryFee)}</span>
+            </div>
+          )}
           <div className="grid grid-cols-[120px,1fr] gap-2 items-end">
             <div className="space-y-1.5">
               <label className="block text-xs uppercase tracking-wider text-muted-foreground">
@@ -533,7 +541,7 @@ export default function AdminPDV() {
           )}
           <div className="flex items-center justify-between text-base font-semibold">
             <span>Total</span>
-            <span className="tabular-nums">{formatBRL(total)}</span>
+            <span className="tabular-nums">{formatBRL(total + (isOnlineOrder ? store.deliveryFee : 0))}</span>
           </div>
           <Button
             className="w-full h-11"

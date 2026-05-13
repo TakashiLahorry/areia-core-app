@@ -336,22 +336,29 @@ export function useAdminPdv() {
   }, [lines.length, selectedClientId]);
 
   const buildPayload = useCallback(
-    (status: OrderStatus) => ({
-      customer: selectedClientId,
-      paymentPlan: selectedPaymentPlanId || undefined,
-      items: lines.map((l) => ({
-        product: l.productId,
-        variant: l.variantId,
-        quantity: l.qty,
-      })),
-      status,
-      channel: editingOrder?.channel ?? OrderChannel.PDV,
-      subtotal,
-      discount: discountValue,
-      discountType: discountType === "percent" ? ("percentage" as const) : ("fixed" as const),
-      total,
-    }),
-    [selectedClientId, selectedPaymentPlanId, lines, editingOrder?.channel, subtotal, discountValue, discountType, total],
+    (status: OrderStatus) => {
+      const channel = editingOrder?.channel ?? OrderChannel.PDV;
+      const isOnline = channel === OrderChannel.ONLINE;
+      const deliveryFeeAmount = isOnline ? store.deliveryFee : 0;
+      
+      return {
+        customer: selectedClientId,
+        paymentPlan: selectedPaymentPlanId || undefined,
+        items: lines.map((l) => ({
+          product: l.productId,
+          variant: l.variantId,
+          quantity: l.qty,
+        })),
+        status,
+        channel,
+        subtotal: subtotal + deliveryFeeAmount,
+        discount: discountValue,
+        discountType: discountType === "percent" ? ("percentage" as const) : ("fixed" as const),
+        total: total + deliveryFeeAmount,
+        ...(isOnline ? { deliveryFee: store.deliveryFee } : {}),
+      };
+    },
+    [selectedClientId, selectedPaymentPlanId, lines, editingOrder?.channel, subtotal, discountValue, discountType, total, store.deliveryFee],
   );
 
   const buildItemsDiff = useCallback((): ManageOrderItemsDto => {
