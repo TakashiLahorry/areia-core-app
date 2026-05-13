@@ -264,9 +264,8 @@ export default function AdminDashboard() {
         {stats.map((s, index) => (
           <div
             key={s.label}
-            className={`rounded-bento border bg-card p-5 shadow-card transition-colors hover:border-foreground/15 ${
-              index === 0 ? "border-coral/25 bg-gradient-to-br from-card to-coral/[0.04]" : "border-border/60"
-            }`}
+            className={`rounded-bento border bg-card p-5 shadow-card transition-colors hover:border-foreground/15 ${index === 0 ? "border-coral/25 bg-gradient-to-br from-card to-coral/[0.04]" : "border-border/60"
+              }`}
           >
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-medium">{s.label}</span>

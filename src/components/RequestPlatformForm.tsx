@@ -9,8 +9,9 @@ import { digitsOnly } from "@/lib/brazil-contact";
 import { evolutionMessageService } from "@/service/evolution";
 
 export function RequestPlatformForm() {
-  const supportInstanceId = import.meta.env.VITE_SUPPORT_EVOLUTION_INSTANCE_ID;
-  const supportWhatsapp = import.meta.env.VITE_SUPPORT_WHATSAPP_NUMBER;
+  const salesInstanceId = import.meta.env.VITE_SALES_EVOLUTION_INSTANCE_ID;
+  const salesWhatsapp = import.meta.env.VITE_SALES_WHATSAPP_NUMBER;
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -30,14 +31,13 @@ export function RequestPlatformForm() {
     e.preventDefault();
     setIsLoading(true);
 
-    // Validação básica
     if (!formData.name || !formData.email || !formData.phone) {
       alert("Por favor, preencha todos os campos obrigatórios");
       setIsLoading(false);
       return;
     }
 
-    if (!supportInstanceId?.trim() || !supportWhatsapp?.trim()) {
+    if (!salesInstanceId?.trim() || !salesWhatsapp?.trim()) {
       alert("Configuração de contato indisponível no momento.");
       setIsLoading(false);
       return;
@@ -50,20 +50,19 @@ export function RequestPlatformForm() {
       `- Nome: ${formData.name}`,
       `- E-mail: ${formData.email}`,
       `- WhatsApp: ${formData.phone}`,
-      `- Loja/Empresa: ${formData.storeName || "Não informado"}`,
       formData.message ? `- Mensagem: ${formData.message}` : "- Mensagem: Não informada",
       "",
       "Aguardo o retorno. Obrigado!",
     ].join("\n");
 
-    const targetNumber = digitsOnly(supportWhatsapp);
+    const targetNumber = digitsOnly(salesWhatsapp);
     if (!targetNumber) {
       alert("Número de contato inválido.");
       setIsLoading(false);
       return;
     }
     try {
-      await evolutionMessageService.sendText(supportInstanceId, {
+      await evolutionMessageService.sendText(salesInstanceId, {
         number: targetNumber,
         text: message,
       });

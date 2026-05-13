@@ -71,6 +71,7 @@ const nav: Array<{
 export default function AdminLayout() {
   const supportInstanceId = import.meta.env.VITE_SUPPORT_EVOLUTION_INSTANCE_ID;
   const supportWhatsapp = import.meta.env.VITE_SUPPORT_WHATSAPP_NUMBER;
+  
   const { user, isLoading: authIsLoading, logout } = useAuth();
   const { isLoading: licenseLoading, isValid: isLicenseValid, hasFeature } = useLicense();
   const {
@@ -592,6 +593,7 @@ export default function AdminLayout() {
           </CommandGroup>
         </CommandList>
       </CommandDialog>
+
       <div className="fixed bottom-4 right-4 z-50">
         {supportMinimized ? (
           <Button
@@ -649,6 +651,7 @@ export default function AdminLayout() {
           </div>
         )}
       </div>
+
       <Dialog open={showForcePasswordModal} onOpenChange={() => { }}>
         <DialogContent className="sm:max-w-md [&>button]:hidden">
           <DialogHeader>
