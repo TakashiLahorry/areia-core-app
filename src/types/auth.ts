@@ -4,6 +4,7 @@ import { User } from "./user";
 export interface Auth {
     accessCode: string;
     password: string;
+    forceSession?: boolean;
 }
 
 export interface AuthResponse {

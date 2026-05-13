@@ -42,35 +42,42 @@ export default function AdminDashboard() {
     if (!store?.id) return;
     void (async () => {
       setIsLoading(true);
-      try {
-        const [ordersRes, productsRes, customersRes, receivablesRes] = await Promise.all([
-          orderService.findOrders(store.id),
-          productService.findProducts(store.id),
-          customerService.findCustomers(store.id),
-          financialEnabled
-            ? accountsReceivableInfoService.findAccountsReceivableInfos(store.id)
-            : Promise.resolve({ data: [] as AccountsReceivableInfo[] }),
-        ]);
-        if (cancelled) return;
-        setOrders(ordersRes.data ?? []);
-        setProducts(productsRes.data ?? []);
-        setCustomers(customersRes.data ?? []);
-        setReceivableInstallments(receivablesRes.data ?? []);
-      } catch {
-        if (cancelled) return;
-        setOrders([]);
-        setProducts([]);
-        setCustomers([]);
-        setReceivableInstallments([]);
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
+      const emptyReceivables: AccountsReceivableInfo[] = [];
+      const settled = await Promise.allSettled([
+        orderService.findOrders(store.id),
+        productService.findProducts(store.id),
+        customerService.findCustomers(store.id),
+        financialEnabled
+          ? accountsReceivableInfoService.findAccountsReceivableInfos(store.id)
+          : Promise.resolve({ data: emptyReceivables }),
+      ]);
+      if (cancelled) return;
+
+      const ordersResult = settled[0];
+      setOrders(
+        ordersResult.status === "fulfilled" ? ordersResult.value.data ?? [] : [],
+      );
+      const productsResult = settled[1];
+      setProducts(
+        productsResult.status === "fulfilled" ? productsResult.value.data ?? [] : [],
+      );
+      const customersResult = settled[2];
+      setCustomers(
+        customersResult.status === "fulfilled" ? customersResult.value.data ?? [] : [],
+      );
+      const receivablesResult = settled[3];
+      setReceivableInstallments(
+        receivablesResult.status === "fulfilled"
+          ? receivablesResult.value.data ?? []
+          : [],
+      );
+      setIsLoading(false);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [store?.id, financialEnabled]);
+  }, [store?.id, financialEnabled, user?.id]);
 
   const now = new Date();
   const periodRange = useMemo(() => {

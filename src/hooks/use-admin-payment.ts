@@ -266,8 +266,8 @@ export function useAdminPayment() {
           const orderData = oRes.data;
           setResolvedInstallment(null);
           setResolvedOrder(orderData);
-          setDiscountType(orderData.discountType === "percentage" ? "percent" : "fixed");
-          setDiscountValue(Number(orderData.discount) || 0);
+          setDiscountType("fixed");
+          setDiscountValue(0);
         } else if (accountsReceivableInfoId) {
           const instRes = await accountsReceivableInfoService.findAccountsReceivableInfo(accountsReceivableInfoId);
           if (cancelled) return;
@@ -402,7 +402,7 @@ export function useAdminPayment() {
 
   const baseTotal = resolvedInstallment
     ? Number(resolvedInstallment.totalAmount ?? resolvedInstallment.amount ?? 0)
-    : resolvedOrder?.subtotal ?? resolvedOrder?.total ?? 0;
+    : Number(resolvedOrder?.total ?? resolvedOrder?.subtotal ?? 0);
   const discountAmount =
     discountType === "percent"
       ? Math.round(baseTotal * (discountValue / 100) * 100) / 100
@@ -416,6 +416,8 @@ export function useAdminPayment() {
 
   const isBalanced =
     paymentSplits.length > 0 && Math.abs(totalReceived - finalAmount) < 0.005;
+  const canReceive =
+    paymentSplits.length > 0 && totalReceived + 0.005 >= finalAmount;
   const difference = finalAmount - totalReceived;
 
   const handleDiscountTypeChange = useCallback((next: "percent" | "fixed") => {
@@ -449,12 +451,12 @@ export function useAdminPayment() {
   }, []);
 
   const handleFinalizeClick = useCallback(() => {
-    if (!isBalanced) {
-      toast.error("O valor recebido deve corresponder ao total");
+    if (!canReceive) {
+      toast.error("O valor recebido não pode ser menor que o total a receber.");
       return;
     }
     setShowConfirmDialog(true);
-  }, [isBalanced]);
+  }, [canReceive]);
 
   const handleConfirmPayment = useCallback(async () => {
     setSubmitting(true);
@@ -699,6 +701,7 @@ export function useAdminPayment() {
     finalAmount,
     totalReceived,
     isBalanced,
+    canReceive,
     difference,
     handleDiscountTypeChange,
     handleAddSplit,

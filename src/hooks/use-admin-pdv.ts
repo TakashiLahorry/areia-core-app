@@ -120,7 +120,8 @@ export function useAdminPdv() {
       setOriginalLines(loaded);
       setSelectedClientId(order.customer?.id ?? "");
       setSelectedPaymentPlanId(order.paymentPlan?.id ?? "");
-      setDiscountType(order.discountType === "percentage" ? "percent" : "fixed");
+      const dt = String(order.discountType ?? "").toLowerCase();
+      setDiscountType(dt === "percentage" || dt === "percent" ? "percent" : "fixed");
       setDiscountValue(Number(order.discount) || 0);
       setEditingOrderLoaded(true);
     };

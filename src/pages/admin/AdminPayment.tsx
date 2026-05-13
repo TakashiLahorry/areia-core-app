@@ -67,6 +67,7 @@ export default function AdminPayment() {
     finalAmount,
     totalReceived,
     isBalanced,
+    canReceive,
     difference,
     handleDiscountTypeChange,
     handleAddSplit,
@@ -414,9 +415,7 @@ export default function AdminPayment() {
                     ? "text-muted-foreground"
                     : totalReceived < finalAmount - 0.005
                       ? "text-warning"
-                      : totalReceived > finalAmount + 0.005
-                        ? "text-destructive"
-                        : "text-success"
+                      : "text-success"
                     }`}
                 >
                   {formatBRL(totalReceived)}
@@ -429,18 +428,18 @@ export default function AdminPayment() {
                     className={`text-sm ${difference > 0 ? "text-warning" : "text-success"
                       }`}
                   >
-                    {difference > 0 ? "Faltam" : "Sobram"}{" "}
+                    {difference > 0 ? "Faltam" : "Troco"}{" "}
                     {formatBRL(Math.abs(difference))}
                   </span>
                   <Badge variant={difference > 0 ? "outline" : "secondary"}>
-                    {difference > 0 ? "Incompleto" : "Excesso"}
+                    {difference > 0 ? "Incompleto" : "Troco"}
                   </Badge>
                 </div>
               )}
 
-              {isBalanced && (
+              {(isBalanced || canReceive) && (
                 <div className="flex items-center gap-2 pt-2 border-t border-border text-success text-sm font-medium">
-                  Valores balanceados
+                  {isBalanced ? "Valores balanceados" : "Valor suficiente (com troco)"}
                 </div>
               )}
             </div>
@@ -452,7 +451,7 @@ export default function AdminPayment() {
             </Button>
             <Button
               className="w-full"
-              disabled={!isBalanced || !activeForms.length}
+              disabled={!canReceive || !activeForms.length}
               onClick={handleFinalizeClick}
               type="button"
             >

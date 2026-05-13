@@ -12,6 +12,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ArrowLeft } from "lucide-react";
 import { useLogin } from "@/hooks/use-login";
 import { AuthService } from "@/service/auth.service";
@@ -43,7 +53,7 @@ const testimonials: Testimonial[] = [
 ];
 
 export default function Login() {
-  const { isLoading, handleLogin, handleInputChange, formData } = useLogin();
+  const { isLoading, handleLogin, handleInputChange, formData, sessionDialogOpen, handleForceSessionLogin, handleCancelForceSession } = useLogin();
   const [activeTestimonial, setActiveTestimonial] = useState(0);
   const authService = useMemo(() => new AuthService(apiClient), []);
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
@@ -321,6 +331,35 @@ export default function Login() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={sessionDialogOpen} onOpenChange={(open) => { if (!open) handleCancelForceSession(); }}>
+        <AlertDialogContent className="sm:max-w-md rounded-bento border-border/60 shadow-card">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-sans text-lg font-semibold tracking-tight">
+              Sessão ativa em outro dispositivo
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground leading-relaxed">
+              Este usuário já está conectado em outro lugar. Para acessar aqui, a sessão anterior será encerrada.
+              Se preferir manter o outro acesso ativo, cancele e continue usando-o.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel type="button" className="rounded-full" onClick={handleCancelForceSession}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              className="rounded-full"
+              onClick={(e) => {
+                e.preventDefault();
+                void handleForceSessionLogin();
+              }}
+            >
+              Forçar login
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

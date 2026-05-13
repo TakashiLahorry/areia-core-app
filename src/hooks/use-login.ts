@@ -5,12 +5,12 @@ import { toast } from "sonner";
 
 export const useLogin = () => {
     const navigate = useNavigate();
-    const [isLoading, setIsLoading] = useState(false);
+    const [sessionDialogOpen, setSessionDialogOpen] = useState(false);
     const [formData, setFormData] = useState({
-        accessCode: '',
-        password: ''
+        accessCode: "",
+        password: "",
     });
-    const { login } = useAuth();
+    const { login, isLoading } = useAuth();
 
     const handleInputChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -22,31 +22,54 @@ export const useLogin = () => {
         });
     };
 
-    const handleLogin = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setIsLoading(true);
-
+    const runLogin = async (forceSession: boolean) => {
         try {
-            const success = await login(formData.accessCode, formData.password);
-            if (!success) {
-                toast.error("Codigo de acesso ou senha incorretos");
-                return;
+            const outcome = await login(formData.accessCode, formData.password, {
+                forceSession,
+            });
+            if (outcome === "success") {
+                localStorage.setItem("last_access_code", formData.accessCode.trim());
+                sessionStorage.setItem("admin_splash_after_login", "1");
+                setSessionDialogOpen(false);
+                navigate("/admin");
+                return true;
             }
-
-            localStorage.setItem("last_access_code", formData.accessCode.trim());
-            sessionStorage.setItem("admin_splash_after_login", "1");
-            navigate('/admin');
+            if (outcome === "session_elsewhere") {
+                setSessionDialogOpen(true);
+                return false;
+            }
+            if (outcome === "invalid_credentials") {
+                toast.error("Código de acesso ou senha incorretos");
+                return false;
+            }
+            toast.error("Ocorreu um erro ao fazer login");
+            return false;
         } catch {
             toast.error("Ocorreu um erro ao fazer login");
-        } finally {
-            setIsLoading(false);
+            return false;
         }
+    };
+
+    const handleLogin = async (e: React.FormEvent) => {
+        e.preventDefault();
+        await runLogin(false);
+    };
+
+    const handleForceSessionLogin = async () => {
+        await runLogin(true);
+    };
+
+    const handleCancelForceSession = () => {
+        setSessionDialogOpen(false);
     };
 
     return {
         isLoading,
         handleLogin,
         handleInputChange,
-        formData
-    }
-}
+        formData,
+        sessionDialogOpen,
+        handleForceSessionLogin,
+        handleCancelForceSession,
+    };
+};

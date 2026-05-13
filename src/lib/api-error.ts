@@ -24,6 +24,10 @@ const STOCK_AND_ORDER_PATTERNS: Array<{ test: RegExp; pt: string }> = [
     pt: "Senha incorreta.",
   },
   {
+    test: /SESSION_ACTIVE_ELSEWHERE/i,
+    pt: "Já existe uma sessão ativa em outro dispositivo.",
+  },
+  {
     test: /old password is incorrect/i,
     pt: "A senha atual está incorreta.",
   },
