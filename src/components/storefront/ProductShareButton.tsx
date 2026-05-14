@@ -1,14 +1,15 @@
 import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 type Props = {
   /** Caminho ou URL completa do produto na vitrine. */
   productUrl: string;
   productName: string;
   className?: string;
-  size?: "sm" | "default";
-  variant?: "outline" | "ghost";
+  /** Só ícone (ex.: cards do catálogo). */
+  iconOnly?: boolean;
 };
 
 function absoluteUrl(productUrl: string) {
@@ -19,13 +20,7 @@ function absoluteUrl(productUrl: string) {
   return `${origin}${path}`;
 }
 
-export function ProductShareButton({
-  productUrl,
-  productName,
-  className,
-  size = "sm",
-  variant = "outline",
-}: Props) {
+export function ProductShareButton({ productUrl, productName, className, iconOnly }: Props) {
   const share = async () => {
     const url = absoluteUrl(productUrl);
     try {
@@ -44,12 +39,32 @@ export function ProductShareButton({
     }
   };
 
+  if (iconOnly) {
+    return (
+      <Button
+        type="button"
+        variant="secondary"
+        size="icon"
+        title="Compartilhar produto"
+        aria-label="Compartilhar produto"
+        className={cn(
+          "h-9 w-9 shrink-0 rounded-full border border-border/70 bg-background/90 text-foreground shadow-sm backdrop-blur-sm hover:bg-background",
+          className,
+        )}
+        onClick={() => void share()}
+      >
+        <Share2 className="h-4 w-4" />
+      </Button>
+    );
+  }
+
   return (
     <Button
       type="button"
-      variant={variant}
-      size={size}
-      className={`gap-2 ${className ?? ""}`}
+      variant="outline"
+      size="sm"
+      className={cn("gap-2", className)}
+      title="Compartilhar produto"
       onClick={() => void share()}
     >
       <Share2 className="h-4 w-4 shrink-0" />

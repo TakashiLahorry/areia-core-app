@@ -352,13 +352,7 @@ export default function StoreCheckout() {
         cartHidesAnyPrice: cartHidesAnyPrice,
       });
 
-      void notifyStoreNewOnlineOrder({
-        storeEvolutionInstanceId: store.config?.evolutionInstanceId,
-        storeEvolutionStatus: store.config?.evolutionInstanceStatus,
-        storeWhatsappRaw: store.whatsAppNumber,
-        phoneIsWhatsapp,
-        text: platformNotifyText,
-      });
+      void notifyStoreNewOnlineOrder(platformNotifyText);
 
       clear();
       setPostedOrderCode(code);

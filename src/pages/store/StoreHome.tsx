@@ -237,8 +237,13 @@ export default function StoreHome() {
                 return (
                   <div
                     key={p.id}
-                    className="group rounded-bento border border-border/60 bg-card overflow-hidden shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_20px_60px_-35px_hsl(var(--primary)/0.7)]"
+                    className="relative group rounded-bento border border-border/60 bg-card overflow-hidden shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_20px_60px_-35px_hsl(var(--primary)/0.7)]"
                   >
+                    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-end p-2.5 sm:p-3">
+                      <div className="pointer-events-auto">
+                        <ProductShareButton iconOnly productUrl={productPath} productName={p.name} />
+                      </div>
+                    </div>
                     <Link to={productPath} className="block">
                       <div className="aspect-[5/4] bg-muted overflow-hidden relative">
                         {img ? (
@@ -261,15 +266,6 @@ export default function StoreHome() {
                         </div>
                       </div>
                     </Link>
-                    <div className="px-3 pb-3 flex justify-end border-t border-border/60 bg-card/80">
-                      <ProductShareButton
-                        productUrl={productPath}
-                        productName={p.name}
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 -mr-1 text-muted-foreground hover:text-foreground"
-                      />
-                    </div>
                   </div>
                 );
               })}

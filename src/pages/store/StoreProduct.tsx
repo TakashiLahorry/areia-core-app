@@ -95,7 +95,7 @@ export default function StoreProduct() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StorefrontProductPrice product={product} baseUnitPrice={baseUnitPrice} hero />
             {productPageUrl ? (
-              <ProductShareButton productUrl={productPageUrl} productName={product.name} variant="outline" />
+              <ProductShareButton iconOnly productUrl={productPageUrl} productName={product.name} className="h-10 w-10" />
             ) : null}
           </div>
           <p className="mt-5 text-muted-foreground leading-relaxed max-w-full break-words [overflow-wrap:anywhere] whitespace-pre-wrap">

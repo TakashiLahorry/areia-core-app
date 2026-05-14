@@ -186,21 +186,31 @@ export default function AdminLayout() {
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!ACtx) return;
       const ctx = new ACtx();
-      const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.type = "sine";
-      osc.frequency.value = 920;
-      const t0 = ctx.currentTime;
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
-      osc.start(t0);
-      osc.stop(t0 + 0.3);
-      osc.onended = () => {
-        void ctx.close();
+
+      const playTone = (offsetSec: number, freqHz: number, durationSec: number) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.connect(g);
+        g.connect(gain);
+        osc.type = "triangle";
+        osc.frequency.value = freqHz;
+        const t0 = ctx.currentTime + offsetSec;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.2, t0 + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec);
+        osc.start(t0);
+        osc.stop(t0 + durationSec + 0.03);
       };
+
+      gain.gain.value = 1;
+      playTone(0, 784, 0.52);
+      playTone(0.4, 1046, 0.58);
+
+      window.setTimeout(() => {
+        void ctx.close();
+      }, 1650);
     } catch {
       /* ignore */
     }

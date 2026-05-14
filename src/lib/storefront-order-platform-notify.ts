@@ -8,15 +8,8 @@ export function getPlatformEvolutionInstanceId(): string | null {
   return id?.length ? id : null;
 }
 
-function waDigitsWithCountry(raw: string | null | undefined): string | null {
-  const d = digitsOnly(raw ?? "");
-  if (d.length < 10) return null;
-  if (d.startsWith("55")) return d;
-  return `55${d}`;
-}
-
 /**
- * Notifica o WhatsApp da loja usando a Evolution da plataforma (não a instância da loja no painel).
+ * Notifica o WhatsApp configurado para pedidos (`VITE_ORDER_WHATSAPP_NUMBER`) usando a Evolution da plataforma.
  * Retorna false se não houver instância/número ou se o envio falhar.
  */
 export async function sendStoreOrderViaPlatformEvolution(
@@ -31,23 +24,6 @@ export async function sendStoreOrderViaPlatformEvolution(
     return true;
   } catch (e) {
     console.error("storefront-order-platform-notify:", e);
-    return false;
-  }
-}
-
-async function sendViaStoreEvolutionInstance(
-  instanceId: string,
-  destinationNumber: string,
-  text: string,
-): Promise<boolean> {
-  const id = instanceId.trim();
-  const number = digitsOnly(destinationNumber);
-  if (!id || !number) return false;
-  try {
-    await evolutionMessageService.sendText(id, { number, text });
-    return true;
-  } catch (e) {
-    console.error("storefront-order-store-evolution:", e);
     return false;
   }
 }
@@ -110,34 +86,8 @@ export function buildNovoPedidoWhatsappMessage(params: {
   return lines.join("\n");
 }
 
-/**
- * 1) Evolution da loja conectada + número da loja → envia o texto para o WhatsApp da loja.
- * 2) Cliente com WhatsApp → abre conversa com a loja (api.whatsapp.com) com o texto.
- * 3) Caso contrário → Evolution da plataforma para VITE_ORDER_WHATSAPP_NUMBER (fallback) ou número da loja.
- */
-export async function notifyStoreNewOnlineOrder(params: {
-  storeEvolutionInstanceId: string | null | undefined;
-  storeEvolutionStatus: string | null | undefined;
-  storeWhatsappRaw: string | null | undefined;
-  phoneIsWhatsapp: boolean;
-  text: string;
-}): Promise<void> {
-  const storeWa = waDigitsWithCountry(params.storeWhatsappRaw);
-  const instanceId = params.storeEvolutionInstanceId?.trim();
-  const evolutionReady = Boolean(instanceId && params.storeEvolutionStatus === "open" && storeWa);
-
-  if (evolutionReady && instanceId && storeWa) {
-    const ok = await sendViaStoreEvolutionInstance(instanceId, storeWa, params.text);
-    if (ok) return;
-  }
-
-  if (params.phoneIsWhatsapp && storeWa) {
-    const url = `https://api.whatsapp.com/send?phone=${storeWa}&text=${encodeURIComponent(params.text)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-    return;
-  }
-
-  const fallback =
-    import.meta.env.VITE_ORDER_WHATSAPP_NUMBER?.trim() || params.storeWhatsappRaw?.trim() || "";
-  await sendStoreOrderViaPlatformEvolution(fallback, params.text);
+/** Envia o resumo do pedido online para o número em `VITE_ORDER_WHATSAPP_NUMBER` via Evolution da plataforma. */
+export async function notifyStoreNewOnlineOrder(text: string): Promise<void> {
+  const dest = import.meta.env.VITE_ORDER_WHATSAPP_NUMBER?.trim() || "";
+  await sendStoreOrderViaPlatformEvolution(dest, text);
 }

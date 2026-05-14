@@ -475,8 +475,10 @@ export default function AdminPDV() {
           </div>
           {isOnlineOrder && (
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Frete</span>
-              <span className="tabular-nums">{formatBRL(deliveryFeeAmount)}</span>
+              <span className="text-muted-foreground">Frete (pedido online)</span>
+              <span className="tabular-nums">
+                {deliveryFeeAmount > 0 ? formatBRL(deliveryFeeAmount) : "Retirada / sem frete"}
+              </span>
             </div>
           )}
           <div className="grid grid-cols-[120px,1fr] gap-2 items-end">

@@ -5,7 +5,7 @@ import { useProduct } from "@/hooks/use-product";
 import { useCustomer } from "@/hooks/use-customer";
 import { useOrder } from "@/hooks/use-order";
 import { usePaymentPlan } from "@/hooks/use-payment-plan";
-import { OrderChannel, OrderStatus } from "@/types/order";
+import { OrderChannel, OrderFulfillment, OrderStatus } from "@/types/order";
 import { accountsReceivableService } from "@/service";
 import type { Product } from "@/types/product";
 import type { ProductVariant } from "@/types/product-variant";
@@ -174,8 +174,16 @@ export function useAdminPdv() {
       : Math.min(subtotal, Math.max(0, Number(discountValue) || 0));
   const total = Math.max(0, Number((subtotal - discountAmount).toFixed(2)));
   const isOnlineOrder = editingOrder?.channel === OrderChannel.ONLINE;
-  const deliveryFeeAmount =
-    isOnlineOrder ? Number(store?.deliveryFee ?? 0) || 0 : 0;
+  const resolvedOnlineFulfillment =
+    editingOrder?.fulfillment ??
+    (isOnlineOrder && Number(editingOrder?.deliveryFee ?? 0) > 0
+      ? OrderFulfillment.DELIVERY
+      : OrderFulfillment.PICKUP);
+  const onlineUsesDeliveryFee =
+    isOnlineOrder && resolvedOnlineFulfillment === OrderFulfillment.DELIVERY;
+  const deliveryFeeAmount = onlineUsesDeliveryFee
+    ? Number(editingOrder?.deliveryFee ?? store?.deliveryFee ?? 0) || 0
+    : 0;
   const grandTotal = Number((total + deliveryFeeAmount).toFixed(2));
   const selectedCustomer = customers.find((c) => c.id === selectedClientId);
   const selectedPaymentPlan = paymentPlans.find((p) => p.id === selectedPaymentPlanId);
@@ -343,7 +351,15 @@ export function useAdminPdv() {
     (status: OrderStatus) => {
       const channel = editingOrder?.channel ?? OrderChannel.PDV;
       const isOnline = channel === OrderChannel.ONLINE;
-      const fee = isOnline ? Number(store?.deliveryFee ?? 0) || 0 : 0;
+      const fulfillment =
+        editingOrder?.fulfillment ??
+        (isOnline && Number(editingOrder?.deliveryFee ?? 0) > 0
+          ? OrderFulfillment.DELIVERY
+          : OrderFulfillment.PICKUP);
+      const fee =
+        isOnline && fulfillment === OrderFulfillment.DELIVERY
+          ? Number(editingOrder?.deliveryFee ?? store?.deliveryFee ?? 0) || 0
+          : 0;
 
       return {
         customer: selectedClientId,
@@ -355,7 +371,8 @@ export function useAdminPdv() {
         })),
         status,
         channel,
-        subtotal: Number((subtotal + fee).toFixed(2)),
+        fulfillment: isOnline ? fulfillment : OrderFulfillment.PICKUP,
+        subtotal: Number(subtotal.toFixed(2)),
         discount: discountValue,
         discountType: discountType === "percent" ? ("percentage" as const) : ("fixed" as const),
         total: Number((total + fee).toFixed(2)),
@@ -367,6 +384,8 @@ export function useAdminPdv() {
       selectedPaymentPlanId,
       lines,
       editingOrder?.channel,
+      editingOrder?.fulfillment,
+      editingOrder?.deliveryFee,
       subtotal,
       discountValue,
       discountType,
