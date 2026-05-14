@@ -40,6 +40,7 @@ import { TenantBlockedGate } from "@/components/access/TenantBlockedGate";
 import { Textarea } from "@/components/ui/textarea";
 import { evolutionMessageService } from "@/service/evolution";
 import { digitsOnly } from "@/lib/brazil-contact";
+import { isStoreEvolutionWhatsappRelayReady } from "@/lib/storefront-order-platform-notify";
 import { AuthService } from "@/service/auth.service";
 import { apiClient } from "@/service/api";
 import { canViewPanelArea, getFirstAccessibleAdminPath, pathToPanelFeature } from "@/lib/panel-access";
@@ -319,6 +320,31 @@ export default function AdminLayout() {
     navigate(to);
   };
 
+  const supportSendViaStoreEvolution = useMemo(
+    () =>
+      !!store &&
+      hasFeature("whatsapp") &&
+      isStoreEvolutionWhatsappRelayReady({
+        storeEvolutionInstanceId: store.config?.evolutionInstanceId,
+        storeEvolutionStatus: store.config?.evolutionInstanceStatus,
+        storeIntegrationWhatsApp: store.whatsAppNumber,
+      }),
+    [
+      store,
+      hasFeature,
+      store?.config?.evolutionInstanceId,
+      store?.config?.evolutionInstanceStatus,
+      store?.whatsAppNumber,
+    ],
+  );
+
+  const supportEvolutionInstanceId = useMemo(() => {
+    if (supportSendViaStoreEvolution && store) {
+      return (store.config?.evolutionInstanceName?.trim() || store.slug?.trim() || "") as string;
+    }
+    return supportInstanceId?.trim() ?? "";
+  }, [supportSendViaStoreEvolution, store, supportInstanceId]);
+
   const handleContactSupport = async () => {
     const trimmedMessage = supportMessage.trim();
     if (!trimmedMessage) {
@@ -329,7 +355,7 @@ export default function AdminLayout() {
       toast.error("Número de suporte não configurado.");
       return;
     }
-    if (!supportInstanceId?.trim()) {
+    if (!supportSendViaStoreEvolution && !supportInstanceId?.trim()) {
       toast.error("Instância Evolution de suporte não configurada.");
       return;
     }
@@ -351,9 +377,17 @@ export default function AdminLayout() {
       toast.error("Número de suporte inválido.");
       return;
     }
+    if (!supportEvolutionInstanceId) {
+      toast.error(
+        supportSendViaStoreEvolution
+          ? "Instância WhatsApp da loja não encontrada. Verifique a integração em Configurações."
+          : "Instância Evolution de suporte não configurada.",
+      );
+      return;
+    }
     try {
       setSupportSending(true);
-      await evolutionMessageService.sendText(supportInstanceId, {
+      await evolutionMessageService.sendText(supportEvolutionInstanceId, {
         number: targetNumber,
         text: message,
       });
@@ -710,7 +744,7 @@ export default function AdminLayout() {
             <Button
               type="button"
               className="w-full gap-2"
-              disabled={!supportWhatsapp?.trim() || !supportInstanceId?.trim() || supportSending}
+              disabled={!supportWhatsapp?.trim() || !supportEvolutionInstanceId || supportSending}
               onClick={handleContactSupport}
             >
               {supportSending ? (

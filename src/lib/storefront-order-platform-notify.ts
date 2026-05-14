@@ -86,18 +86,26 @@ export function buildNovoPedidoWhatsappMessage(params: {
   return lines.join("\n");
 }
 
-export type NotifyStoreNewOnlineOrderParams = {
-  text: string;
+export type StoreEvolutionWhatsappRelayParams = {
   storeEvolutionInstanceId: string | null | undefined;
   storeEvolutionStatus: string | null | undefined;
   storeIntegrationWhatsApp: string | null | undefined;
 };
 
-export async function notifyStoreNewOnlineOrder(params: NotifyStoreNewOnlineOrderParams): Promise<void> {
+/** Mesma regra do aviso de pedido: instância Evolution da loja configurada, conexão aberta e WhatsApp da loja válido. */
+export function isStoreEvolutionWhatsappRelayReady(params: StoreEvolutionWhatsappRelayParams): boolean {
   const instanceConfigured = params.storeEvolutionInstanceId?.trim();
   const connected = params.storeEvolutionStatus === "open";
   const destDigits = digitsOnly(params.storeIntegrationWhatsApp ?? "");
-  if (!instanceConfigured || !connected || destDigits.length < 10) {
+  return !!(instanceConfigured && connected && destDigits.length >= 10);
+}
+
+export type NotifyStoreNewOnlineOrderParams = StoreEvolutionWhatsappRelayParams & {
+  text: string;
+};
+
+export async function notifyStoreNewOnlineOrder(params: NotifyStoreNewOnlineOrderParams): Promise<void> {
+  if (!isStoreEvolutionWhatsappRelayReady(params)) {
     return;
   }
   await sendStoreOrderViaPlatformEvolution(params.storeIntegrationWhatsApp, params.text);
