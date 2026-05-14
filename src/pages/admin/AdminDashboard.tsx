@@ -1,4 +1,4 @@
-import { ArrowUpRight, ShoppingCart, Package, DollarSign, Users, TrendingUp } from "lucide-react";
+import { ArrowUpRight, ShoppingCart, Package, DollarSign, Users, TrendingUp, Wallet } from "lucide-react";
 import { formatBRL, formatRelative, orderStatusLabel, orderStatusTone } from "@/lib/format";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -7,11 +7,12 @@ import { useStore } from "@/contexts/StoreContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLicense } from "@/contexts/LicenseContext";
 import { useEffect, useMemo, useState } from "react";
-import { accountsReceivableInfoService, customerService, orderService, productService } from "@/service";
+import { accountsReceivableInfoService, customerService, orderService, paymentService, productService } from "@/service";
 import { OrderStatus, type Order } from "@/types/order";
 import type { Product } from "@/types/product";
 import type { Customer } from "@/types/customer";
 import type { AccountsReceivableInfo } from "@/types/accounts-receivable-info";
+import type { Payment } from "@/types/payment";
 import { Loader2 } from "lucide-react";
 
 type PeriodPreset = "7d" | "15d" | "30d" | "90d" | "custom";
@@ -33,6 +34,7 @@ export default function AdminDashboard() {
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [receivableInstallments, setReceivableInstallments] = useState<AccountsReceivableInfo[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [periodPreset, setPeriodPreset] = useState<PeriodPreset>("30d");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
@@ -50,6 +52,7 @@ export default function AdminDashboard() {
         financialEnabled
           ? accountsReceivableInfoService.findAccountsReceivableInfos(store.id)
           : Promise.resolve({ data: emptyReceivables }),
+        paymentService.findPayments(store.id),
       ]);
       if (cancelled) return;
 
@@ -71,6 +74,8 @@ export default function AdminDashboard() {
           ? receivablesResult.value.data ?? []
           : [],
       );
+      const paymentsResult = settled[4];
+      setPayments(paymentsResult.status === "fulfilled" ? paymentsResult.value.data ?? [] : []);
       setIsLoading(false);
     })();
 
@@ -107,6 +112,8 @@ export default function AdminDashboard() {
     receivablesCreated30d,
     receivablesOverdueTotal,
     receivablesReceived30d,
+    paymentsReceivedTotal,
+    paymentsReceivedCount,
     orders30d,
     bars,
   } = useMemo(() => {
@@ -128,6 +135,8 @@ export default function AdminDashboard() {
       })
       .reduce((sum, i) => sum + Number(i.totalAmount ?? i.amount ?? 0), 0);
 
+    const paymentsInPeriod = payments.filter((p) => inRange(p.createdAt));
+    const paymentsReceived = paymentsInPeriod.reduce((sum, p) => sum + Number(p.totalPaid ?? 0), 0);
 
     const recentOrders = orders.filter((o) => inRange(o.createdAt)).length;
 
@@ -166,10 +175,12 @@ export default function AdminDashboard() {
       receivablesCreated30d: receivablesCreated,
       receivablesOverdueTotal: receivablesOverdue,
       receivablesReceived30d: receivablesReceived,
+      paymentsReceivedTotal: paymentsReceived,
+      paymentsReceivedCount: paymentsInPeriod.length,
       orders30d: recentOrders,
       bars: daily,
     };
-  }, [orders, receivableInstallments, financialEnabled, periodRange.start, periodRange.end]);
+  }, [orders, receivableInstallments, payments, financialEnabled, periodRange.start, periodRange.end]);
 
   const periodLabel = useMemo(() => {
     if (periodPreset === "custom") return "período personalizado";
@@ -178,6 +189,12 @@ export default function AdminDashboard() {
 
   const stats = [
     { label: `Vendas (${periodLabel})`, value: formatBRL(salesReceived30d), delta: `${orders30d} pedidos`, icon: DollarSign },
+    {
+      label: `Recebimentos (${periodLabel})`,
+      value: formatBRL(paymentsReceivedTotal),
+      delta: `${paymentsReceivedCount} pagamento(s) registrado(s)`,
+      icon: Wallet,
+    },
     { label: `Pedidos (${periodLabel})`, value: orders30d, delta: `${orders.length} total`, icon: ShoppingCart },
     ...(financialEnabled
       ? [
@@ -205,7 +222,14 @@ export default function AdminDashboard() {
     { label: "Clientes", value: customers.length, delta: `${customers.filter((c) => c.isActive).length} ativos`, icon: Users },
   ];
 
-  const statusList: OrderStatus[] = [OrderStatus.PENDING, OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.DELIVERED, OrderStatus.CANCELLED];
+  const statusList: OrderStatus[] = [
+    OrderStatus.PENDING,
+    OrderStatus.CONFIRMED,
+    OrderStatus.PREPARING,
+    OrderStatus.DELIVERED,
+    OrderStatus.FINALIZED,
+    OrderStatus.CANCELLED,
+  ];
 
   if (isLoading) {
     return (

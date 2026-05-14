@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Check, Clock, Package, Truck, Home, Loader2, AlertCircle } from "lucide-react";
+import { Check, CheckCircle2, Clock, Package, Truck, Home, Loader2, AlertCircle } from "lucide-react";
 import { useTenant } from "@/contexts/TenantTheme";
 import { Button } from "@/components/ui/button";
 import { orderService } from "@/service";
@@ -13,10 +13,17 @@ const TIMELINE = [
   { status: OrderStatus.CONFIRMED, label: "Confirmado", icon: Check },
   { status: OrderStatus.PREPARING, label: "Em preparo", icon: Package },
   { status: OrderStatus.DELIVERED, label: "Entregue", icon: Truck },
+  { status: OrderStatus.FINALIZED, label: "Finalizado", icon: CheckCircle2 },
 ];
 
 function timelineIndex(status: OrderStatus): number {
-  const order = [OrderStatus.PENDING, OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.DELIVERED];
+  const order = [
+    OrderStatus.PENDING,
+    OrderStatus.CONFIRMED,
+    OrderStatus.PREPARING,
+    OrderStatus.DELIVERED,
+    OrderStatus.FINALIZED,
+  ];
   const i = order.indexOf(status);
   return i >= 0 ? i : 0;
 }
