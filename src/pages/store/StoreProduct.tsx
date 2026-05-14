@@ -1,6 +1,5 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
-import { Helmet } from "react-helmet-async";
 import { ChevronLeft, Loader2, Minus, Plus, ShoppingBag, Truck, Shield, RotateCcw } from "lucide-react";
 import { useTenant } from "@/contexts/TenantTheme";
 import { useCart } from "@/contexts/Cart";
@@ -29,27 +28,6 @@ export default function StoreProduct() {
     () => (id && tenant.slug ? `/loja/${tenant.slug}/produto/${id}` : ""),
     [id, tenant.slug],
   );
-
-  const pageTitle = useMemo(() => {
-    if (!product) return tenant.name;
-    return `${product.name} · ${tenant.name}`;
-  }, [product, tenant.name]);
-
-  const metaDescription = useMemo(() => {
-    if (!product) return "";
-    const raw = (product.description || "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    const base = raw.length ? raw : `${product.name} — ${tenant.name}`;
-    return base.length > 220 ? `${base.slice(0, 218)}…` : base;
-  }, [product, tenant.name]);
-
-  const canonicalUrl = useMemo(() => {
-    if (!product || !productPageUrl) return "";
-    if (typeof window === "undefined") return productPageUrl;
-    return `${window.location.origin}${productPageUrl}`;
-  }, [product, productPageUrl]);
 
   useEffect(() => {
     if (!product) {
@@ -101,11 +79,6 @@ export default function StoreProduct() {
 
   return (
     <div className="container py-6">
-      <Helmet>
-        <title>{pageTitle}</title>
-        <meta name="description" content={metaDescription} />
-        {canonicalUrl ? <link rel="canonical" href={canonicalUrl} /> : null}
-      </Helmet>
       <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-5">
         <ChevronLeft className="h-3.5 w-3.5" /> Voltar
       </button>
