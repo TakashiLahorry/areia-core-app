@@ -717,7 +717,7 @@ export default function AdminLayout() {
             <Button
               type="button"
               className="w-full gap-2"
-              disabled={!supportWhatsapp?.trim() || !supportEvolutionInstanceId || supportSending}
+              disabled={!supportWhatsapp?.trim() || !store?.id || supportSending}
               onClick={handleContactSupport}
             >
               {supportSending ? (

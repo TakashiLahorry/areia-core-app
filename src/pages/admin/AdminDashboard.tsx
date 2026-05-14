@@ -1,4 +1,15 @@
-import { ArrowUpRight, ShoppingCart, Package, DollarSign, Users, TrendingUp, Wallet } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import {
+  ArrowUpRight,
+  ShoppingCart,
+  Package,
+  DollarSign,
+  Users,
+  TrendingUp,
+  Wallet,
+  Loader2,
+} from "lucide-react";
+import { orderDiscountAmountBrl, paymentDiscountAmountBrl } from "@/lib/order-discount";
 import { formatBRL, formatRelative, orderStatusLabel, orderStatusTone } from "@/lib/format";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +24,6 @@ import type { Product } from "@/types/product";
 import type { Customer } from "@/types/customer";
 import type { AccountsReceivableInfo } from "@/types/accounts-receivable-info";
 import type { Payment } from "@/types/payment";
-import { Loader2 } from "lucide-react";
 
 type PeriodPreset = "7d" | "15d" | "30d" | "90d" | "custom";
 
@@ -22,6 +32,14 @@ const PRESET_DAYS: Record<Exclude<PeriodPreset, "custom">, number> = {
   "15d": 15,
   "30d": 30,
   "90d": 90,
+};
+
+type DashboardStat = {
+  label: string;
+  value: string | number;
+  delta: string;
+  icon: LucideIcon;
+  extras?: { label: string; value: string }[];
 };
 
 export default function AdminDashboard() {
@@ -115,11 +133,23 @@ export default function AdminDashboard() {
     paymentsReceivedTotal,
     paymentsReceivedCount,
     orders30d,
+    ordersDiscountTotal,
+    paymentsChangeTotal,
+    paymentsDiscountTotal,
     bars,
   } = useMemo(() => {
-    const salesRevenue = orders
-      .filter((o) => inRange(o.createdAt))
-      .reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const ordersInPeriod = orders.filter((o) => inRange(o.createdAt));
+    const salesRevenue = ordersInPeriod.reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const ordersDiscountTotalInner = ordersInPeriod.reduce(
+      (sum, o) =>
+        sum +
+        orderDiscountAmountBrl(
+          Number(o.subtotal ?? 0),
+          o.discountType,
+          Number(o.discount ?? 0),
+        ),
+      0,
+    );
     const receivablesCreated = receivableInstallments
       .filter((i) => inRange(i.createdAt))
       .reduce((sum, i) => sum + Number(i.totalAmount ?? i.amount ?? 0), 0);
@@ -137,8 +167,16 @@ export default function AdminDashboard() {
 
     const paymentsInPeriod = payments.filter((p) => inRange(p.createdAt));
     const paymentsReceived = paymentsInPeriod.reduce((sum, p) => sum + Number(p.totalPaid ?? 0), 0);
+    const paymentsChangeTotalInner = paymentsInPeriod.reduce(
+      (sum, p) => sum + Number(p.change ?? 0),
+      0,
+    );
+    const paymentsDiscountTotalInner = paymentsInPeriod.reduce(
+      (sum, p) => sum + paymentDiscountAmountBrl(p),
+      0,
+    );
 
-    const recentOrders = orders.filter((o) => inRange(o.createdAt)).length;
+    const recentOrders = ordersInPeriod.length;
 
     const dayBuckets = Array.from({ length: 14 }, (_, i) => {
       const d = new Date(now);
@@ -178,6 +216,9 @@ export default function AdminDashboard() {
       paymentsReceivedTotal: paymentsReceived,
       paymentsReceivedCount: paymentsInPeriod.length,
       orders30d: recentOrders,
+      ordersDiscountTotal: ordersDiscountTotalInner,
+      paymentsChangeTotal: paymentsChangeTotalInner,
+      paymentsDiscountTotal: paymentsDiscountTotalInner,
       bars: daily,
     };
   }, [orders, receivableInstallments, payments, financialEnabled, periodRange.start, periodRange.end]);
@@ -187,13 +228,23 @@ export default function AdminDashboard() {
     return `últimos ${PRESET_DAYS[periodPreset]} dias`;
   }, [periodPreset]);
 
-  const stats = [
-    { label: `Vendas (${periodLabel})`, value: formatBRL(salesReceived30d), delta: `${orders30d} pedidos`, icon: DollarSign },
+  const stats: DashboardStat[] = [
+    {
+      label: `Vendas (${periodLabel})`,
+      value: formatBRL(salesReceived30d),
+      delta: `${orders30d} pedidos`,
+      icon: DollarSign,
+      extras: [{ label: "Descontos nos pedidos", value: formatBRL(ordersDiscountTotal) }],
+    },
     {
       label: `Recebimentos (${periodLabel})`,
       value: formatBRL(paymentsReceivedTotal),
       delta: `${paymentsReceivedCount} pagamento(s) registrado(s)`,
       icon: Wallet,
+      extras: [
+        { label: "Troco (total)", value: formatBRL(paymentsChangeTotal) },
+        { label: "Descontos nos recebimentos", value: formatBRL(paymentsDiscountTotal) },
+      ],
     },
     { label: `Pedidos (${periodLabel})`, value: orders30d, delta: `${orders.length} total`, icon: ShoppingCart },
     ...(financialEnabled
@@ -299,6 +350,16 @@ export default function AdminDashboard() {
             <div className="mt-1 inline-flex items-center gap-1 text-xs text-success">
               <TrendingUp className="h-3 w-3" /> {s.delta}
             </div>
+            {s.extras && s.extras.length > 0 ? (
+              <div className="mt-3 space-y-1.5 border-t border-border/50 pt-3 text-xs">
+                {s.extras.map((row) => (
+                  <div key={row.label} className="flex justify-between gap-3 text-muted-foreground">
+                    <span>{row.label}</span>
+                    <span className="shrink-0 font-medium tabular-nums text-foreground">{row.value}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </div>
         ))}
       </div>
