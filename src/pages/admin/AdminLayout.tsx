@@ -38,7 +38,6 @@ import { toast } from "sonner";
 import { LicenseActivationGate } from "@/components/license/LicenseActivationGate";
 import { TenantBlockedGate } from "@/components/access/TenantBlockedGate";
 import { Textarea } from "@/components/ui/textarea";
-import { evolutionMessageService } from "@/service/evolution";
 import { digitsOnly } from "@/lib/brazil-contact";
 import { isStoreEvolutionWhatsappRelayReady } from "@/lib/storefront-order-platform-notify";
 import { AuthService } from "@/service/auth.service";
@@ -71,7 +70,6 @@ const nav: Array<{
   ];
 
 export default function AdminLayout() {
-  const supportInstanceId = import.meta.env.VITE_SUPPORT_EVOLUTION_INSTANCE_ID;
   const supportWhatsapp = import.meta.env.VITE_SUPPORT_WHATSAPP_NUMBER;
   
   const { user, isLoading: authIsLoading, logout } = useAuth();
@@ -338,58 +336,33 @@ export default function AdminLayout() {
     ],
   );
 
-  const supportEvolutionInstanceId = useMemo(() => {
-    if (supportSendViaStoreEvolution && store) {
-      return (store.config?.evolutionInstanceName?.trim() || store.slug?.trim() || "") as string;
-    }
-    return supportInstanceId?.trim() ?? "";
-  }, [supportSendViaStoreEvolution, store, supportInstanceId]);
-
   const handleContactSupport = async () => {
     const trimmedMessage = supportMessage.trim();
     if (!trimmedMessage) {
       toast.error("Digite uma mensagem curta para o suporte.");
       return;
     }
+    if (!store?.id) {
+      toast.error("Selecione uma loja antes de contatar o suporte.");
+      return;
+    }
     if (!supportWhatsapp?.trim()) {
       toast.error("Número de suporte não configurado.");
       return;
     }
-    if (!supportSendViaStoreEvolution && !supportInstanceId?.trim()) {
-      toast.error("Instância Evolution de suporte não configurada.");
-      return;
-    }
-
-    const message = [
-      "Olá, suporte Areia! Preciso de ajuda.",
-      "",
-      "📌 *Dados do cliente*",
-      `- Loja: ${store?.name ?? "Não identificada"}`,
-      `- Usuário: ${user?.name ?? "Não informado"}`,
-      `- E-mail: ${user?.email ?? "Não informado"}`,
-      "",
-      "🛠️ *Resumo do problema*",
-      trimmedMessage,
-    ].join("\n");
 
     const targetNumber = digitsOnly(supportWhatsapp);
     if (!targetNumber) {
       toast.error("Número de suporte inválido.");
       return;
     }
-    if (!supportEvolutionInstanceId) {
-      toast.error(
-        supportSendViaStoreEvolution
-          ? "Instância WhatsApp da loja não encontrada. Verifique a integração em Configurações."
-          : "Instância Evolution de suporte não configurada.",
-      );
-      return;
-    }
     try {
       setSupportSending(true);
-      await evolutionMessageService.sendText(supportEvolutionInstanceId, {
-        number: targetNumber,
-        text: message,
+      await apiClient.post(`/stores/${store.id}/messaging/support-ticket`, {
+        body: {
+          message: trimmedMessage,
+          preferStoreWhatsappInstance: supportSendViaStoreEvolution,
+        },
       });
       setSupportMessage("");
       setSupportMinimized(true);

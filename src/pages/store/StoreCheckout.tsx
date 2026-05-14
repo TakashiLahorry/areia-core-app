@@ -37,10 +37,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  buildNovoPedidoWhatsappMessage,
-  notifyStoreNewOnlineOrder,
-} from "@/lib/storefront-order-platform-notify";
 import { getUserFacingApiMessage } from "@/lib/api-error";
 
 export default function StoreCheckout() {
@@ -297,9 +293,13 @@ export default function StoreCheckout() {
       })),
     };
 
+    const paymentLabel =
+      activePaymentForms.find((f) => f.id === selectedPaymentFormId)?.name?.trim() ||
+      "A combinar";
+
     const body = resolvedCustomerId
-      ? { ...baseOrder, customer: resolvedCustomerId }
-      : { ...baseOrder, customerPayload };
+      ? { ...baseOrder, customer: resolvedCustomerId, onlinePaymentLabel: paymentLabel }
+      : { ...baseOrder, customerPayload, onlinePaymentLabel: paymentLabel };
 
     setSubmitting(true);
     try {
@@ -310,50 +310,6 @@ export default function StoreCheckout() {
         toast.error("Pedido criado, mas código não retornado.");
         return;
       }
-
-      const paymentLabel =
-        activePaymentForms.find((f) => f.id === selectedPaymentFormId)?.name?.trim() ||
-        "A combinar";
-
-      const resolvedDelivery = Number(order?.deliveryFee ?? appliedDeliveryFee) || 0;
-      const resolvedTotal =
-        order?.total != null ? Number(order.total) : Number((total + appliedDeliveryFee).toFixed(2));
-
-      const platformNotifyText = buildNovoPedidoWhatsappMessage({
-        orderCode: code,
-        storeName: tenant.name,
-        customerName: name.trim(),
-        customerPhoneDisplay: formatPhoneDisplay(phonePayload),
-        customerWhatsappDisplay: phoneIsWhatsapp
-          ? formatPhoneDisplay(phonePayload)
-          : formatWhatsappDisplay(whatsappDigits),
-        paymentLabel,
-        fulfillment: fulfillmentMode === "delivery" ? "delivery" : "pickup",
-        addressParts: {
-          line: addressLine,
-          neighborhood: neighborhood.trim(),
-          city: city.trim(),
-          state: stateUf.trim(),
-          cep: formatCepDisplay(cepPayload),
-        },
-        items: items.map((it) => ({
-          name: it.name,
-          variantLabel: it.variantName ?? "—",
-          quantity: it.quantity,
-          unitPrice: it.unitPrice,
-          showPriceInCatalog: it.showPriceInCatalog,
-        })),
-        deliveryFeeBrl: resolvedDelivery,
-        orderTotalBrl: resolvedTotal,
-        cartHidesAnyPrice: cartHidesAnyPrice,
-      });
-
-      void notifyStoreNewOnlineOrder({
-        text: platformNotifyText,
-        storeEvolutionInstanceId: store.config?.evolutionInstanceId,
-        storeEvolutionStatus: store.config?.evolutionInstanceStatus,
-        storeIntegrationWhatsApp: store.whatsAppNumber,
-      });
 
       clear();
       setPostedOrderCode(code);

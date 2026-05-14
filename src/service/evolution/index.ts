@@ -1,8 +1,6 @@
-import { evolutionClient } from "./evo-api";
+import { apiClient } from "../api";
 import { EvolutionInstanceService } from "./instance.service";
 import { EvolutionMessageService } from "./message.service";
 
-export const evolutionInstanceService = new EvolutionInstanceService(evolutionClient);
-export const evolutionMessageService = new EvolutionMessageService(evolutionClient);
-
-export { evolutionClient };
+export const evolutionInstanceService = new EvolutionInstanceService(apiClient);
+export const evolutionMessageService = new EvolutionMessageService(apiClient);

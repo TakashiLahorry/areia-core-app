@@ -113,13 +113,14 @@ export const useEvolution = () => {
 
     const reconnect = useCallback(async () => {
         if (blockByFeature()) return;
+        if (!store?.id) return;
         if (!instanceName) {
             toast.error("Nenhuma instância configurada.");
             return;
         }
         setIsConnecting(true);
         try {
-            const qr = await evolutionInstanceService.connectInstance(instanceName);
+            const qr = await evolutionInstanceService.connectInstance(store.id, instanceName);
             setQrCode(qr);
             setQrOpen(true);
         } catch (e) {
@@ -128,17 +129,18 @@ export const useEvolution = () => {
         } finally {
             setIsConnecting(false);
         }
-    }, [instanceName, blockByFeature]);
+    }, [instanceName, store?.id, blockByFeature]);
 
     const restart = useCallback(async () => {
         if (blockByFeature()) return;
+        if (!store?.id) return;
         if (!instanceName) {
             toast.error("Nenhuma instância configurada.");
             return;
         }
         setIsRestarting(true);
         try {
-            const res = await evolutionInstanceService.restartInstance(instanceName);
+            const res = await evolutionInstanceService.restartInstance(store.id, instanceName);
             const nextInstanceName = res.instanceName || instanceName;
             await persistInstance({
                 name: nextInstanceName,
@@ -152,14 +154,14 @@ export const useEvolution = () => {
         } finally {
             setIsRestarting(false);
         }
-    }, [instanceName, config?.evolutionInstanceId, persistInstance, blockByFeature]);
+    }, [instanceName, store?.id, config?.evolutionInstanceId, persistInstance, blockByFeature]);
 
     const removeInstance = useCallback(async () => {
         if (blockByFeature()) return;
         if (!instanceName || !store?.id) return;
         setIsDeleting(true);
         try {
-            await evolutionInstanceService.deleteInstance(instanceName);
+            await evolutionInstanceService.deleteInstance(store.id, instanceName);
             await storeConfigService.updateStoreConfig(store.id, {
                 evolutionInstanceName: null as unknown as string,
                 evolutionInstanceId: null as unknown as string,
@@ -180,7 +182,7 @@ export const useEvolution = () => {
     const sendText = useCallback(
         async (rawNumber: string, text: string) => {
             if (blockByFeature()) return false;
-            if (!instanceName) {
+            if (!store?.id || !instanceName) {
                 toast.error("WhatsApp da loja não está conectado.");
                 return false;
             }
@@ -192,7 +194,7 @@ export const useEvolution = () => {
             setIsSending(true);
             try {
                 const payload: EvolutionTextMessageRequest = { number, text };
-                await evolutionMessageService.sendText(instanceName, payload);
+                await evolutionMessageService.sendText(store.id, instanceName, payload);
                 return true;
             } catch (e) {
                 console.error(e);
@@ -202,7 +204,7 @@ export const useEvolution = () => {
                 setIsSending(false);
             }
         },
-        [instanceName, blockByFeature],
+        [instanceName, store?.id, blockByFeature],
     );
 
     const sendMedia = useCallback(
@@ -211,7 +213,7 @@ export const useEvolution = () => {
             payload: Omit<EvolutionMediaMessageRequest, "number">,
         ) => {
             if (blockByFeature()) return false;
-            if (!instanceName) {
+            if (!store?.id || !instanceName) {
                 toast.error("WhatsApp da loja não está conectado.");
                 return false;
             }
@@ -222,7 +224,7 @@ export const useEvolution = () => {
             }
             setIsSending(true);
             try {
-                await evolutionMessageService.sendMedia(instanceName, {
+                await evolutionMessageService.sendMedia(store.id, instanceName, {
                     number,
                     ...payload,
                 });
@@ -235,18 +237,18 @@ export const useEvolution = () => {
                 setIsSending(false);
             }
         },
-        [instanceName, blockByFeature],
+        [instanceName, store?.id, blockByFeature],
     );
 
     const checkConnectionStatus = useCallback(async () => {
         if (blockByFeature()) return;
-        if (!instanceName || !config?.evolutionInstanceId) {
+        if (!store?.id || !instanceName || !config?.evolutionInstanceId) {
             toast.error("Nenhuma instância configurada.");
             return;
         }
         setIsCheckingStatus(true);
         try {
-            const res = await evolutionInstanceService.getConnectionState(instanceName);
+            const res = await evolutionInstanceService.getConnectionState(store.id, instanceName);
             const newStatus = res.instance.state;
             await persistInstance({
                 name: instanceName,
@@ -261,7 +263,7 @@ export const useEvolution = () => {
         } finally {
             setIsCheckingStatus(false);
         }
-    }, [instanceName, config?.evolutionInstanceId, persistInstance, blockByFeature]);
+    }, [instanceName, store?.id, config?.evolutionInstanceId, persistInstance, blockByFeature]);
 
     return useMemo(
         () => ({

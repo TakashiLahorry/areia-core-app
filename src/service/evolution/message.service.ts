@@ -3,22 +3,26 @@ import {
     EvolutionMessageResponse,
     EvolutionTextMessageRequest,
 } from "@/types/evolution/message";
-import { EvolutionClient } from "./evo-api";
+import { ApiClient } from "../api";
 
 export class EvolutionMessageService {
-    constructor(private client: EvolutionClient) { }
+    constructor(private readonly api: ApiClient) {}
 
-    sendText(instanceName: string, body: EvolutionTextMessageRequest) {
-        return this.client.post<EvolutionMessageResponse>(
-            `/message/sendText/${instanceName}`,
-            { body },
-        );
+    sendText(storeId: string, instanceName: string, body: EvolutionTextMessageRequest) {
+        return this.api
+            .post<EvolutionMessageResponse>(
+                `/stores/${storeId}/evolution/message/send-text/${encodeURIComponent(instanceName)}`,
+                { body },
+            )
+            .then((r) => r.data as EvolutionMessageResponse);
     }
 
-    sendMedia(instanceName: string, body: EvolutionMediaMessageRequest) {
-        return this.client.post<EvolutionMessageResponse>(
-            `/message/sendMedia/${instanceName}`,
-            { body },
-        );
+    sendMedia(storeId: string, instanceName: string, body: EvolutionMediaMessageRequest) {
+        return this.api
+            .post<EvolutionMessageResponse>(
+                `/stores/${storeId}/evolution/message/send-media/${encodeURIComponent(instanceName)}`,
+                { body },
+            )
+            .then((r) => r.data as EvolutionMessageResponse);
     }
 }

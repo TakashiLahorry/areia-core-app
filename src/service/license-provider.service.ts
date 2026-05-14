@@ -1,12 +1,5 @@
-import axios from "axios";
 import { License } from "@/types/license";
-
-interface ProviderEnvelope<T> {
-  status: string;
-  code: number;
-  message: string;
-  data: T;
-}
+import { apiClient } from "./api";
 
 export interface LicenseValidationData {
   valid: boolean;
@@ -18,33 +11,18 @@ export interface LicenseActivationRequest {
   document: string;
 }
 
-const providerClient = axios.create({
-  baseURL: import.meta.env.VITE_LICENSE_PROVIDER_URL || "http://localhost:3001",
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
 export const licenseProviderService = {
   async validateLicense(documentNumbersOnly: string): Promise<LicenseValidationData> {
-    const response = await providerClient.get<ProviderEnvelope<LicenseValidationData>>(
-      "/licenses/public/validate",
-      {
-        params: {
-          document: documentNumbersOnly,
-        },
-      },
-    );
-
-    return response.data.data;
+    const res = await apiClient.get<LicenseValidationData>("/license/public/validate", {
+      params: { document: documentNumbersOnly },
+    });
+    return res.data as LicenseValidationData;
   },
 
   async activateLicense(payload: LicenseActivationRequest): Promise<License> {
-    const response = await providerClient.post<ProviderEnvelope<License>>(
-      "/licenses/public/activate",
-      payload,
-    );
-
-    return response.data.data;
+    const res = await apiClient.post<License>("/license/public/activate", {
+      body: payload,
+    });
+    return res.data as License;
   },
 };

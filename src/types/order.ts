@@ -50,6 +50,8 @@ export interface CreateOrderDto extends Partial<Omit<Order, 'id' | 'code' | 'pay
         variant?: string;
         quantity: number;
     }[];
+    /** Rótulo da forma de pagamento (checkout online); usado no aviso WhatsApp gerado no servidor. */
+    onlinePaymentLabel?: string;
 }
 
 export interface UpdateOrderDto extends CreateOrderDto { }

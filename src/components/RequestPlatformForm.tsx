@@ -5,13 +5,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Check } from "lucide-react";
-import { digitsOnly } from "@/lib/brazil-contact";
-import { evolutionMessageService } from "@/service/evolution";
+import { post } from "@/service/api";
 
 export function RequestPlatformForm() {
-  const salesInstanceId = import.meta.env.VITE_SALES_EVOLUTION_INSTANCE_ID;
-  const salesWhatsapp = import.meta.env.VITE_SALES_WHATSAPP_NUMBER;
-
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -37,34 +33,15 @@ export function RequestPlatformForm() {
       return;
     }
 
-    if (!salesInstanceId?.trim() || !salesWhatsapp?.trim()) {
-      alert("Configuração de contato indisponível no momento.");
-      setIsLoading(false);
-      return;
-    }
-
-    const message = [
-      "Olá! Gostaria de adquirir/saber mais sobre a plataforma Areia.",
-      "",
-      "📌 *Dados do solicitante*",
-      `- Nome: ${formData.name}`,
-      `- E-mail: ${formData.email}`,
-      `- WhatsApp: ${formData.phone}`,
-      formData.message ? `- Mensagem: ${formData.message}` : "- Mensagem: Não informada",
-      "",
-      "Aguardo o retorno. Obrigado!",
-    ].join("\n");
-
-    const targetNumber = digitsOnly(salesWhatsapp);
-    if (!targetNumber) {
-      alert("Número de contato inválido.");
-      setIsLoading(false);
-      return;
-    }
     try {
-      await evolutionMessageService.sendText(salesInstanceId, {
-        number: targetNumber,
-        text: message,
+      await post("/platform/messaging/sales-lead", {
+        body: {
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          storeName: formData.storeName.trim() || undefined,
+          message: formData.message.trim() || undefined,
+        },
       });
       setShowSuccess(true);
       setFormData({ name: "", email: "", phone: "", storeName: "", message: "" });
