@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Loader2, Minus, Plus, ShoppingBag, Truck, Shield, RotateCcw } from "lucide-react";
 import { useTenant } from "@/contexts/TenantTheme";
 import { useCart } from "@/contexts/Cart";
@@ -8,6 +8,7 @@ import type { ProductVariant } from "@/types/product-variant";
 import { applyCategoryPromoToUnitPrice } from "@/lib/category-promo-price";
 import { Button } from "@/components/ui/button";
 import { StorefrontProductPrice } from "@/components/storefront/StorefrontProductPrice";
+import { ProductShareButton } from "@/components/storefront/ProductShareButton";
 import { toast } from "sonner";
 
 function productImageUrl(p: { images?: string[]; imageUrl?: string }) {
@@ -22,6 +23,11 @@ export default function StoreProduct() {
   const { product, isLoading } = useStorefrontProduct(id);
   const [variant, setVariant] = useState<ProductVariant | undefined>(undefined);
   const [qty, setQty] = useState(1);
+
+  const productPageUrl = useMemo(
+    () => (id && tenant.slug ? `/loja/${tenant.slug}/produto/${id}` : ""),
+    [id, tenant.slug],
+  );
 
   useEffect(() => {
     if (!product) {
@@ -86,8 +92,11 @@ export default function StoreProduct() {
 
         <div>
           <h1 className="font-sans text-4xl sm:text-5xl font-bold tracking-tight leading-[1.05] text-balance">{product.name}</h1>
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <StorefrontProductPrice product={product} baseUnitPrice={baseUnitPrice} hero />
+            {productPageUrl ? (
+              <ProductShareButton productUrl={productPageUrl} productName={product.name} variant="outline" />
+            ) : null}
           </div>
           <p className="mt-5 text-muted-foreground leading-relaxed max-w-full break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
             {product.description}

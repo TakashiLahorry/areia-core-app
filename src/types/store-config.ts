@@ -6,6 +6,10 @@ export interface StoreConfig {
     store: Store;
     preferStoreDefaultCustomer: boolean;
     onlyStoreCustomers: boolean;
+    /** Catálogo: permite entrega com frete (além da retirada na loja). */
+    offersDelivery?: boolean;
+    /** Som no painel ao chegar pedido online. */
+    storefrontNewOrderSound?: boolean;
     themePalette?: ThemePaletteName;
     themeColors?: ThemeColors;
     evolutionInstanceName?: string;

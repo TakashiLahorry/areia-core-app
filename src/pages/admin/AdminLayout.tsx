@@ -44,6 +44,7 @@ import { AuthService } from "@/service/auth.service";
 import { apiClient } from "@/service/api";
 import { canViewPanelArea, getFirstAccessibleAdminPath, pathToPanelFeature } from "@/lib/panel-access";
 import type { PanelFeatureKey } from "@/types/panel-permissions";
+import { OrderChannel } from "@/types/order";
 
 const nav: Array<{
   to: string;
@@ -177,6 +178,72 @@ export default function AdminLayout() {
       cancelled = true;
     };
   }, [store?.id, store?.config?.themeColors, setStore]);
+
+  function playStorefrontNewOrderBeep() {
+    try {
+      const ACtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!ACtx) return;
+      const ctx = new ACtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = "sine";
+      osc.frequency.value = 920;
+      const t0 = ctx.currentTime;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+      osc.start(t0);
+      osc.stop(t0 + 0.3);
+      osc.onended = () => {
+        void ctx.close();
+      };
+    } catch {
+      /* ignore */
+    }
+  }
+
+  useEffect(() => {
+    if (!store?.id || !user) return;
+    if (store.config?.storefrontNewOrderSound === false) return;
+
+    const seen = new Set<string>();
+    let bootstrapped = false;
+    let cancelled = false;
+
+    const tick = async () => {
+      try {
+        const res = await orderService.findOrders(store.id);
+        const online = (res.data ?? []).filter((o) => o.channel === OrderChannel.ONLINE);
+        if (!bootstrapped) {
+          online.forEach((o) => seen.add(o.id));
+          bootstrapped = true;
+          return;
+        }
+        for (const o of online) {
+          if (!seen.has(o.id)) {
+            seen.add(o.id);
+            playStorefrontNewOrderBeep();
+            break;
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    };
+
+    void tick();
+    const intervalId = window.setInterval(() => {
+      if (!cancelled) void tick();
+    }, 34_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [store?.id, store?.config?.storefrontNewOrderSound, user]);
 
   const loadSearchData = async () => {
     if (!store?.id || searchLoaded) return;

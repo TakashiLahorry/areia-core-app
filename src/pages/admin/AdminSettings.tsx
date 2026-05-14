@@ -131,6 +131,8 @@ export default function AdminSettings() {
   const [preferStoreDefaultCustomer, setPreferStoreDefaultCustomer] =
     useState(false);
   const [onlyStoreCustomers, setOnlyStoreCustomers] = useState(false);
+  const [offersDelivery, setOffersDelivery] = useState(false);
+  const [storefrontNewOrderSound, setStorefrontNewOrderSound] = useState(true);
   const [cfgPaletteOverride, setCfgPaletteOverride] = useState<
     ThemePaletteName | ""
   >("");
@@ -204,6 +206,8 @@ export default function AdminSettings() {
 
         setPreferStoreDefaultCustomer(!!cfg.preferStoreDefaultCustomer);
         setOnlyStoreCustomers(!!cfg.onlyStoreCustomers);
+        setOffersDelivery(!!cfg.offersDelivery);
+        setStorefrontNewOrderSound(cfg.storefrontNewOrderSound !== false);
         setCfgPaletteOverride(cfg.themePalette ?? "");
         setInterest(String(cfg.interest ?? 0));
         setFine(String(cfg.fine ?? 0));
@@ -398,6 +402,8 @@ export default function AdminSettings() {
       const body: Record<string, unknown> = {
         preferStoreDefaultCustomer,
         onlyStoreCustomers,
+        offersDelivery,
+        storefrontNewOrderSound,
         interest: Number(interest || 0),
         fine: Number(fine || 0),
         pixKey: pixKey.trim() || null,
@@ -799,6 +805,24 @@ export default function AdminSettings() {
                     <div className="text-xs text-muted-foreground">Restringe cadastros utilizados apenas ao escopo configurado pela loja.</div>
                   </div>
                   <Switch checked={onlyStoreCustomers} onCheckedChange={setOnlyStoreCustomers} />
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-border p-4">
+                  <div>
+                    <div className="font-medium text-sm">Oferecer entrega no catálogo online</div>
+                    <div className="text-xs text-muted-foreground">
+                      Se ativado, o cliente pode escolher entrega (com taxa da loja) ou retirada na loja. Retirada na loja continua sempre disponível.
+                    </div>
+                  </div>
+                  <Switch checked={offersDelivery} onCheckedChange={setOffersDelivery} />
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-border p-4">
+                  <div>
+                    <div className="font-medium text-sm">Som ao receber pedido online</div>
+                    <div className="text-xs text-muted-foreground">
+                      Toca um alerta no painel quando chegar um pedido novo pelo catálogo (polling ~30s).
+                    </div>
+                  </div>
+                  <Switch checked={storefrontNewOrderSound} onCheckedChange={setStorefrontNewOrderSound} />
                 </div>
               </section>
 

@@ -12,7 +12,7 @@ import { Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { customerService, orderService, paymentFormService } from "@/service";
 import type { PaymentForm } from "@/types/payment-form";
-import { OrderChannel, OrderStatus } from "@/types/order";
+import { OrderChannel, OrderFulfillment, OrderStatus } from "@/types/order";
 import type { CreateCustomerDto } from "@/types/customer";
 import {
   digitsOnly,
@@ -37,7 +37,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { sendStoreOrderViaPlatformEvolution } from "@/lib/storefront-order-platform-notify";
+import {
+  buildNovoPedidoWhatsappMessage,
+  notifyStoreNewOnlineOrder,
+} from "@/lib/storefront-order-platform-notify";
 import { getUserFacingApiMessage } from "@/lib/api-error";
 
 export default function StoreCheckout() {
@@ -66,6 +69,16 @@ export default function StoreCheckout() {
   const [resolvedCustomerId, setResolvedCustomerId] = useState<string | null>(null);
   /** Após criar pedido: modal de confirmação antes de ir à página do pedido. */
   const [postedOrderCode, setPostedOrderCode] = useState<string | null>(null);
+  /** Retirada na loja (padrão) ou entrega, quando a loja oferece entrega. */
+  const [fulfillmentMode, setFulfillmentMode] = useState<"pickup" | "delivery">("pickup");
+
+  const offersDelivery = store?.config?.offersDelivery === true;
+
+  useEffect(() => {
+    if (!offersDelivery) {
+      setFulfillmentMode("pickup");
+    }
+  }, [offersDelivery]);
 
   const activePaymentForms = useMemo(
     () => paymentForms.filter((f) => f.isActive),
@@ -196,7 +209,11 @@ export default function StoreCheckout() {
   const minOrder = Number(store.minimumOrderAmount) || 0;
   const belowMinimum = minOrder > 0 && total < minOrder;
   const deliveryFee = Number(store.deliveryFee ?? 0) || 0;
-  const checkoutGrandTotal = cartHidesAnyPrice ? null : Number((total + deliveryFee).toFixed(2));
+  const appliedDeliveryFee =
+    offersDelivery && fulfillmentMode === "delivery" ? deliveryFee : 0;
+  const checkoutGrandTotal = cartHidesAnyPrice
+    ? null
+    : Number((total + appliedDeliveryFee).toFixed(2));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -228,18 +245,31 @@ export default function StoreCheckout() {
       whatsappPayload = whatsappPayloadFromTenDigits(w10) ?? "";
     }
 
-    const cepPayload = digitsOnly(cepDigits).slice(0, 8);
-    if (cepPayload.length !== 8) {
-      toast.error("Informe um CEP válido (8 dígitos).");
-      return;
+    const cepPayloadRaw = digitsOnly(cepDigits).slice(0, 8);
+    if (fulfillmentMode === "delivery") {
+      if (cepPayloadRaw.length !== 8) {
+        toast.error("Informe um CEP válido (8 dígitos) para entrega.");
+        return;
+      }
+    }
+    const cepPayload = fulfillmentMode === "delivery" ? cepPayloadRaw : cepPayloadRaw.length === 8 ? cepPayloadRaw : "00000000";
+
+    const addressLine =
+      fulfillmentMode === "pickup" && !street.trim()
+        ? "Retirada na loja"
+        : [street.trim(), number.trim()].filter(Boolean).join(", ");
+
+    if (fulfillmentMode === "delivery") {
+      if (!street.trim() || !number.trim() || !neighborhood.trim() || !city.trim() || !stateUf.trim().slice(0, 2)) {
+        toast.error("Preencha o endereço completo para entrega.");
+        return;
+      }
     }
 
     if (activePaymentForms.length > 0 && !selectedPaymentFormId) {
       toast.error("Selecione uma forma de pagamento.");
       return;
     }
-
-    const addressLine = [street.trim(), number.trim()].filter(Boolean).join(", ");
 
     const customerPayload: Partial<CreateCustomerDto> = {
       name: name.trim(),
@@ -262,6 +292,8 @@ export default function StoreCheckout() {
       status: OrderStatus.PENDING,
       discount: 0,
       discountType: "percentage" as const,
+      fulfillment:
+        fulfillmentMode === "delivery" ? OrderFulfillment.DELIVERY : OrderFulfillment.PICKUP,
       items: items.map((it) => ({
         product: it.productId,
         variant: it.variantId,
@@ -286,39 +318,47 @@ export default function StoreCheckout() {
       const paymentLabel =
         activePaymentForms.find((f) => f.id === selectedPaymentFormId)?.name?.trim() ||
         "A combinar";
-      const lines = items.map(
-        (it) =>
-          `• ${it.name} × ${it.quantity} — ${formatCatalogLineTotal(it.unitPrice, it.quantity, it.showPriceInCatalog)}`,
-      );
 
-      const resolvedDelivery = Number(order?.deliveryFee ?? deliveryFee) || 0;
-      const resolvedTotal = order?.total != null ? Number(order.total) : Number((total + deliveryFee).toFixed(2));
-      const totalsBlock = cartHidesAnyPrice
-        ? [`*Total:* ${CATALOG_PRICE_ON_REQUEST}`]
-        : [
-            `*Subtotal (itens):* ${formatBRL(total)}`,
-            ...(resolvedDelivery > 0 ? [`*Frete:* ${formatBRL(resolvedDelivery)}`] : []),
-            `*Total:* ${formatBRL(resolvedTotal)}`,
-          ];
+      const resolvedDelivery = Number(order?.deliveryFee ?? appliedDeliveryFee) || 0;
+      const resolvedTotal =
+        order?.total != null ? Number(order.total) : Number((total + appliedDeliveryFee).toFixed(2));
 
-      const platformNotifyText = [
-        "🔔 *Novo pedido — catálogo online*",
-        "",
-        `*Loja:* ${tenant.name}`,
-        `*Pedido:* #${code}`,
-        `*Cliente:* ${name.trim()}`,
-        `*Telefone:* ${formatPhoneDisplay(phonePayload)}`,
-        `*E-mail:* ${email.trim() || "—"}`,
-        "",
-        `*Pagamento:* ${paymentLabel}`,
-        "",
-        "*Itens:*",
-        ...lines,
-        "",
-        ...totalsBlock,
-      ].join("\n");
+      const platformNotifyText = buildNovoPedidoWhatsappMessage({
+        orderCode: code,
+        storeName: tenant.name,
+        customerName: name.trim(),
+        customerPhoneDisplay: formatPhoneDisplay(phonePayload),
+        customerWhatsappDisplay: phoneIsWhatsapp
+          ? formatPhoneDisplay(phonePayload)
+          : formatWhatsappDisplay(whatsappDigits),
+        paymentLabel,
+        fulfillment: fulfillmentMode === "delivery" ? "delivery" : "pickup",
+        addressParts: {
+          line: addressLine,
+          neighborhood: neighborhood.trim(),
+          city: city.trim(),
+          state: stateUf.trim(),
+          cep: formatCepDisplay(cepPayload),
+        },
+        items: items.map((it) => ({
+          name: it.name,
+          variantLabel: it.variantName ?? "—",
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          showPriceInCatalog: it.showPriceInCatalog,
+        })),
+        deliveryFeeBrl: resolvedDelivery,
+        orderTotalBrl: resolvedTotal,
+        cartHidesAnyPrice: cartHidesAnyPrice,
+      });
 
-      void sendStoreOrderViaPlatformEvolution(store.whatsAppNumber, platformNotifyText);
+      void notifyStoreNewOnlineOrder({
+        storeEvolutionInstanceId: store.config?.evolutionInstanceId,
+        storeEvolutionStatus: store.config?.evolutionInstanceStatus,
+        storeWhatsappRaw: store.whatsAppNumber,
+        phoneIsWhatsapp,
+        text: platformNotifyText,
+      });
 
       clear();
       setPostedOrderCode(code);
@@ -399,14 +439,60 @@ export default function StoreCheckout() {
               </div>
             </div>
           </section>
+          {offersDelivery && (
+            <section className="rounded-bento border border-border/60 bg-card p-5 space-y-3 shadow-card">
+              <h3 className="font-semibold">Retirada ou entrega</h3>
+              <p className="text-sm text-muted-foreground">
+                Retirada na loja não tem taxa de entrega. Com entrega, aplicamos o valor configurado pela loja.
+              </p>
+              <div className="grid sm:grid-cols-2 gap-2">
+                <label
+                  className={`flex items-start gap-2.5 rounded-md border p-3 cursor-pointer has-[:checked]:border-foreground has-[:checked]:bg-secondary/50 ${
+                    fulfillmentMode === "pickup" ? "border-foreground bg-secondary/50" : "border-border bg-background"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="fulfillment"
+                    className="accent-foreground mt-0.5"
+                    checked={fulfillmentMode === "pickup"}
+                    onChange={() => setFulfillmentMode("pickup")}
+                  />
+                  <span className="text-sm">
+                    <span className="font-medium block">Retirada na loja</span>
+                    <span className="text-muted-foreground text-xs">Sem taxa de entrega</span>
+                  </span>
+                </label>
+                <label
+                  className={`flex items-start gap-2.5 rounded-md border p-3 cursor-pointer has-[:checked]:border-foreground has-[:checked]:bg-secondary/50 ${
+                    fulfillmentMode === "delivery" ? "border-foreground bg-secondary/50" : "border-border bg-background"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="fulfillment"
+                    className="accent-foreground mt-0.5"
+                    checked={fulfillmentMode === "delivery"}
+                    onChange={() => setFulfillmentMode("delivery")}
+                  />
+                  <span className="text-sm">
+                    <span className="font-medium block">Entrega</span>
+                    <span className="text-muted-foreground text-xs">
+                      {deliveryFee > 0 ? `Taxa: ${formatBRL(deliveryFee)}` : "Sem taxa configurada"}
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </section>
+          )}
           <section className="rounded-bento border border-border/60 bg-card p-5 space-y-4 shadow-card">
-            <h3 className="font-semibold">Entrega</h3>
+            <h3 className="font-semibold">{fulfillmentMode === "delivery" ? "Endereço de entrega" : "Endereço (opcional na retirada)"}</h3>
             <div className="grid sm:grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="co-cep">CEP</Label>
                 <Input
                   id="co-cep"
-                  required
+                  required={fulfillmentMode === "delivery"}
                   inputMode="numeric"
                   placeholder="00000-000"
                   value={formatCepDisplay(cepDigits)}
@@ -416,25 +502,25 @@ export default function StoreCheckout() {
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="co-street">Endereço</Label>
-                <Input id="co-street" required value={street} onChange={(e) => setStreet(e.target.value)} />
+                <Input id="co-street" required={fulfillmentMode === "delivery"} value={street} onChange={(e) => setStreet(e.target.value)} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="co-num">Número</Label>
-                <Input id="co-num" required value={number} onChange={(e) => setNumber(e.target.value)} />
+                <Input id="co-num" required={fulfillmentMode === "delivery"} value={number} onChange={(e) => setNumber(e.target.value)} />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="co-neigh">Bairro</Label>
-                <Input id="co-neigh" required value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} />
+                <Input id="co-neigh" required={fulfillmentMode === "delivery"} value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="co-city">Cidade</Label>
-                <Input id="co-city" required value={city} onChange={(e) => setCity(e.target.value)} />
+                <Input id="co-city" required={fulfillmentMode === "delivery"} value={city} onChange={(e) => setCity(e.target.value)} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="co-uf">UF</Label>
                 <Input
                   id="co-uf"
-                  required
+                  required={fulfillmentMode === "delivery"}
                   maxLength={2}
                   placeholder="SP"
                   value={stateUf}
@@ -496,8 +582,8 @@ export default function StoreCheckout() {
             <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className={cartHidesAnyPrice ? "" : "tabular-nums"}>{cartHidesAnyPrice ? CATALOG_PRICE_ON_REQUEST : formatBRL(total)}</span></div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Entrega</span>
-              <span className={cartHidesAnyPrice ? "text-muted-foreground" : deliveryFee > 0 ? "tabular-nums font-medium" : "text-muted-foreground"}>
-                {cartHidesAnyPrice ? "—" : deliveryFee > 0 ? formatBRL(deliveryFee) : "Grátis"}
+              <span className={cartHidesAnyPrice ? "text-muted-foreground" : appliedDeliveryFee > 0 ? "tabular-nums font-medium" : "text-muted-foreground"}>
+                {cartHidesAnyPrice ? "—" : appliedDeliveryFee > 0 ? formatBRL(appliedDeliveryFee) : "Grátis"}
               </span>
             </div>
           </div>

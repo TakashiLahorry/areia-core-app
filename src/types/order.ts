@@ -17,6 +17,11 @@ export enum OrderChannel {
     PDV = 'pdv'
 }
 
+export enum OrderFulfillment {
+    PICKUP = 'pickup',
+    DELIVERY = 'delivery',
+}
+
 export interface Order {
     id: string;
     code: string;
@@ -25,6 +30,7 @@ export interface Order {
     paymentPlan?: PaymentPlan | null;
     status: OrderStatus;
     channel: OrderChannel;
+    fulfillment?: OrderFulfillment;
     subtotal: number;
     discountType: "percentage" | "fixed";
     discount: number;

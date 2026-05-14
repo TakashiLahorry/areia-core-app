@@ -8,6 +8,7 @@ import { formatBRL } from "@/lib/format";
 import { isLogoImageUrl } from "@/lib/storefrontTenant";
 import { Badge } from "@/components/ui/badge";
 import { StorefrontProductPrice } from "@/components/storefront/StorefrontProductPrice";
+import { ProductShareButton } from "@/components/storefront/ProductShareButton";
 
 function productImageUrl(p: { images?: string[]; imageUrl?: string }) {
   return (p.images && p.images[0]) || p.imageUrl || "";
@@ -97,7 +98,11 @@ export default function StoreHome() {
                 <div className="rounded-2xl border border-border/70 bg-background/80 px-3.5 py-3 shadow-card">
                   <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Entrega</div>
                   <div className="text-sm font-semibold mt-0.5">
-                    {store.deliveryFee > 0 ? formatBRL(store.deliveryFee) : "Grátis"}
+                    {store.config?.offersDelivery
+                      ? store.deliveryFee > 0
+                        ? formatBRL(store.deliveryFee)
+                        : "Grátis"
+                      : "Retirada na loja"}
                   </div>
                 </div>
                 <div className="rounded-2xl border border-border/70 bg-background/80 px-3.5 py-3 shadow-card">
@@ -204,7 +209,9 @@ export default function StoreHome() {
             <div className="mt-4 rounded-xl border border-border bg-background px-3 py-2.5 text-xs text-muted-foreground space-y-1.5">
               <div className="flex items-center gap-1.5">
                 <Truck className="h-3.5 w-3.5" />
-                Entrega: {store.deliveryFee > 0 ? formatBRL(store.deliveryFee) : "grátis"}
+                {store.config?.offersDelivery
+                  ? `Entrega: ${store.deliveryFee > 0 ? formatBRL(store.deliveryFee) : "grátis"}`
+                  : "Retirada na loja (entrega não disponível no catálogo)"}
               </div>
               <div className="flex items-center gap-1.5">
                 <Coins className="h-3.5 w-3.5" />
@@ -226,33 +233,44 @@ export default function StoreHome() {
             <div className="grid gap-4 sm:gap-5 grid-cols-2 xl:grid-cols-3">
               {list.map((p) => {
                 const img = productImageUrl(p);
+                const productPath = `/loja/${tenant.slug}/produto/${p.id}`;
                 return (
-                  <Link
+                  <div
                     key={p.id}
-                    to={`/loja/${tenant.slug}/produto/${p.id}`}
                     className="group rounded-bento border border-border/60 bg-card overflow-hidden shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_20px_60px_-35px_hsl(var(--primary)/0.7)]"
                   >
-                    <div className="aspect-[5/4] bg-muted overflow-hidden relative">
-                      {img ? (
-                        <img src={img} alt={p.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
-                      ) : null}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                      {p.stock < 5 && p.stock > 0 && (
-                        <Badge className="absolute top-2 left-2 bg-warning/95 text-warning-foreground hover:bg-warning text-[10px]">
-                          Últimas {p.stock}
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="p-3.5">
-                      <div className="text-sm font-medium line-clamp-1">{p.name}</div>
-                      <div className="mt-2 flex items-end justify-between gap-2">
-                        <StorefrontProductPrice product={p} baseUnitPrice={p.price} large />
-                        <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs text-muted-foreground group-hover:text-primary transition-colors">
-                          Ver produto <ArrowUpRight className="h-3.5 w-3.5" />
-                        </span>
+                    <Link to={productPath} className="block">
+                      <div className="aspect-[5/4] bg-muted overflow-hidden relative">
+                        {img ? (
+                          <img src={img} alt={p.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                        ) : null}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                        {p.stock < 5 && p.stock > 0 && (
+                          <Badge className="absolute top-2 left-2 bg-warning/95 text-warning-foreground hover:bg-warning text-[10px]">
+                            Últimas {p.stock}
+                          </Badge>
+                        )}
                       </div>
+                      <div className="p-3.5">
+                        <div className="text-sm font-medium line-clamp-1">{p.name}</div>
+                        <div className="mt-2 flex items-end justify-between gap-2">
+                          <StorefrontProductPrice product={p} baseUnitPrice={p.price} large />
+                          <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs text-muted-foreground group-hover:text-primary transition-colors">
+                            Ver produto <ArrowUpRight className="h-3.5 w-3.5" />
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                    <div className="px-3 pb-3 flex justify-end border-t border-border/60 bg-card/80">
+                      <ProductShareButton
+                        productUrl={productPath}
+                        productName={p.name}
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 -mr-1 text-muted-foreground hover:text-foreground"
+                      />
                     </div>
-                  </Link>
+                  </div>
                 );
               })}
             </div>
