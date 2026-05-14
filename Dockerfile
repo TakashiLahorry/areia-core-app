@@ -11,16 +11,21 @@ COPY . .
 RUN npm run build
 
 
-FROM node:22-alpine
+FROM nginx:alpine
 
-WORKDIR /app
+COPY --from=builder /app/dist /usr/share/nginx/html
 
-ENV NODE_ENV=production
-ENV PORT=80
-
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server ./server
+# React Router fallback
+RUN echo 'server { \
+  listen 80; \
+  server_name _; \
+  root /usr/share/nginx/html; \
+  index index.html; \
+  location / { \
+    try_files $uri /index.html; \
+  } \
+}' > /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 
-CMD ["node", "server/catalog-server.mjs"]
+CMD ["nginx", "-g", "daemon off;"]
