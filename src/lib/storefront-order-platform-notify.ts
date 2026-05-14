@@ -9,8 +9,8 @@ export function getPlatformEvolutionInstanceId(): string | null {
 }
 
 /**
- * Notifica o WhatsApp configurado para pedidos (`VITE_ORDER_WHATSAPP_NUMBER`) usando a Evolution da plataforma.
- * Retorna false se não houver instância/número ou se o envio falhar.
+ * Envia texto pelo Evolution da **plataforma** (`VITE_SUPPORT_EVOLUTION_INSTANCE_ID`) para o número informado.
+ * Retorna false se não houver instância da plataforma, número inválido ou falha na API.
  */
 export async function sendStoreOrderViaPlatformEvolution(
   destinationNumber: string | null | undefined,
@@ -86,8 +86,19 @@ export function buildNovoPedidoWhatsappMessage(params: {
   return lines.join("\n");
 }
 
-/** Envia o resumo do pedido online para o número em `VITE_ORDER_WHATSAPP_NUMBER` via Evolution da plataforma. */
-export async function notifyStoreNewOnlineOrder(text: string): Promise<void> {
-  const dest = import.meta.env.VITE_ORDER_WHATSAPP_NUMBER?.trim() || "";
-  await sendStoreOrderViaPlatformEvolution(dest, text);
+export type NotifyStoreNewOnlineOrderParams = {
+  text: string;
+  storeEvolutionInstanceId: string | null | undefined;
+  storeEvolutionStatus: string | null | undefined;
+  storeIntegrationWhatsApp: string | null | undefined;
+};
+
+export async function notifyStoreNewOnlineOrder(params: NotifyStoreNewOnlineOrderParams): Promise<void> {
+  const instanceConfigured = params.storeEvolutionInstanceId?.trim();
+  const connected = params.storeEvolutionStatus === "open";
+  const destDigits = digitsOnly(params.storeIntegrationWhatsApp ?? "");
+  if (!instanceConfigured || !connected || destDigits.length < 10) {
+    return;
+  }
+  await sendStoreOrderViaPlatformEvolution(params.storeIntegrationWhatsApp, params.text);
 }

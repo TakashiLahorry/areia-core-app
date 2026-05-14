@@ -65,11 +65,8 @@ export default function StoreCheckout() {
   const [paymentForms, setPaymentForms] = useState<PaymentForm[]>([]);
   const [paymentFormsLoading, setPaymentFormsLoading] = useState(false);
   const [selectedPaymentFormId, setSelectedPaymentFormId] = useState<string>("");
-  /** Definido quando a API encontra cliente existente pelo telefone — aí enviamos só `customer`, sem `customerPayload`. */
   const [resolvedCustomerId, setResolvedCustomerId] = useState<string | null>(null);
-  /** Após criar pedido: modal de confirmação antes de ir à página do pedido. */
   const [postedOrderCode, setPostedOrderCode] = useState<string | null>(null);
-  /** Retirada na loja (padrão) ou entrega, quando a loja oferece entrega. */
   const [fulfillmentMode, setFulfillmentMode] = useState<"pickup" | "delivery">("pickup");
 
   const offersDelivery = store?.config?.offersDelivery === true;
@@ -189,7 +186,6 @@ export default function StoreCheckout() {
     }
   }, [phoneDigits]);
 
-  /** Não tratar como "carrinho vazio" logo após finalizar pedido — senão desmontamos o Dialog de sucesso. */
   if (items.length === 0 && postedOrderCode === null) {
     return (
       <div className="container py-20 text-center text-muted-foreground">
@@ -352,7 +348,12 @@ export default function StoreCheckout() {
         cartHidesAnyPrice: cartHidesAnyPrice,
       });
 
-      void notifyStoreNewOnlineOrder(platformNotifyText);
+      void notifyStoreNewOnlineOrder({
+        text: platformNotifyText,
+        storeEvolutionInstanceId: store.config?.evolutionInstanceId,
+        storeEvolutionStatus: store.config?.evolutionInstanceStatus,
+        storeIntegrationWhatsApp: store.whatsAppNumber,
+      });
 
       clear();
       setPostedOrderCode(code);
@@ -441,9 +442,8 @@ export default function StoreCheckout() {
               </p>
               <div className="grid sm:grid-cols-2 gap-2">
                 <label
-                  className={`flex items-start gap-2.5 rounded-md border p-3 cursor-pointer has-[:checked]:border-foreground has-[:checked]:bg-secondary/50 ${
-                    fulfillmentMode === "pickup" ? "border-foreground bg-secondary/50" : "border-border bg-background"
-                  }`}
+                  className={`flex items-start gap-2.5 rounded-md border p-3 cursor-pointer has-[:checked]:border-foreground has-[:checked]:bg-secondary/50 ${fulfillmentMode === "pickup" ? "border-foreground bg-secondary/50" : "border-border bg-background"
+                    }`}
                 >
                   <input
                     type="radio"
@@ -458,9 +458,8 @@ export default function StoreCheckout() {
                   </span>
                 </label>
                 <label
-                  className={`flex items-start gap-2.5 rounded-md border p-3 cursor-pointer has-[:checked]:border-foreground has-[:checked]:bg-secondary/50 ${
-                    fulfillmentMode === "delivery" ? "border-foreground bg-secondary/50" : "border-border bg-background"
-                  }`}
+                  className={`flex items-start gap-2.5 rounded-md border p-3 cursor-pointer has-[:checked]:border-foreground has-[:checked]:bg-secondary/50 ${fulfillmentMode === "delivery" ? "border-foreground bg-secondary/50" : "border-border bg-background"
+                    }`}
                 >
                   <input
                     type="radio"
