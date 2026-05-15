@@ -2,8 +2,9 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react
 import { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users, Command, MessageCircle, Minimize2, Send, Loader2, PanelLeftClose, PanelLeftOpen,
-  Landmark,
+  Landmark, Menu,
 } from "lucide-react";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -69,6 +70,106 @@ const nav: Array<{
     },
   ];
 
+type AdminSidebarContentProps = {
+  store: NonNullable<ReturnType<typeof useStore>["store"]>;
+  user: NonNullable<ReturnType<typeof useAuth>["user"]>;
+  navItems: typeof nav;
+  collapsed: boolean;
+  onNavigate?: () => void;
+  onLogout: () => void;
+};
+
+function AdminSidebarContent({ store, user, navItems, collapsed, onNavigate, onLogout }: AdminSidebarContentProps) {
+  return (
+    <>
+      <div className="px-4 pt-5 pb-4 flex items-center gap-3 border-b border-border/60">
+        <div className="h-11 w-11 rounded-2xl border border-border/60 bg-secondary/80 flex items-center justify-center shrink-0 overflow-hidden">
+          {store.logoUrl ? (
+            <img src={store.logoUrl} alt={store.name} className="h-full w-full object-cover" />
+          ) : (
+            <span className="text-sm font-semibold">{store.name.charAt(0).toUpperCase()}</span>
+          )}
+        </div>
+        {!collapsed ? (
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Loja</p>
+            <h1 className="text-sm font-semibold truncate tracking-tight">{store.name}</h1>
+          </div>
+        ) : null}
+      </div>
+
+      <nav className="px-2.5 py-4 space-y-1 flex-1">
+        {navItems.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `flex items-center ${collapsed ? "justify-center" : "gap-2.5"} rounded-full px-3 py-2 text-sm transition-colors ${isActive ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+              }`
+            }
+            title={collapsed ? item.label : undefined}
+          >
+            <item.icon className="h-4 w-4 shrink-0" />
+            {!collapsed ? item.label : null}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="p-3 pt-2 border-t border-border/60 space-y-2">
+        <Link
+          to={`/loja/${store.slug}`}
+          target="_blank"
+          onClick={onNavigate}
+          className={`flex items-center rounded-full border border-border/50 bg-background/50 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:border-border transition-colors ${collapsed ? "justify-center" : "justify-between"}`}
+          title={collapsed ? "Ver loja pública" : undefined}
+        >
+          {!collapsed ? <span>Ver loja pública</span> : null}
+          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+        </Link>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className={`w-full flex items-center rounded-full px-2 py-1.5 text-left hover:bg-muted/60 transition-colors border border-transparent hover:border-border/50 ${collapsed ? "justify-center" : "gap-2.5"}`}
+              title={collapsed ? "Conta" : undefined}
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-foreground text-background text-xs font-semibold">{user?.name?.charAt(0).toUpperCase() || "U"}</span>
+              {!collapsed ? (
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-medium truncate">{user?.name}</span>
+                  <span className="block text-[11px] text-muted-foreground truncate">{user?.email}</span>
+                </span>
+              ) : null}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem>Conta</DropdownMenuItem>
+            <DropdownMenuItem>
+              <Link to="/admin/configuracoes" className="gap-2 flex-row items-center flex" onClick={onNavigate}>
+                <Settings className="h-3.5 w-3.5" />
+                Configurações
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={(event) => {
+                event.preventDefault();
+                onLogout();
+              }}
+              className="gap-2"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sair
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </>
+  );
+}
+
 export default function AdminLayout() {
   const supportWhatsapp = import.meta.env.VITE_SUPPORT_WHATSAPP_NUMBER;
   
@@ -113,10 +214,15 @@ export default function AdminLayout() {
   const [isRequestingResetCode, setIsRequestingResetCode] = useState(false);
   const [isConfirmingPasswordReset, setIsConfirmingPasswordReset] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("admin:sidebar:collapsed") === "1");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     localStorage.setItem("admin:sidebar:collapsed", sidebarCollapsed ? "1" : "0");
   }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [loc.pathname]);
 
   useEffect(() => {
     if (!authIsLoading && user?.tenant) {
@@ -471,94 +577,42 @@ export default function AdminLayout() {
   return (
     <div className="admin-shell min-h-screen flex gap-4 md:gap-6 bg-background p-4 pb-28 md:p-6 md:pb-6">
       <aside className={`hidden md:flex shrink-0 flex-col rounded-bento border border-border/70 bg-card/95 backdrop-blur-xl shadow-card sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto transition-[width] duration-200 ${sidebarCollapsed ? "w-20" : "w-64"}`}>
-        <div className="px-4 pt-5 pb-4 flex items-center gap-3 border-b border-border/60">
-          <div className="h-11 w-11 rounded-2xl border border-border/60 bg-secondary/80 flex items-center justify-center shrink-0 overflow-hidden">
-            {store.logoUrl ? (
-              <img src={store.logoUrl} alt={store.name} className="h-full w-full object-cover" />
-            ) : (
-              <span className="text-sm font-semibold">{store.name.charAt(0).toUpperCase()}</span>
-            )}
-          </div>
-          {!sidebarCollapsed ? (
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Loja</p>
-              <h1 className="text-sm font-semibold truncate tracking-tight">{store.name}</h1>
-            </div>
-          ) : null}
-        </div>
-
-        <nav className="px-2.5 py-4 space-y-1 flex-1">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `flex items-center ${sidebarCollapsed ? "justify-center" : "gap-2.5"} rounded-full px-3 py-2 text-sm transition-colors ${isActive ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                }`
-              }
-              title={sidebarCollapsed ? item.label : undefined}
-            >
-              <item.icon className="h-4 w-4 shrink-0" />
-              {!sidebarCollapsed ? item.label : null}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="p-3 pt-2 border-t border-border/60 space-y-2">
-          <Link
-            to={`/loja/${store.slug}`}
-            target="_blank"
-            className={`flex items-center rounded-full border border-border/50 bg-background/50 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:border-border transition-colors ${sidebarCollapsed ? "justify-center" : "justify-between"}`}
-            title={sidebarCollapsed ? "Ver loja pública" : undefined}
-          >
-            {!sidebarCollapsed ? <span>Ver loja pública</span> : null}
-            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-          </Link>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className={`w-full flex items-center rounded-full px-2 py-1.5 text-left hover:bg-muted/60 transition-colors border border-transparent hover:border-border/50 ${sidebarCollapsed ? "justify-center" : "gap-2.5"}`}
-                title={sidebarCollapsed ? "Conta" : undefined}
-              >
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-foreground text-background text-xs font-semibold">{user?.name?.charAt(0).toUpperCase() || "U"}</span>
-                {!sidebarCollapsed ? (
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-sm font-medium truncate">{user?.name}</span>
-                    <span className="block text-[11px] text-muted-foreground truncate">{user?.email}</span>
-                  </span>
-                ) : null}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem>Conta</DropdownMenuItem>
-              <DropdownMenuItem>
-                <Link to="/admin/configuracoes" className="gap-2 flex-row items-center flex">
-                  <Settings className="h-3.5 w-3.5" />
-                  Configurações
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={(event) => {
-                  event.preventDefault();
-                  logout();
-                }}
-                className="gap-2"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Sair
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <AdminSidebarContent
+          store={store}
+          user={user}
+          navItems={navItems}
+          collapsed={sidebarCollapsed}
+          onLogout={logout}
+        />
       </aside>
+
+      <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+        <SheetContent side="left" className="w-[min(100%,18rem)] p-0 flex flex-col gap-0 border-border/70">
+          <AdminSidebarContent
+            store={store}
+            user={user}
+            navItems={navItems}
+            collapsed={false}
+            onNavigate={() => setMobileNavOpen(false)}
+            onLogout={logout}
+          />
+        </SheetContent>
+      </Sheet>
 
       {/* Conteúdo */}
       <div className="flex-1 min-w-0 flex flex-col gap-4">
         <header className="sticky top-4 md:top-6 z-30 shrink-0">
           <div className="flex min-h-[3.25rem] items-center gap-3 rounded-full border border-border/70 bg-card/90 px-4 py-2 shadow-card backdrop-blur-xl md:px-6">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="md:hidden h-9 w-9 shrink-0 rounded-full"
+              onClick={() => setMobileNavOpen(true)}
+              title="Abrir menu"
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
             <Button
               type="button"
               variant="ghost"
@@ -569,7 +623,7 @@ export default function AdminLayout() {
             >
               {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
             </Button>
-            <h1 className="text-base font-semibold tracking-tight">{current?.label ?? "Painel"}</h1>
+            <h1 className="text-base font-semibold tracking-tight truncate">{current?.label ?? "Painel"}</h1>
             <div className="hidden sm:flex items-center gap-2 ml-auto max-w-sm w-full">
               <div className="relative w-full">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />

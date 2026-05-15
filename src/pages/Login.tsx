@@ -3,7 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
+import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp";
 import {
   Dialog,
   DialogContent,
@@ -53,7 +55,16 @@ const testimonials: Testimonial[] = [
 ];
 
 export default function Login() {
-  const { isLoading, handleLogin, handleInputChange, formData, sessionDialogOpen, handleForceSessionLogin, handleCancelForceSession } = useLogin();
+  const {
+    isLoading,
+    handleLogin,
+    handleInputChange,
+    handleAccessCodeChange,
+    formData,
+    sessionDialogOpen,
+    handleForceSessionLogin,
+    handleCancelForceSession,
+  } = useLogin();
   const [activeTestimonial, setActiveTestimonial] = useState(0);
   const authService = useMemo(() => new AuthService(apiClient), []);
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
@@ -157,7 +168,7 @@ export default function Login() {
 
           <div className="flex flex-1 flex-col items-center justify-center py-12 sm:py-16">
             <div className="w-full max-w-md space-y-8">
-              <div className="rounded-bento border border-border/60 bg-card/95 p-8 shadow-card backdrop-blur-sm">
+              <div className="rounded-bento border border-border/60 bg-card/95 p-6 shadow-card backdrop-blur-sm">
                 <div className="space-y-1.5 mb-6">
                   <h1 className="font-sans text-2xl sm:text-3xl font-bold tracking-tight">
                     Entrar
@@ -172,16 +183,33 @@ export default function Login() {
                     <Label htmlFor="accessCode" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Código de acesso
                     </Label>
-                    <Input
+                    <InputOTP
                       id="accessCode"
-                      name="accessCode"
-                      type="text"
-                      required
-                      placeholder="FG8TTV"
+                      maxLength={6}
                       value={formData.accessCode}
-                      onChange={handleInputChange}
-                      className="h-11 rounded-full border-border/80 bg-background px-4"
+                      onChange={handleAccessCodeChange}
+                      pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
+                      inputMode="text"
                       autoComplete="username"
+                      containerClassName="justify-center sm:justify-start"
+                    >
+                      <InputOTPGroup className="gap-2">
+                        {Array.from({ length: 6 }, (_, index) => (
+                          <InputOTPSlot
+                            key={index}
+                            index={index}
+                            className="h-11 w-10 rounded-xl border border-border/80 bg-background text-base font-semibold uppercase first:rounded-xl last:rounded-xl"
+                          />
+                        ))}
+                      </InputOTPGroup>
+                    </InputOTP>
+                    <input
+                      type="hidden"
+                      name="accessCode"
+                      value={formData.accessCode}
+                      required
+                      tabIndex={-1}
+                      aria-hidden
                     />
                   </div>
                   <div className="space-y-2">

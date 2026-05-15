@@ -22,6 +22,10 @@ export const useLogin = () => {
         });
     };
 
+    const handleAccessCodeChange = (value: string) => {
+        setFormData((prev) => ({ ...prev, accessCode: value.toUpperCase() }));
+    };
+
     const runLogin = async (forceSession: boolean) => {
         try {
             const outcome = await login(formData.accessCode, formData.password, {
@@ -67,6 +71,7 @@ export const useLogin = () => {
         isLoading,
         handleLogin,
         handleInputChange,
+        handleAccessCodeChange,
         formData,
         sessionDialogOpen,
         handleForceSessionLogin,
