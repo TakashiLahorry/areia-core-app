@@ -23,4 +23,13 @@ export class StoreService extends CRUDService<Store> {
             body: store,
         });
     }
+
+    async createStore(
+        tenantId: string,
+        data: { name: string },
+    ): Promise<ApiResponse<Store>> {
+        return this.client.post<Store>(`${this.endpoint}/${tenantId}`, {
+            body: data,
+        });
+    }
 }

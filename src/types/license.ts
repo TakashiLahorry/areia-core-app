@@ -17,7 +17,9 @@ export const LICENSE_CONFIG: Record<LicenseType, { durationDays: number }> = {
 export interface LicenseFeatures {
     financial: boolean;
     whatsapp: boolean;
-    // Other features can be added here
+    mercadopago?: boolean;
+    multiStore?: boolean;
+    maxStores?: number;
 }
 
 export interface License {

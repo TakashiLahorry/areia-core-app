@@ -2,8 +2,9 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react
 import { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard, Package, ShoppingCart, ScanLine, Settings, ExternalLink, Bell, Search, LogOut, Tags, Users, Command, MessageCircle, Minimize2, Send, Loader2, PanelLeftClose, PanelLeftOpen,
-  Landmark, Menu,
+  Landmark, Menu, ChevronDown, Store as StoreIcon,
 } from "lucide-react";
+import StoreSwitchLoadingOverlay from "@/components/StoreSwitchLoadingOverlay";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -72,14 +73,27 @@ const nav: Array<{
 
 type AdminSidebarContentProps = {
   store: NonNullable<ReturnType<typeof useStore>["store"]>;
+  stores: ReturnType<typeof useStore>["stores"];
   user: NonNullable<ReturnType<typeof useAuth>["user"]>;
   navItems: typeof nav;
   collapsed: boolean;
+  showStoreSwitcher: boolean;
+  onSelectStore: (storeId: string) => void;
   onNavigate?: () => void;
   onLogout: () => void;
 };
 
-function AdminSidebarContent({ store, user, navItems, collapsed, onNavigate, onLogout }: AdminSidebarContentProps) {
+function AdminSidebarContent({
+  store,
+  stores,
+  user,
+  navItems,
+  collapsed,
+  showStoreSwitcher,
+  onSelectStore,
+  onNavigate,
+  onLogout,
+}: AdminSidebarContentProps) {
   return (
     <>
       <div className="px-4 pt-5 pb-4 flex items-center gap-3 border-b border-border/60">
@@ -93,7 +107,33 @@ function AdminSidebarContent({ store, user, navItems, collapsed, onNavigate, onL
         {!collapsed ? (
           <div className="min-w-0 flex-1">
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Loja</p>
-            <h1 className="text-sm font-semibold truncate tracking-tight">{store.name}</h1>
+            {showStoreSwitcher ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-1 text-sm font-semibold truncate tracking-tight text-left hover:opacity-80"
+                  >
+                    <span className="truncate">{store.name}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-56 max-h-64 overflow-y-auto">
+                  {stores.map((s) => (
+                    <DropdownMenuItem
+                      key={s.id}
+                      onSelect={() => onSelectStore(s.id)}
+                      className={s.id === store.id ? "font-medium" : undefined}
+                    >
+                      <StoreIcon className="h-3.5 w-3.5 mr-2 shrink-0" />
+                      <span className="truncate">{s.name}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <h1 className="text-sm font-semibold truncate tracking-tight">{store.name}</h1>
+            )}
           </div>
         ) : null}
       </div>
@@ -177,9 +217,12 @@ export default function AdminLayout() {
   const { isLoading: licenseLoading, isValid: isLicenseValid, hasFeature } = useLicense();
   const {
     store,
+    stores,
     isLoading: storeLoading,
+    isSwitching,
     error: storeError,
     loadStoresByTenant,
+    selectStore,
     setStore,
   } = useStore();
   const navigate = useNavigate();
@@ -215,6 +258,10 @@ export default function AdminLayout() {
   const [isConfirmingPasswordReset, setIsConfirmingPasswordReset] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("admin:sidebar:collapsed") === "1");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [switchTarget, setSwitchTarget] = useState<{
+    name: string;
+    logoUrl?: string;
+  } | null>(null);
 
   useEffect(() => {
     localStorage.setItem("admin:sidebar:collapsed", sidebarCollapsed ? "1" : "0");
@@ -224,11 +271,37 @@ export default function AdminLayout() {
     setMobileNavOpen(false);
   }, [loc.pathname]);
 
+  const isTenantAdmin = user?.role === "tenant_admin" || !user?.role;
+
   useEffect(() => {
     if (!authIsLoading && user?.tenant) {
-      loadStoresByTenant(user.tenant);
+      void loadStoresByTenant(user.tenant, {
+        preferredStoreId: isTenantAdmin ? undefined : user.storeId ?? undefined,
+        restrictToStoreId: isTenantAdmin ? undefined : user.storeId ?? undefined,
+      });
     }
-  }, [user?.tenant, authIsLoading, loadStoresByTenant]);
+  }, [user?.tenant, user?.storeId, user?.role, authIsLoading, loadStoresByTenant, isTenantAdmin]);
+
+  useEffect(() => {
+    setSearchLoaded(false);
+  }, [store?.id]);
+
+  const showStoreSwitcher =
+    isTenantAdmin && hasFeature("multiStore") && stores.length > 1;
+
+  const handleSelectStore = async (storeId: string) => {
+    const target = stores.find((s) => s.id === storeId);
+    if (!target || target.id === store?.id) return;
+
+    setSwitchTarget({ name: target.name, logoUrl: target.logoUrl });
+    try {
+      await selectStore(storeId);
+    } catch {
+      toast.error("Não foi possível trocar de loja.");
+    } finally {
+      window.setTimeout(() => setSwitchTarget(null), 80);
+    }
+  };
 
   useEffect(() => {
     if (store) {
@@ -575,13 +648,22 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="admin-shell min-h-screen flex gap-4 md:gap-6 bg-background p-4 pb-28 md:p-6 md:pb-6">
+    <div className="admin-shell min-h-screen flex gap-4 md:gap-6 bg-background p-4 pb-28 md:p-6 md:pb-6 relative">
+      <StoreSwitchLoadingOverlay
+        active={isSwitching || !!switchTarget}
+        storeName={switchTarget?.name ?? store?.name}
+        logoUrl={switchTarget?.logoUrl ?? store?.logoUrl}
+        minDurationMs={560}
+      />
       <aside className={`hidden md:flex shrink-0 flex-col rounded-bento border border-border/70 bg-card/95 backdrop-blur-xl shadow-card sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto transition-[width] duration-200 ${sidebarCollapsed ? "w-20" : "w-64"}`}>
         <AdminSidebarContent
           store={store}
+          stores={stores}
           user={user}
           navItems={navItems}
           collapsed={sidebarCollapsed}
+          showStoreSwitcher={showStoreSwitcher}
+          onSelectStore={(id) => void handleSelectStore(id)}
           onLogout={logout}
         />
       </aside>
@@ -590,9 +672,15 @@ export default function AdminLayout() {
         <SheetContent side="left" className="w-[min(100%,18rem)] p-0 flex flex-col gap-0 border-border/70">
           <AdminSidebarContent
             store={store}
+            stores={stores}
             user={user}
             navItems={navItems}
             collapsed={false}
+            showStoreSwitcher={showStoreSwitcher}
+            onSelectStore={(id) => {
+              void handleSelectStore(id);
+              setMobileNavOpen(false);
+            }}
             onNavigate={() => setMobileNavOpen(false)}
             onLogout={logout}
           />

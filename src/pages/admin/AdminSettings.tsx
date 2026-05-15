@@ -35,6 +35,8 @@ import {
 import { PaymentFormType } from "@/types/payment-form";
 import WhatsAppSection from "./whatsapp/WhatsAppSection";
 import SettingsUsersTab from "./settings/SettingsUsersTab";
+import SettingsStoresTab from "./settings/SettingsStoresTab";
+import type { PrintTemplateModel } from "@/types/store-config";
 import {
   formatPhoneStoreInput,
   formatWhatsappStoreInput,
@@ -143,6 +145,10 @@ export default function AdminSettings() {
   const [pixKey, setPixKey] = useState<string>("");
   const [mpAccessToken, setMpAccessToken] = useState<string>("");
   const [mpPublicKey, setMpPublicKey] = useState<string>("");
+  const [templateOrderModel, setTemplateOrderModel] = useState<PrintTemplateModel>("a4");
+  const [templateReceiptModel, setTemplateReceiptModel] = useState<PrintTemplateModel>("a4");
+
+  const multiStoreEnabled = !!licenseInfo?.features?.multiStore;
 
   const pf = usePaymentForm();
   const paymentFormTypeOptions: Array<{ value: PaymentFormType; label: string }> = [
@@ -214,6 +220,8 @@ export default function AdminSettings() {
         setPixKey(cfg.pixKey ?? "");
         setMpAccessToken(cfg.mpAccessToken ?? "");
         setMpPublicKey(cfg.mpPublicKey ?? "");
+        setTemplateOrderModel(cfg.templateOrderModel ?? "a4");
+        setTemplateReceiptModel(cfg.templateReceiptModel ?? "a4");
         if (!cancelled) {
           setStore((prev) => {
             if (!prev || prev.id !== store.id) return prev;
@@ -409,6 +417,8 @@ export default function AdminSettings() {
         pixKey: pixKey.trim() || null,
         mpAccessToken: mpAccessToken.trim() || null,
         mpPublicKey: mpPublicKey.trim() || null,
+        templateOrderModel,
+        templateReceiptModel,
       };
       if (cfgPaletteOverride && cfgPaletteOverride in THEME_PALETTES) {
         const palette = cfgPaletteOverride as ThemePaletteName;
@@ -437,7 +447,7 @@ export default function AdminSettings() {
     }
   };
 
-  if (authIsLoading || storeIsLoading || !store) {
+  if (authIsLoading || (storeIsLoading && !store)) {
     return (
       <div className="flex items-center justify-center py-12">
         <span>
@@ -469,6 +479,9 @@ export default function AdminSettings() {
           <TabsTrigger value="pagamentos">Formas de pagamento</TabsTrigger>
           <TabsTrigger value="planos-pagamento">Planos de pagamento</TabsTrigger>
           <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
+          {multiStoreEnabled ? (
+            <TabsTrigger value="lojas">Lojas</TabsTrigger>
+          ) : null}
           <TabsTrigger value="usuarios">Usuários da loja</TabsTrigger>
         </TabsList>
 
@@ -786,10 +799,56 @@ export default function AdminSettings() {
                       <div className="text-xs text-muted-foreground">Feature Financeiro</div>
                       <div>{licenseInfo?.features?.financial ? "Habilitada" : "Bloqueada"}</div>
                     </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">Multi-loja</div>
+                      <div>
+                        {licenseInfo?.features?.multiStore
+                          ? `Habilitada (máx. ${licenseInfo.features.maxStores ?? 1} lojas)`
+                          : "Bloqueada"}
+                      </div>
+                    </div>
+
                   </div>
                 )}
               </section>
 
+
+              <section className="rounded-bento border border-border/60 bg-card p-6 space-y-5 shadow-card">
+                <h3 className="font-semibold">Modelos de impressão</h3>
+                <p className="text-sm text-muted-foreground">
+                  Layout dos PDFs de pedidos e recebimentos (diretos e parcelas).
+                </p>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cfg-template-order">Pedidos</Label>
+                    <select
+                      id="cfg-template-order"
+                      value={templateOrderModel}
+                      onChange={(e) =>
+                        setTemplateOrderModel(e.target.value as PrintTemplateModel)
+                      }
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      <option value="a4">A4 (padrão)</option>
+                      <option value="reduced">Reduzido</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cfg-template-receipt">Recebimentos</Label>
+                    <select
+                      id="cfg-template-receipt"
+                      value={templateReceiptModel}
+                      onChange={(e) =>
+                        setTemplateReceiptModel(e.target.value as PrintTemplateModel)
+                      }
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      <option value="a4">A4 (padrão)</option>
+                      <option value="reduced">Reduzido</option>
+                    </select>
+                  </div>
+                </div>
+              </section>
               <section className="rounded-bento border border-border/60 bg-card p-6 space-y-5 shadow-card">
                 <h3 className="font-semibold">Clientes no PDV e catálogo</h3>
                 <div className="flex items-center justify-between rounded-lg border border-border p-4">
@@ -1236,6 +1295,10 @@ export default function AdminSettings() {
             />
           </div>
         </TabsContent>
+        <TabsContent value="lojas" className="space-y-5 max-w-3xl">
+          <SettingsStoresTab />
+        </TabsContent>
+
         <TabsContent value="whatsapp" className="space-y-5 max-w-3xl">
           <WhatsAppSection />
         </TabsContent>

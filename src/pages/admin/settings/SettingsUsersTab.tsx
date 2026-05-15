@@ -23,8 +23,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLicense } from "@/contexts/LicenseContext";
 import { useStore } from "@/contexts/StoreContext";
 import { storeUsersService } from "@/service";
+import type { Store } from "@/types/store";
 import type { StoreUserDto } from "@/types/store-user";
 import type { PanelFeatureKey, PanelPermissions, UserRole } from "@/types/panel-permissions";
 import { PANEL_FEATURE_META } from "@/types/panel-permissions";
@@ -36,7 +38,8 @@ const emptyPermissions = (): PanelPermissions => ({});
 
 export default function SettingsUsersTab() {
   const { user: authUser } = useAuth();
-  const { store } = useStore();
+  const { hasFeature } = useLicense();
+  const { store, stores } = useStore();
   const [rows, setRows] = useState<StoreUserDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -51,8 +54,10 @@ export default function SettingsUsersTab() {
   const [perms, setPerms] = useState<PanelPermissions>(emptyPermissions());
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [searchFilter, setSearchFilter] = useState("");
+  const [assignedStoreId, setAssignedStoreId] = useState("");
 
   const isTenantAdmin = authUser?.role === "tenant_admin" || !authUser?.role;
+  const multiStoreEnabled = hasFeature("multiStore") && stores.length > 1;
 
   const load = useCallback(async () => {
     if (!store?.id) return;
@@ -81,10 +86,12 @@ export default function SettingsUsersTab() {
     setPerms(emptyPermissions());
     setFieldErrors({});
     setEditing(null);
+    setAssignedStoreId(store?.id ?? "");
   };
 
   const openCreate = () => {
     resetForm();
+    setAssignedStoreId(store?.id ?? "");
     setDialogOpen(true);
   };
 
@@ -96,6 +103,7 @@ export default function SettingsUsersTab() {
     setRole(row.role);
     setActive(row.active);
     setPerms(row.panelPermissions ? { ...row.panelPermissions } : emptyPermissions());
+    setAssignedStoreId(row.storeId ?? store?.id ?? "");
     setFieldErrors({});
     setDialogOpen(true);
   };
@@ -130,15 +138,23 @@ export default function SettingsUsersTab() {
         if (role === "tenant_admin") {
           body.panelPermissions = null;
         }
+        if (role === "store_user" && multiStoreEnabled && isTenantAdmin && assignedStoreId) {
+          body.storeId = assignedStoreId;
+        }
         await storeUsersService.update(store.id, editing.id, body);
         toast.success("Usuário atualizado.");
       } else {
-        await storeUsersService.create(store.id, {
+        const targetStoreId =
+          role === "store_user" && multiStoreEnabled && isTenantAdmin && assignedStoreId
+            ? assignedStoreId
+            : store.id;
+        await storeUsersService.create(targetStoreId, {
           name: name.trim(),
           email: email.trim(),
           password: password.trim() || undefined,
           role,
           active,
+          storeId: role === "store_user" && multiStoreEnabled ? assignedStoreId : undefined,
           panelPermissions: role === "store_user" && isTenantAdmin ? perms : null,
         });
         toast.success("Usuário criado. Um e-mail foi enviado com o código de acesso e a senha.");
@@ -201,6 +217,20 @@ export default function SettingsUsersTab() {
         access: (r) => (r.role === "tenant_admin" ? "Administrador da conta" : "Usuário da loja"),
         sortable: true,
       },
+      ...(multiStoreEnabled
+        ? [
+            {
+              id: "storeId",
+              header: "Loja",
+              format: "plain" as const,
+              access: (r: StoreUserDto) => {
+                const label = stores.find((s: Store) => s.id === r.storeId)?.name;
+                return label ?? (r.storeId ? "—" : "Todas (admin)");
+              },
+              sortable: true,
+            },
+          ]
+        : []),
       {
         id: "active",
         header: "Ativo",
@@ -209,7 +239,7 @@ export default function SettingsUsersTab() {
         access: (r) => (r.active ? "Sim" : "Não"),
       },
     ];
-  }, []);
+  }, [multiStoreEnabled, stores]);
 
   if (!store?.id) {
     return null;
@@ -285,6 +315,24 @@ export default function SettingsUsersTab() {
                   >
                     <option value="store_user">Usuário da loja</option>
                     <option value="tenant_admin">Administrador da conta</option>
+                  </select>
+                </div>
+              ) : null}
+
+              {isTenantAdmin && role === "store_user" && multiStoreEnabled ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="su-store">Loja</Label>
+                  <select
+                    id="su-store"
+                    value={assignedStoreId}
+                    onChange={(e) => setAssignedStoreId(e.target.value)}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    {stores.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
               ) : null}

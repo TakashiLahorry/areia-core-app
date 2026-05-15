@@ -1,6 +1,8 @@
 import { Store } from "./store";
 import { ThemePaletteName, ThemeColors } from "./theme";
 
+export type PrintTemplateModel = "a4" | "reduced";
+
 export interface StoreConfig {
     id: string;
     store: Store;
@@ -10,6 +12,8 @@ export interface StoreConfig {
     offersDelivery?: boolean;
     /** Som no painel ao chegar pedido online. */
     storefrontNewOrderSound?: boolean;
+    templateOrderModel?: PrintTemplateModel;
+    templateReceiptModel?: PrintTemplateModel;
     themePalette?: ThemePaletteName;
     themeColors?: ThemeColors;
     evolutionInstanceName?: string;

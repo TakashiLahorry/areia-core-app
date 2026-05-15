@@ -19,6 +19,7 @@ export interface CreateStoreUserPayload {
   email: string;
   password?: string;
   role?: UserRole;
+  storeId?: string;
   panelPermissions?: PanelPermissions | null;
   active?: boolean;
 }
@@ -28,6 +29,7 @@ export interface UpdateStoreUserPayload {
   email?: string;
   password?: string;
   role?: UserRole;
+  storeId?: string;
   panelPermissions?: PanelPermissions | null;
   active?: boolean;
 }
