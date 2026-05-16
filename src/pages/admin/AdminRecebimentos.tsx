@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { CrudDataTable } from "@/components/crud/CrudDataTable";
 import { buildPaymentTableSchema } from "@/schemas/payment.table.schema";
 import { useStore } from "@/contexts/StoreContext";
-import { orderService, paymentService } from "@/service";
+import { orderService, paymentService, storeUsersService } from "@/service";
 import type { Payment } from "@/types/payment";
 import { toast } from "sonner";
 import { useEvolution } from "@/hooks/use-evolution";
@@ -20,6 +20,8 @@ export default function AdminRecebimentos() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [searchParam, setSearchParam] = useState("");
+  const [receivedByFilterId, setReceivedByFilterId] = useState("");
+  const [teamUsers, setTeamUsers] = useState<Array<{ id: string; name: string }>>([]);
   const [busyDownloadPaymentIds, setBusyDownloadPaymentIds] = useState<Record<string, boolean>>({});
   const [busyWhatsappPaymentIds, setBusyWhatsappPaymentIds] = useState<Record<string, boolean>>({});
   const ev = useEvolution();
@@ -28,7 +30,10 @@ export default function AdminRecebimentos() {
     if (!store?.id) return;
     setIsLoading(true);
     try {
-      const res = await paymentService.findPayments(store.id);
+      const res = await paymentService.findPayments(
+        store.id,
+        receivedByFilterId ? { receivedById: receivedByFilterId } : undefined,
+      );
       setPayments(res.data ?? []);
     } catch (e) {
       console.error(e);
@@ -36,6 +41,15 @@ export default function AdminRecebimentos() {
     } finally {
       setIsLoading(false);
     }
+  }, [store?.id, receivedByFilterId]);
+
+  useEffect(() => {
+    if (!store?.id) return;
+    void storeUsersService.list(store.id).then((res) => {
+      setTeamUsers(
+        (res.data ?? []).map((u) => ({ id: u.id, name: u.name })),
+      );
+    });
   }, [store?.id]);
 
   useEffect(() => {
@@ -79,8 +93,12 @@ export default function AdminRecebimentos() {
       try {
         setBusyDownloadPaymentIds((prev) => ({ ...prev, [payment.id]: true }));
         const installmentId = payment.accountsReceivableInfo?.id;
+        const receiptTemplate = store?.config?.templateReceiptModel;
         if (installmentId) {
-          await downloadPaymentInstallmentReceiptPdf(installmentId);
+          await downloadPaymentInstallmentReceiptPdf(
+            installmentId,
+            receiptTemplate,
+          );
         } else {
           const orderId =
             payment.order?.id ?? (await getOrderData(payment))?.id;
@@ -88,7 +106,7 @@ export default function AdminRecebimentos() {
             toast.error("Pedido não encontrado para este recebimento.");
             return;
           }
-          await downloadPaymentReceiptPdf(orderId);
+          await downloadPaymentReceiptPdf(orderId, receiptTemplate);
         }
       } catch (e) {
         console.error(e);
@@ -97,7 +115,7 @@ export default function AdminRecebimentos() {
         setBusyDownloadPaymentIds((prev) => ({ ...prev, [payment.id]: false }));
       }
     },
-    [busyDownloadPaymentIds, getOrderData],
+    [busyDownloadPaymentIds, getOrderData, store?.config?.templateReceiptModel],
   );
 
   const handleSendReceiptWhatsapp = useCallback(
@@ -178,6 +196,19 @@ export default function AdminRecebimentos() {
             className="pl-8 h-10 rounded-full border-border/80 bg-card"
           />
         </div>
+        <select
+          value={receivedByFilterId}
+          onChange={(e) => setReceivedByFilterId(e.target.value)}
+          className="h-10 rounded-full border border-input bg-background px-4 text-sm max-w-[220px]"
+          title="Filtrar por quem recebeu"
+        >
+          <option value="">Quem recebeu (todos)</option>
+          {teamUsers.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name}
+            </option>
+          ))}
+        </select>
         <Button
           variant="outline"
           size="sm"

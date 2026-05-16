@@ -1,12 +1,20 @@
 import { documentsService } from "@/service";
-import { downloadPdfBuffer } from "./pdfBinary";
+import type { PrintTemplateModel } from "@/types/store-config";
+import { deliverPdfDocument } from "./printDocument";
 
-export async function downloadPaymentReceiptPdf(orderId: string): Promise<void> {
+export async function downloadPaymentReceiptPdf(
+  orderId: string,
+  templateModel?: PrintTemplateModel,
+): Promise<void> {
   const { buffer, filename } = await documentsService.getRecebimentoPdf(orderId);
-  downloadPdfBuffer(buffer, filename);
+  deliverPdfDocument(buffer, filename, templateModel);
 }
 
-export async function downloadPaymentInstallmentReceiptPdf(installmentId: string): Promise<void> {
-  const { buffer, filename } = await documentsService.getRecebimentoIntallmentPdf(installmentId);
-  downloadPdfBuffer(buffer, filename);
+export async function downloadPaymentInstallmentReceiptPdf(
+  installmentId: string,
+  templateModel?: PrintTemplateModel,
+): Promise<void> {
+  const { buffer, filename } =
+    await documentsService.getRecebimentoIntallmentPdf(installmentId);
+  deliverPdfDocument(buffer, filename, templateModel);
 }

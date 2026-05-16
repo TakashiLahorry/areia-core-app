@@ -2,6 +2,7 @@ import { Order } from "./order";
 import { PaymentInfo } from "./payment-info";
 import { AccountsReceivable } from "./accounts-receivable";
 import { AccountsReceivableInfo } from "./accounts-receivable-info";
+import type { UserRef } from "./user-ref";
 
 export interface Payment {
     id: string;
@@ -13,6 +14,7 @@ export interface Payment {
     discount: number;
     totalPaid: number;
     change: number;
+    receivedBy?: UserRef | null;
     paymentInfos: PaymentInfo[];
     createdAt: Date;
     updatedAt: Date;

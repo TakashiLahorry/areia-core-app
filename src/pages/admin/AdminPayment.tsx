@@ -91,13 +91,21 @@ export default function AdminPayment() {
     }
     try {
       setIsGeneratingReceiptPdf(true);
+      const receiptTemplate = store?.config?.templateReceiptModel;
       if (resolvedInstallment?.id) {
-        await downloadPaymentInstallmentReceiptPdf(resolvedInstallment.id);
+        await downloadPaymentInstallmentReceiptPdf(
+          resolvedInstallment.id,
+          receiptTemplate,
+        );
       } else {
-        await downloadPaymentReceiptPdf(resolvedOrder!.id);
+        await downloadPaymentReceiptPdf(resolvedOrder!.id, receiptTemplate);
       }
 
-      toast.success("PDF baixado.");
+      toast.success(
+        receiptTemplate === "reduced"
+          ? "Comprovante aberto para impressão (80mm)."
+          : "PDF baixado.",
+      );
       return true;
     } catch {
       toast.error("Não foi possível baixar o PDF.");

@@ -2,6 +2,7 @@ import { CreateCustomerDto, Customer } from "./customer";
 import { OrderItem } from "./order-item";
 import { PaymentPlan } from "./payment-plan";
 import { Store } from "./store";
+import type { UserRef } from "./user-ref";
 
 export enum OrderStatus {
     PENDING = 'pending',
@@ -28,6 +29,7 @@ export interface Order {
     store: Store;
     customer: Customer;
     paymentPlan?: PaymentPlan | null;
+    seller?: UserRef | null;
     status: OrderStatus;
     channel: OrderChannel;
     fulfillment?: OrderFulfillment;

@@ -53,6 +53,13 @@ export const buildOrderTableSchema = (
         access: (o) => channelLabel[o.channel] ?? "—",
     },
     {
+        id: "seller",
+        header: "Vendedor",
+        sortable: true,
+        format: "plain",
+        access: (o) => o.seller?.name ?? "—",
+    },
+    {
         id: "status",
         header: "Status",
         sortable: true,

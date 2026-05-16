@@ -32,6 +32,7 @@ export const useOrder = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [searchParam, setSearchParam] = useState(() => searchParams.get("q") ?? "");
+    const [sellerFilterId, setSellerFilterId] = useState("");
     const [editingId, setEditingId] = useState<string | null>(null);
     const [form, setForm] = useState<CreateOrderDto>(buildEmptyForm());
 
@@ -43,7 +44,10 @@ export const useOrder = () => {
 
         setIsLoading(true);
         try {
-            const response = await orderService.findOrders(store.id);
+            const response = await orderService.findOrders(
+                store.id,
+                sellerFilterId ? { sellerId: sellerFilterId } : undefined,
+            );
             setOrders(response.data ?? []);
         } catch (error) {
             console.error(error);
@@ -51,7 +55,7 @@ export const useOrder = () => {
         } finally {
             setIsLoading(false);
         }
-    }, [store?.id]);
+    }, [store?.id, sellerFilterId]);
 
     const findOrder = useCallback(async (id: string) => {
         try {
@@ -212,12 +216,14 @@ export const useOrder = () => {
         isLoading,
         isSaving,
         searchParam,
+        sellerFilterId,
         editingId,
         form,
 
         setForm,
         setEditingId,
         setSearchParam,
+        setSellerFilterId,
 
         fetchOrders,
         findOrder,

@@ -36,8 +36,13 @@ export class PaymentService extends CRUDService<Payment> {
         return this.client.post<PaymentWithPix>(`${this.endpoint}/${id}/pix/regenerate`);
     }
 
-    async findPayments(id: string): Promise<ApiResponse<Payment[]>> {
-        return this.client.get<Payment[]>(`${this.endpoint}/all/${id}`);
+    async findPayments(
+        id: string,
+        params?: { receivedById?: string },
+    ): Promise<ApiResponse<Payment[]>> {
+        return this.client.get<Payment[]>(`${this.endpoint}/all/${id}`, {
+            params: params?.receivedById ? { receivedById: params.receivedById } : undefined,
+        });
     }
 
     async updatePayment(id: string, payment: UpdatePaymentDto): Promise<ApiResponse<Payment>> {

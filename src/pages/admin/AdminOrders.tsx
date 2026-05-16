@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import {
 import { useOrder } from "@/hooks/use-order";
 import { OrderStatus } from "@/types/order";
 import { useStore } from "@/contexts/StoreContext";
-import { documentsService, orderService } from "@/service";
+import { documentsService, orderService, storeUsersService } from "@/service";
 import { downloadOrderReceiptPdf } from "@/lib/pdf/downloadOrderReceipt";
 import { arrayBufferToBase64Pdf } from "@/lib/pdf/pdfBinary";
 import { useEvolution } from "@/hooks/use-evolution";
@@ -61,9 +61,21 @@ export default function AdminOrders() {
     isLoading,
     searchParam,
     setSearchParam,
+    sellerFilterId,
+    setSellerFilterId,
     handleStatusChange,
     handleDelete,
   } = useOrder();
+  const [teamUsers, setTeamUsers] = useState<Array<{ id: string; name: string }>>([]);
+
+  useEffect(() => {
+    if (!store?.id) return;
+    void storeUsersService.list(store.id).then((res) => {
+      setTeamUsers(
+        (res.data ?? []).map((u) => ({ id: u.id, name: u.name })),
+      );
+    });
+  }, [store?.id]);
   const [tab, setTab] = useState<Tab>("all");
   const [periodPreset, setPeriodPreset] = useState<PeriodPreset>("30d");
   const [customStartDate, setCustomStartDate] = useState("");
@@ -162,8 +174,12 @@ export default function AdminOrders() {
     if (busyDownloadOrderIds[order.id]) return;
     try {
       setBusyDownloadOrderIds((prev) => ({ ...prev, [order.id]: true }));
-      await downloadOrderReceiptPdf(order.id);
-      toast.success("PDF baixado.");
+      await downloadOrderReceiptPdf(order.id, store?.config?.templateOrderModel);
+      toast.success(
+        store?.config?.templateOrderModel === "reduced"
+          ? "Comprovante aberto para impressão (80mm)."
+          : "PDF baixado.",
+      );
     } catch {
       toast.error("Erro ao baixar PDF.");
     } finally {
@@ -225,6 +241,19 @@ export default function AdminOrders() {
             className="pl-8 h-10 rounded-full border-border/80"
           />
         </div>
+        <select
+          value={sellerFilterId}
+          onChange={(event) => setSellerFilterId(event.target.value)}
+          className="h-10 rounded-full border border-input bg-background px-4 text-sm max-w-[200px]"
+          title="Filtrar por vendedor"
+        >
+          <option value="">Todos os vendedores</option>
+          {teamUsers.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name}
+            </option>
+          ))}
+        </select>
         <select
           value={periodPreset}
           onChange={(event) => setPeriodPreset(event.target.value as PeriodPreset)}

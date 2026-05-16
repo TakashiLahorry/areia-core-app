@@ -62,6 +62,20 @@ export function buildPaymentTableSchema(): CrudColumnSchema<Payment>[] {
       access: (p) => getCustomerName(p),
     },
     {
+      id: "receivedBy",
+      header: "Recebido por",
+      sortable: true,
+      format: "plain",
+      access: (p) => p.receivedBy?.name ?? "—",
+    },
+    {
+      id: "orderSeller",
+      header: "Vendedor (pedido)",
+      sortable: true,
+      format: "plain",
+      access: (p) => getOrder(p)?.seller?.name ?? "—",
+    },
+    {
       id: "discount",
       header: "Desconto",
       sortable: true,
