@@ -15,6 +15,7 @@ import { LicenseService } from "./license.service";
 import { AccountsReceivableService } from "./accounts-receivable.service";
 import { AccountsReceivableInfoService } from "./accounts-receivable-info.service";
 import { StoreUsersService } from "./store-users.service";
+import { StoreReplicationService } from "./store-replication.service";
 
 const storeService = new StoreService(apiClient);
 const categoryService = new CategoryService(apiClient);
@@ -32,6 +33,7 @@ const licenseService = new LicenseService(apiClient);
 const accountsReceivableService = new AccountsReceivableService(apiClient);
 const accountsReceivableInfoService = new AccountsReceivableInfoService(apiClient);
 const storeUsersService = new StoreUsersService(apiClient);
+const storeReplicationService = new StoreReplicationService(apiClient);
 
 export {
     storeService,
@@ -50,4 +52,5 @@ export {
     documentsService,
     licenseService,
     storeUsersService,
+    storeReplicationService,
 };

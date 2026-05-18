@@ -19,6 +19,7 @@ import AdminPDV from "./pages/admin/AdminPDV";
 import AdminPayment from "./pages/admin/AdminPayment";
 import AdminRecebimentos from "./pages/admin/AdminRecebimentos";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminStoreReplication from "./pages/admin/AdminStoreReplication";
 import AdminFinanceiro from "./pages/admin/AdminFinanceiro";
 
 import { PublicStoreProvider } from "./contexts/PublicStoreContext";
@@ -114,6 +115,7 @@ const App = () => (
               <Route path="financeiro" element={<AdminFinanceiro />} />
               <Route path="pdv" element={<AdminPDV />} />
               <Route path="configuracoes" element={<AdminSettings />} />
+              <Route path="configuracoes/replicacao" element={<AdminStoreReplication />} />
             </Route>
 
             <Route

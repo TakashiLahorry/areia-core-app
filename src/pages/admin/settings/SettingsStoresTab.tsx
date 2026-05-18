@@ -16,7 +16,8 @@ import { useStore } from "@/contexts/StoreContext";
 import { storeService } from "@/service";
 import { getUserFacingApiMessage } from "@/lib/api-error";
 import type { Store } from "@/types/store";
-import { Loader2, Plus, Store as StoreIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Copy, Loader2, Plus, Store as StoreIcon } from "lucide-react";
 
 export default function SettingsStoresTab() {
   const { user } = useAuth();
@@ -137,7 +138,26 @@ export default function SettingsStoresTab() {
         </div>
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhuma loja cadastrada.</p>
-      ) : (
+      ) : null}
+
+      {rows.length >= 2 ? (
+        <div className="rounded-lg border border-dashed border-border/80 bg-muted/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium">Replicação de dados</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Copie categorias, produtos, clientes, formas e planos de pagamento entre lojas.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" className="gap-1.5 shrink-0" asChild>
+            <Link to="/admin/configuracoes/replicacao">
+              <Copy className="h-3.5 w-3.5" />
+              Abrir replicação
+            </Link>
+          </Button>
+        </div>
+      ) : null}
+
+      {!loading && rows.length > 0 ? (
         <ul className="space-y-2">
           {rows.map((row: Store) => (
             <li
@@ -172,7 +192,7 @@ export default function SettingsStoresTab() {
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
     </div>
   );
 }
